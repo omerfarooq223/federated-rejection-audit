@@ -1,0 +1,85 @@
+{
+  "status": "Prospective extension specified after inspecting v1: new seeds and longer primary endpoint; same six-speaker dataset and protocol, not independent-population replication",
+  "seeds": [
+    127,
+    131,
+    137,
+    139,
+    149,
+    151,
+    157,
+    163,
+    167,
+    173
+  ],
+  "minority_clients": [
+    1
+  ],
+  "weight_modes": [
+    "uniform",
+    "staleness"
+  ],
+  "byzantine_fractions": [
+    0.0
+  ],
+  "packet_loss": [
+    0.0
+  ],
+  "num_clients": 6,
+  "samples_per_client": 100,
+  "minority_labels": null,
+  "local_epochs": 2,
+  "lr": 0.02,
+  "batch_size": 32,
+  "hidden": 96,
+  "warmup_min_round": 5,
+  "trigger_last_round": 20,
+  "horizon": 30,
+  "use_datt": false,
+  "brae_mad_beta": 3.0,
+  "brae_cosine_min": -0.3,
+  "staleness_lambda": 0.3,
+  "arms": [
+    "reject",
+    "include",
+    "swap_lowest",
+    "swap_highest",
+    "swap_random",
+    "random_exclude",
+    "sham"
+  ],
+  "primary_endpoint": "At horizon 30, target shadow rejection(reject) minus rejection(each intervention/control). Horizon 10 is a separately reported secondary endpoint.",
+  "secondary_endpoints": [
+    "horizon-10 paired rejection differences",
+    "mean paired rejection difference across 1..30",
+    "normalized distance margin",
+    "held-out designated-speaker accuracy"
+  ],
+  "minimum_practically_interesting_rejection_difference": 0.1,
+  "trigger_rule": "first naturally rejected online admitted honest minority client, earliest eligible round then smallest client id; no forced trigger",
+  "swap_donor": "smallest retained honest majority client; missing donor reported explicitly",
+  "shadow_rule": "score full fixed client cohort in every round; shadow models do not change actual aggregation and use client-round keyed randomness",
+  "evaluation": "Official per-speaker utterance split: recordings 0..4 test and 5..49 training; same speakers across splits. Scaler fit on training utterances only. Exactly ten training utterances per digit per speaker; no label-support manipulation.",
+  "interpretation": "Natural speaker clients; six participants and known-speaker test only. Not wearable IoT or a delayed-upload deployment. All honest/no losses to isolate model path; staleness mode also includes contribution-age path.",
+  "partition_mode": "mixed_label_support",
+  "minority_label_fractions": [
+    0.6
+  ],
+  "majority_label_fraction": 0.1,
+  "trigger_min_rounds": [
+    10
+  ],
+  "datasets": [
+    "fsdd"
+  ],
+  "control_definition": "Randomly omit one uniformly selected honest client from natural-kept union target, including target, using a separate keyed random stream. Equal budget to reject and swaps; omission of target is a valid sham outcome.",
+  "donor_policies": [
+    "lowest",
+    "highest",
+    "uniform_random"
+  ],
+  "dataset": "fsdd",
+  "feature_cache": "data/fsdd/features_v1.npz",
+  "minority_utility_definition": "All ten digit labels on held-out utterances from the single training-feature-atypical speaker",
+  "minority_definition": "Farthest standardized full-training speaker centroid from fleet centroid, lexicographic tie-break; no model/test decisions. Statistical feature atypicality only."
+}

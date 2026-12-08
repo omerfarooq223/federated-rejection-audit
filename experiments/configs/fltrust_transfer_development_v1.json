@@ -1,0 +1,74 @@
+{
+  "status": "Prospective development only; see parent research_docs/DIAGNOSTIC_TRANSFER_PROTOCOL.md",
+  "frozen_utc": "2026-11-25T22:05:18.765813+00:00",
+  "common": {
+    "signal_cache": "data/uci_har/signals_v1/signals.npz",
+    "num_clients": 6,
+    "hidden": 96,
+    "local_epochs": 2,
+    "batch_size": 32,
+    "use_datt": false,
+    "brae_mad_beta": 3.0,
+    "brae_cosine_min": -0.3,
+    "staleness_lambda": 0.3,
+    "lr": 0.05,
+    "fork_round": 61,
+    "trigger_last_round": 61,
+    "horizon": 10
+  },
+  "development": {
+    "seed": 2026112605,
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "learning_rates": [
+      0.05,
+      0.1
+    ],
+    "rounds": [
+      120,
+      240
+    ],
+    "minimum_validation_accuracy": 0.6
+  },
+  "root_seed": 2026112606,
+  "cohorts": [
+    [
+      10,
+      12,
+      14,
+      17,
+      24,
+      25
+    ],
+    [
+      11,
+      18,
+      20,
+      22,
+      27,
+      30
+    ],
+    [
+      9,
+      15,
+      19,
+      21,
+      23,
+      26
+    ],
+    [
+      7,
+      8,
+      13,
+      16,
+      28,
+      29
+    ]
+  ]
+}

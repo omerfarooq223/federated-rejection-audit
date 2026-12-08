@@ -1,2 +1,0 @@
-legacy=https://archive.ics.uci.edu/ml/machine-learning-databases/00507/wisdm-dataset.zip
-MotionSense commit=261cb0d60611a049ab38127738e42cc510ed50f4

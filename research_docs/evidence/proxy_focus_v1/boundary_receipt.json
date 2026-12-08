@@ -1,7 +1,0 @@
-{
-  "attempt1_retained": "analysis/proxy_robustness_v1/",
-  "issue": "First version regrouped rounded horizon CSV and used margin-1e-12; total BRAE >=.02 count58 differs from historical57. Counterexample count35 unchanged.",
-  "correction": "Read canonical archived time means with round-trip floats; retain exact historical >=margin and separately report strict >margin+1e-12. New v2 directory.",
-  "no_historical_result_replaced": true,
-  "frozen_corrected_source_sha256": "469699c6b03e63b5880ebcf5757377f8b038fde5d5efb4e1bc17f2fc16a0e426"
-}

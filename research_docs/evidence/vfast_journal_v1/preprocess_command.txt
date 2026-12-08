@@ -1,1 +1,0 @@
-.venv-research-clean-py312/bin/python -B ASFL-IoT-Research/experiments/pilot/journal_motionsense.py --source ASFL-IoT-Research/data/vfast_motionsense/accelerometer_v1.zip --out ASFL-IoT-Research/data/vfast_motionsense/signals_v1 --revision 261cb0d60611a049ab38127738e42cc510ed50f4

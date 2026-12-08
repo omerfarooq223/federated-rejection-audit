@@ -1,9 +1,0 @@
-{
-  "status": "pass",
-  "cases": 16,
-  "event_rows": 6336,
-  "first_preselected_seed_replay_exact": true,
-  "first_seed_age_only_model_invariance": true,
-  "dataset": "fsdd",
-  "config_sha256": "3ff246d52b95f889940726c410154f62bbdce63880e593abd470fd153e6c55f1"
-}

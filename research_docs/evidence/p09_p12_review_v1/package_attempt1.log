@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/package_review.py", line 31, in <module>
-    assert all('site-packages' not in name and '/.git/' not in name for name in manifest)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

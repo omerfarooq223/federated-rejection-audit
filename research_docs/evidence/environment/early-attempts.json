@@ -1,6 +1,0 @@
-[
- {"command":"uv venv --python 3.11 .venv-wp0", "exit_code":0,"python":"3.11.15"},
- {"command":"uv pip install --python .venv-wp0/bin/python -r ASFL-IoT-Research/requirements.txt","shell_exit_code":143,"disposition":"Terminated during repeated network retries; switched to explicit public index","log":"install.log"},
- {"command":"UV_HTTP_TIMEOUT=20 UV_HTTP_RETRIES=1 uv pip install --python .venv-wp0/bin/python --default-index https://pypi.org/simple --native-tls -r ASFL-IoT-Research/requirements.txt","shell_exit_code":143,"disposition":"Terminated slow downloads to use complete cached Python 3.12 torch instead","log":"install-pypi.log"},
- {"command":"uv venv --python 3.12 .venv-wp0-py312","exit_code":0,"python":"3.12.13"}
-]

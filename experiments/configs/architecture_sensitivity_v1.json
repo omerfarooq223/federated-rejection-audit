@@ -1,0 +1,109 @@
+{
+  "status": "Exploratory fixed architecture/local-budget sensitivity; does not amend any completed confirmation",
+  "frozen_utc": "2026-11-25T20:02:15.369011+00:00",
+  "seeds": [
+    173221906,
+    223152831,
+    1401486202,
+    1612394755,
+    409202568,
+    1923355663,
+    414315827,
+    704405609,
+    785317422,
+    1151452695,
+    1047809487,
+    1462309985,
+    1705463851,
+    1489337942,
+    1144263082,
+    1025647778
+  ],
+  "seed_generation": "default_rng(2026112601);16 unique excluding 808 earlier configured seeds",
+  "variants": [
+    {
+      "name": "fsdd_linear_n60",
+      "dataset": "fsdd",
+      "model": "linear",
+      "hidden": 96,
+      "budget": 60
+    },
+    {
+      "name": "fsdd_mlp48_n60",
+      "dataset": "fsdd",
+      "model": "mlp",
+      "hidden": 48,
+      "budget": 60
+    },
+    {
+      "name": "fsdd_mlp96_n60",
+      "dataset": "fsdd",
+      "model": "mlp",
+      "hidden": 96,
+      "budget": 60
+    },
+    {
+      "name": "fsdd_mlp192_n60",
+      "dataset": "fsdd",
+      "model": "mlp",
+      "hidden": 192,
+      "budget": 60
+    },
+    {
+      "name": "wisdm_linear_n60",
+      "dataset": "wisdm",
+      "model": "linear",
+      "hidden": 96,
+      "budget": 60
+    },
+    {
+      "name": "wisdm_mlp48_n60",
+      "dataset": "wisdm",
+      "model": "mlp",
+      "hidden": 48,
+      "budget": 60
+    },
+    {
+      "name": "wisdm_mlp96_n60",
+      "dataset": "wisdm",
+      "model": "mlp",
+      "hidden": 96,
+      "budget": 60
+    },
+    {
+      "name": "wisdm_mlp192_n60",
+      "dataset": "wisdm",
+      "model": "mlp",
+      "hidden": 192,
+      "budget": 60
+    },
+    {
+      "name": "fsdd_mlp96_n100",
+      "dataset": "fsdd",
+      "model": "mlp",
+      "hidden": 96,
+      "budget": 100
+    }
+  ],
+  "caches": {
+    "fsdd": "data/fsdd/features_v1.npz",
+    "wisdm": "data/wisdm/features_v2/features.npz"
+  },
+  "common": {
+    "num_clients": 6,
+    "trigger_last_round": 20,
+    "horizon": 30,
+    "fork_round": 10,
+    "local_epochs": 2,
+    "lr": 0.02,
+    "batch_size": 32,
+    "use_datt": false,
+    "brae_mad_beta": 3.0,
+    "brae_cosine_min": -0.3,
+    "staleness_lambda": 0.3
+  },
+  "endpoint": "Z=T_f-mean(T_other) at horizon30; paired differences from each domain mlp96_n60; descriptive signs/ranges, no confirmatory pass criterion",
+  "stopping": "Exactly144 cases,16 seed families; no tuning/replacement/sample extension",
+  "minibatches": "Explicit permutations keyed by seed/round/client independent of architecture constructor; same within budget",
+  "resources": "CPU only;4torch threads; no GPU"
+}

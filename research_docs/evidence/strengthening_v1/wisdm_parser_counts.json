@@ -1,9 +1,0 @@
-{
-  "source_page_reported_examples": 1098207,
-  "nonempty_semicolon_chunks": 1098208,
-  "valid_before_timestamp_deduplication": 1073629,
-  "quarantined_parse_timestamp": 24579,
-  "duplicate_timestamp_quarantine": 100115,
-  "count_discrepancy": "One more parsed nonempty semicolon chunk than source descriptive count; malformed records retained in quarantine table. No assertion that source descriptive counts match this parser.",
-  "split_interpretation": "Source-order blocks within participant/activity; strict increasing timestamps inside retained windows. No claim that held-out blocks are later calendar dates across phone sessions."
-}
