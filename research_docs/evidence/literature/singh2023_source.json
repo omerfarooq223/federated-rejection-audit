@@ -1,9 +1,0 @@
-{
-  "source_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9812008/fullTextXML",
-  "sha256": "43dd2850711371db2aaac2fee1e73845ebc138084f315c2886fac4e99d014650",
-  "bytes": 397687,
-  "utc": "2026-11-24T20:52:12.202721+00:00",
-  "xml_validated": true,
-  "doi": "10.1007/s10618-022-00912-6",
-  "first_attempt": "30-second transfer timed out and left incomplete XML; retained as .xml.partial; retry with 90-second limit succeeded"
-}

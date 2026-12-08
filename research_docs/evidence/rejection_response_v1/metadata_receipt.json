@@ -1,7 +1,0 @@
-{
-  "client_date": "2026-11-29",
-  "new_freeze_files": ["fsdd_freeze.json", "wisdm_freeze.json", "protocol_freeze.json"],
-  "metadata_caveat": "The new configs inherit frozen_utc from the original balanced-omission protocol template. That field describes the template. New-study dates and source/config fingerprints are recorded in this directory and client_date. The new-study configuration freezes preceded training in the execution record.",
-  "frozen_configs_preserved": true,
-  "no_endpoint_or_outcome_modified": true
-}

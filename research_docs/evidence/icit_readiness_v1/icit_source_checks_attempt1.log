@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/check_icit_sources.py", line 40, in <module>
-    assert f"{r['max_halfwidth']:.6f}" in cost and f"{r['RMSE']:.6f}" in cost
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

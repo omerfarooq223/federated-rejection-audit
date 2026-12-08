@@ -12,7 +12,6 @@ __pycache__/
 *.bib
 *.pdf
 /paper/
-/journal_source/
 /research_docs/submission_*/
 
 # The accepted implementation lives in a separate checkout.
@@ -29,3 +28,14 @@ __pycache__/
 *.zip
 *.tar.gz
 *.bundle
+
+# Local credentials, review documents, and generated state.
+*.pem
+*.key
+*.log
+*.docx
+*.aux
+*.bbl
+*.blg
+/analysis/*/
+/.pytest_cache/

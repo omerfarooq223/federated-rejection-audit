@@ -1,21 +1,0 @@
-  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-                                 Dload  Upload   Total   Spent    Left  Speed
-  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0  0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0  0    10    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
-HTTP/2 404 
-server: Varnish
-retry-after: 0
-content-type: text/plain; charset=UTF-8
-accept-ranges: bytes
-date: Tue, 24 Nov 2026 17:54:48 GMT
-x-served-by: cache-mxp6975-MXP
-x-cache: MISS
-x-cache-hits: 0
-x-timer: S1795542889.834601,VS0,VE0
-strict-transport-security: max-age=31536000; includeSubDomains; preload
-x-frame-options: deny
-x-xss-protection: 1; mode=block
-x-content-type-options: nosniff
-x-permitted-cross-domain-policies: none
-x-robots-header: noindex
-content-length: 10
-

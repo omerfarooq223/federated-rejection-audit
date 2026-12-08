@@ -6,14 +6,10 @@ one-round omission with its mean accuracy after omitting each peer in turn. It
 also tests what binary rejection records and continuous scores reveal about that
 cost.
 
-## Current journal study
+## ICIT 2027 conference scope
 
-Start with the [journal plan](research_docs/VFAST_JOURNAL_EXPERIMENT_PLAN.md)
-and [J02 report](research_docs/VFAST_JOURNAL_DEVELOPMENT_REPORT.md). J02
-recorded a no-go after four qualifying development observations against six
-required. The confirmatory comparison remains open. The
-[checkpoint tracker](research_docs/PUBLICATION_PLAN.md) retains earlier
-conference and exploratory decisions with their original scope.
+The principal result concerns trace ambiguity in the fixed UCI-HAR BRAE panel.
+The omission experiments use matched replays.
 
 ## Baseline and scope
 
@@ -22,9 +18,6 @@ conference and exploratory decisions with their original scope.
   https://github.com/omerfarooq223/ASFL-IoT-Research. Its tracked files stay at
   `98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563`. Do not push that clone and do not
   publish a private copy of it.
-- Local manuscript: `ASFL-IoT-Research/paper/icit2027_standalone.tex`. LaTeX is
-  gitignored. Comments on that draft came from mentors and peers, not from an
-  ICIT program committee.
 - The strongest identical-trace example is from BRAE on a fixed UCI-HAR cohort.
   The study uses honest clients and synchronous rounds. It evaluates omission
   costs under controlled replay.

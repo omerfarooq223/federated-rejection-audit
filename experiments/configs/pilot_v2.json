@@ -1,0 +1,66 @@
+{
+  "status": "exploratory sensitivity grid specified after observing saturated rejection in v1; not confirmatory",
+  "seeds": [
+    1,
+    7,
+    21,
+    42,
+    100
+  ],
+  "minority_clients": [
+    1,
+    2
+  ],
+  "weight_modes": [
+    "uniform",
+    "staleness"
+  ],
+  "byzantine_fractions": [
+    0.0
+  ],
+  "packet_loss": [
+    0.0
+  ],
+  "num_clients": 10,
+  "samples_per_client": 100,
+  "minority_labels": [
+    8,
+    9
+  ],
+  "local_epochs": 2,
+  "lr": 0.02,
+  "batch_size": 32,
+  "hidden": 96,
+  "warmup_min_round": 5,
+  "trigger_last_round": 15,
+  "horizon": 10,
+  "use_datt": false,
+  "brae_mad_beta": 3.0,
+  "brae_cosine_min": -0.3,
+  "staleness_lambda": 0.3,
+  "arms": [
+    "reject",
+    "include",
+    "swap",
+    "filter_disabled"
+  ],
+  "primary_endpoint": "target shadow BRAE rejection(include or swap) subtracted from reject at horizon 10; positive means rejection increased future rejection",
+  "secondary_endpoints": [
+    "mean paired rejection difference across horizons 1..10",
+    "minority test accuracy difference",
+    "distance and cosine trajectories"
+  ],
+  "minimum_practically_interesting_rejection_difference": 0.1,
+  "trigger_rule": "first naturally rejected online admitted honest minority client, earliest eligible round then smallest client id; no forced trigger",
+  "swap_donor": "smallest retained honest majority client; missing donor reported explicitly",
+  "shadow_rule": "score full fixed client cohort in every round; shadow models do not change actual aggregation and use client-round keyed randomness",
+  "evaluation": "stratified 25% test split before standardization; fit scaler on training only; no PFL or DP in initial isolation pilot",
+  "interpretation": "uniform weights isolate model-path effects; staleness weights include model and contribution-age paths; filter-disabled is a multi-round diagnostic rather than a one-round intervention",
+  "partition_mode": "mixed_label_support",
+  "minority_label_fractions": [
+    0.4,
+    0.6,
+    0.8
+  ],
+  "majority_label_fraction": 0.1
+}

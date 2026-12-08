@@ -1,1 +1,0 @@
-curl --fail --location https://archive.ics.uci.edu/static/public/507/wisdm+smartphone+and+smartwatch+activity+and+biometrics+dataset.zip

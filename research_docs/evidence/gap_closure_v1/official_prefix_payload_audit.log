@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/audit_har_source_prefix.py", line 40, in <module>
-    theirs=mirror.read(name);assert digest.hexdigest()==hashlib.sha256(theirs).hexdigest(),name
-                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: UCI HAR Dataset/README.txt

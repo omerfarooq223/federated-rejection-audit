@@ -1,0 +1,124 @@
+{
+  "status": "Prospectively fixed exploratory external-cohort utility diagnostic; not an amendment to any earlier confirmation",
+  "frozen_utc": "2026-11-25T20:47:29.112235+00:00",
+  "common": {
+    "signal_cache": "data/uci_har/signals_v1/signals.npz",
+    "num_clients": 6,
+    "hidden": 96,
+    "local_epochs": 2,
+    "batch_size": 32,
+    "use_datt": false,
+    "brae_mad_beta": 3.0,
+    "brae_cosine_min": -0.3,
+    "staleness_lambda": 0.3,
+    "lr": 0.05,
+    "fork_round": 61,
+    "trigger_last_round": 61,
+    "horizon": 10
+  },
+  "seeds": [
+    1110211993,
+    804797941,
+    769240824,
+    1977578575,
+    1310533068,
+    2106083768,
+    764283005,
+    1382167058,
+    655211088,
+    492722342,
+    562704110,
+    75695454,
+    1683092148,
+    1401558189,
+    1270896414,
+    663310740,
+    990954971,
+    2006262964,
+    733652014,
+    1728931671,
+    585063347,
+    1968295633,
+    256572467,
+    817748479,
+    1586703336,
+    1853841088,
+    958253944,
+    1959214111,
+    95602665,
+    930695347,
+    95064109,
+    1078812676
+  ],
+  "seed_generation": "default_rng2026112603;32 unique excluding 827 earlier configured/development/test seeds",
+  "cohorts": [
+    [
+      10,
+      12,
+      14,
+      17,
+      24,
+      25
+    ],
+    [
+      11,
+      18,
+      20,
+      22,
+      27,
+      30
+    ],
+    [
+      9,
+      15,
+      19,
+      21,
+      23,
+      26
+    ],
+    [
+      7,
+      8,
+      13,
+      16,
+      28,
+      29
+    ]
+  ],
+  "cohort_generation": "default_rng2026112604 shuffle7..30 then4 disjoint six-client cohorts;1..6 used only for development",
+  "development_selection": {
+    "status": "pass",
+    "selected_lr": 0.05,
+    "selected_rounds": 60,
+    "minimum_two_policy_mean_client_validation_accuracy": 0.8795177045177045,
+    "test_predictions_used": false,
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "selection": "maximize minimum policy mean-client validation accuracy; fewer rounds then lower lr tie-break"
+  },
+  "development_source_sha256": "04185f0282e384938b32951edd39b86b122cb52aabcd82a2ed89454a10ef3d5d",
+  "development_external_source_difference": "Only model evaluation constructor now uses keyed RNG scope; training architecture/SGD/precomputed batches unchanged",
+  "primary": "G_AUC: average across horizon1..10,all6 clients,4 cohorts of [U_i(BRAE)-U_i(all)], U_i=mean other-omission accuracy minus own-omission accuracy. Unit=one shared seed family across4cohorts;32 units,not128independent cohorts/24x32independent people.",
+  "uncertainty": {
+    "primary": "Two-sided95% empirical Bernstein bound on32 seed-family means,known range[-2,2],L=log80; conservative and potentially wide. Report finite-grid mean/signs regardless. No new positivity confirmation criterion.",
+    "secondary": "Paired t interval on32 family means is model-based/descriptive only,not a replacement primary interval; if sample variance0 no degenerate population interval claimed."
+  },
+  "practical_reference": "Absolute accuracy change.02 used solely as an operational descriptive reference,not a validated harm/equivalence margin.",
+  "secondary": [
+    "G_endpoint10",
+    "U_brae/U_all_AUC and endpoint10",
+    "all24 person summaries and four fixed cohort summaries",
+    "full-cohort reference and equal-count omission utility separately",
+    "rejection/utility sign agreement and discordance,full trajectories",
+    "focal status secondary only; no protected-attribute or population prevalence claim"
+  ],
+  "stopping": "Exactly32 seed families x4cohorts=128cases,14arms/case;horizon10. No replacement,seeds,hyperparameter tuning or extension after outcomes. Failures retained; allcases must audit before reporting.",
+  "resources": "CPU4threads;estimate20minutes and below0.6GiB RSS; no GPU",
+  "source_qualification": "Valid course-CDN mirror; original UCI download still underway; public metadata/structural IDs/source notices checked. No full official binary equivalence claim until separately verified."
+}

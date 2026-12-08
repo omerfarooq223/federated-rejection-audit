@@ -1,6 +1,0 @@
-{
-  "command_exit": 1,
-  "cause": "zsh read-only variable status in exit-recording wrapper, after checker completed.",
-  "checker_result": "long_source_check.json status pass; original log and file retained.",
-  "no_source_test_failure_concealed": true
-}

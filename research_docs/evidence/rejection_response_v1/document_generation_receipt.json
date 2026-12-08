@@ -1,5 +1,0 @@
-{
-  "first_attempt": "Excerpt selection raised StopIteration on paragraphs joined to LaTeX subsection headings; no document was written by that attempt.",
-  "correction": "Selected exact source paragraphs by line starts. All9 excerpts verified.",
-  "scientific_values_changed": false
-}

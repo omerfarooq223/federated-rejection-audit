@@ -1,6 +1,0 @@
-{
-  "config": "experiments/configs/architecture_sensitivity_v1.json",
-  "sha256": "d350d7b656eaf1d1f3d81fa72444b7cfe5163c532908c7711612cf34b84f632a",
-  "frozen_utc": "2026-11-25T20:02:15.369011+00:00",
-  "excluded_seed_count": 808
-}

@@ -1,0 +1,73 @@
+{
+  "frozen_utc": "2026-11-29T21:11:32.569514+00:00",
+  "scope": "Exploratory all-honest BRAE, eight fresh families, four fixed UCI-HAR cohorts; stages fixed before execution, no stopping or replacements",
+  "seed_generation": "NumPy default_rng(2026113001), exclude seed literals in preexisting configs and duplicate draws",
+  "forks": [
+    21,
+    41,
+    61,
+    121
+  ],
+  "common": {
+    "signal_cache": "data/uci_har/signals_v1/signals.npz",
+    "num_clients": 6,
+    "hidden": 96,
+    "local_epochs": 2,
+    "batch_size": 32,
+    "use_datt": false,
+    "brae_mad_beta": 3.0,
+    "brae_cosine_min": -0.3,
+    "staleness_lambda": 0.3,
+    "lr": 0.05,
+    "fork_round": 61,
+    "trigger_last_round": 121,
+    "horizon": 10
+  },
+  "cohorts": [
+    [
+      10,
+      12,
+      14,
+      17,
+      24,
+      25
+    ],
+    [
+      11,
+      18,
+      20,
+      22,
+      27,
+      30
+    ],
+    [
+      9,
+      15,
+      19,
+      21,
+      23,
+      26
+    ],
+    [
+      7,
+      8,
+      13,
+      16,
+      28,
+      29
+    ]
+  ],
+  "seeds": [
+    1865939063,
+    783915207,
+    341351985,
+    1220482723,
+    153315499,
+    1297632410,
+    327354281,
+    1518984735
+  ],
+  "accuracy_threshold": 0.020000000001,
+  "rejection_threshold": 1e-12,
+  "validation_stability": "Mean absolute per-client validation-accuracy change <= 1 pp between consecutive checkpoints, fixed diagnostic; neither necessary nor sufficient for convergence"
+}
