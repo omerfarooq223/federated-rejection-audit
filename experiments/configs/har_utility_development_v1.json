@@ -1,0 +1,35 @@
+{
+  "status": "Development-only frozen before new CNN outcomes",
+  "frozen_utc": "2026-11-25T20:43:49.793924+00:00",
+  "development": {
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "learning_rates": [
+      0.02,
+      0.05
+    ],
+    "rounds": [
+      30,
+      60
+    ],
+    "seed": 2026112602,
+    "minimum_validation_accuracy": 0.6
+  },
+  "common": {
+    "signal_cache": "data/uci_har/signals_v1/signals.npz",
+    "num_clients": 6,
+    "hidden": 96,
+    "local_epochs": 2,
+    "batch_size": 32,
+    "use_datt": false,
+    "brae_mad_beta": 3.0,
+    "brae_cosine_min": -0.3,
+    "staleness_lambda": 0.3
+  }
+}

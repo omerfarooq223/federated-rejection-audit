@@ -1,0 +1,116 @@
+{
+  "status": "Frozen conditional precision audit, specified before its outcomes; fixed six-speaker cohort",
+  "seeds": [
+    916452844,
+    762393595,
+    277670826,
+    79847929,
+    1863464815,
+    664624065,
+    570779235,
+    1472470961,
+    363822533,
+    494206500,
+    430846084,
+    25118119,
+    827104240,
+    1074182430,
+    1115046149,
+    1686386333,
+    813408860,
+    1675837945,
+    1339164383,
+    366273169,
+    946999356,
+    55543923,
+    1040151704,
+    1700594191,
+    148451712,
+    1684674824,
+    1833088583,
+    171288551,
+    673519754
+  ],
+  "minority_clients": [
+    1
+  ],
+  "weight_modes": [
+    "uniform",
+    "staleness"
+  ],
+  "byzantine_fractions": [
+    0.0
+  ],
+  "packet_loss": [
+    0.0
+  ],
+  "num_clients": 6,
+  "samples_per_client": 100,
+  "minority_labels": null,
+  "local_epochs": 2,
+  "lr": 0.02,
+  "batch_size": 32,
+  "hidden": 96,
+  "warmup_min_round": 5,
+  "trigger_last_round": 20,
+  "horizon": 30,
+  "use_datt": false,
+  "brae_mad_beta": 3.0,
+  "brae_cosine_min": -0.3,
+  "staleness_lambda": 0.3,
+  "arms": [
+    "reject",
+    "include",
+    "swap_lowest",
+    "swap_highest",
+    "swap_random",
+    "random_exclude",
+    "sham"
+  ],
+  "primary_endpoint": "At horizon 30, target shadow rejection(reject) minus rejection(each intervention/control). Horizon 10 is a separately reported secondary endpoint.",
+  "secondary_endpoints": [
+    "horizon-10 paired rejection differences",
+    "mean paired rejection difference across 1..30",
+    "normalized distance margin",
+    "held-out designated-speaker accuracy"
+  ],
+  "minimum_practically_interesting_rejection_difference": 0.1,
+  "trigger_rule": "first naturally rejected online admitted honest minority client, earliest eligible round then smallest client id; no forced trigger",
+  "swap_donor": "smallest retained honest majority client; missing donor reported explicitly",
+  "shadow_rule": "score full fixed client cohort in every round; shadow models do not change actual aggregation and use client-round keyed randomness",
+  "evaluation": "Official per-speaker utterance split: recordings 0..4 test and 5..49 training; same speakers across splits. Scaler fit on training utterances only. Exactly ten training utterances per digit per speaker; no label-support manipulation.",
+  "interpretation": "Natural speaker clients; six participants and known-speaker test only. Not wearable IoT or a delayed-upload deployment. All honest/no losses to isolate model path; staleness mode also includes contribution-age path.",
+  "partition_mode": "mixed_label_support",
+  "minority_label_fractions": [
+    0.6
+  ],
+  "majority_label_fraction": 0.1,
+  "trigger_min_rounds": [
+    10
+  ],
+  "datasets": [
+    "fsdd"
+  ],
+  "control_definition": "Randomly omit one uniformly selected honest client from natural-kept union target, including target, using a separate keyed random stream. Equal budget to reject and swaps; omission of target is a valid sham outcome.",
+  "donor_policies": [
+    "lowest",
+    "highest",
+    "uniform_random"
+  ],
+  "dataset": "fsdd",
+  "feature_cache": "data/fsdd/features_v1.npz",
+  "minority_utility_definition": "All ten digit labels on held-out utterances from the single training-feature-atypical speaker",
+  "minority_definition": "Farthest standardized full-training speaker centroid from fleet centroid, lexicographic tie-break; no model/test decisions. Statistical feature atypicality only.",
+  "seed_generation": "numpy default_rng(20261125).integers(0,2**31,size=29); verified unique and unused before run",
+  "precision": {
+    "unit": "one seed, combining both weights and all five non-sham comparisons",
+    "event": "Any nonzero target shadow-rejection contrast at horizon 30 across the ten comparisons for that seed",
+    "alpha": 0.05,
+    "upper_probability_margin": 0.1,
+    "method": "One-sided exact Clopper-Pearson upper binomial bound; conditional iid seed-replication assumption",
+    "missing_rule": "Any missing/no-trigger condition prevents a precision pass; do not impute zero",
+    "stop_rule": "Exactly 29 seeds, no automatic sample expansion after results",
+    "scope": "This source snapshot, fixed FSDD cohort/selected speaker/features/training/trigger rule and horizon30 only; no person-population or global-null claim"
+  },
+  "frozen_utc": "2026-11-24T20:46:11.520950+00:00"
+}

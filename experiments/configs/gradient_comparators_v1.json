@@ -1,0 +1,46 @@
+{
+  "dataset": "fsdd",
+  "feature_cache": "data/fsdd/features_v1.npz",
+  "seeds": [
+    191,
+    193,
+    197,
+    199,
+    211
+  ],
+  "steps": 100,
+  "num_clients": 6,
+  "samples_per_client": 100,
+  "hidden": 96,
+  "batch_size": 32,
+  "beta": 0.9,
+  "step_size": 0.1,
+  "clip_radius": 10.0,
+  "bucket_size": 2,
+  "byzantine_client": 5,
+  "attack_factor": 10.0,
+  "methods": [
+    "mean",
+    "median",
+    "centered_clip",
+    "bucket_median",
+    "brae_model_adapter"
+  ],
+  "threats": [
+    "none",
+    "negative_mean"
+  ],
+  "trigger_last_round": 20,
+  "horizon": 30,
+  "local_epochs": 2,
+  "lr": 0.02,
+  "use_datt": false,
+  "brae_mad_beta": 3.0,
+  "brae_cosine_min": -0.3,
+  "staleness_lambda": 0.3,
+  "protocol": "Separate synchronous one-gradient-per-client worker-momentum benchmark; no multi-epoch baseline equivalence or source-paper score reproduction. Zero initial momenta and center. Uniform participation; cid0 honest.",
+  "parameters": "Normalized momentum .9 and eta .1 correspond to traditional momentum learning rate .01; normalized clipping radius10 corresponds to traditional radius10/(1-beta). No test-based tuning.",
+  "endpoints": "Final global/macroF1/focal-speaker/worst-speaker utility; paired seed summaries. BRAE rejection only defined for hard filter. No population inference from five seeds.",
+  "budget": "50 runs x100steps x6batch32 gradients. CPU approximately5minutes; no GPU.",
+  "frozen_utc": "2026-11-25T16:54:53.157298+00:00"
+}

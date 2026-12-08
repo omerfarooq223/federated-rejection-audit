@@ -1,0 +1,59 @@
+{
+  "status": "Exploratory fixed operator comparison; seeds already evaluated",
+  "seeds": [
+    2,
+    3,
+    5,
+    11,
+    13
+  ],
+  "minority_clients": [
+    2
+  ],
+  "weight_modes": [
+    "uniform",
+    "staleness"
+  ],
+  "byzantine_fractions": [
+    0.0,
+    0.2
+  ],
+  "packet_loss": [
+    0.0
+  ],
+  "num_clients": 10,
+  "samples_per_client": 100,
+  "minority_labels": [
+    8,
+    9
+  ],
+  "local_epochs": 2,
+  "lr": 0.02,
+  "batch_size": 32,
+  "hidden": 96,
+  "warmup_min_round": 5,
+  "trigger_last_round": 1,
+  "horizon": 30,
+  "use_datt": false,
+  "brae_mad_beta": 3.0,
+  "brae_cosine_min": -0.3,
+  "staleness_lambda": 0.3,
+  "primary_endpoint": "Round-30 global and minority-label accuracy; descriptive seed-paired comparison",
+  "evaluation": "stratified 25% test split before standardization; fit scaler on training only; no PFL or DP in initial isolation pilot",
+  "interpretation": "Coordinate operators applied to local models, not faithful reproduction of gradient algorithms or theoretical guarantees. Sign-flip attack negates full models by -3. BRAE thresholds unchanged.",
+  "partition_mode": "mixed_label_support",
+  "minority_label_fractions": [
+    0.6
+  ],
+  "majority_label_fraction": 0.1,
+  "rounds": 30,
+  "minority_label_fraction": 0.6,
+  "operators": [
+    "brae",
+    "mean",
+    "median",
+    "trimmed_mean"
+  ],
+  "trim_fraction": 0.2,
+  "note": "No DATT or packet loss; shadow BRAE scores in operator event files are diagnostics, not operator exclusion decisions. Nonlinear operators have no scalar client weight; retained means supplied to operator."
+}
