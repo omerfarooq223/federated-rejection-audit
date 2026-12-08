@@ -1,0 +1,15 @@
+{
+  "status": "Frozen before exhaustive donor outcomes",
+  "source_batch": "fsdd_availability_confirmation_v1",
+  "cases": "all154 eligible cases from source summary; six no-trigger retained as ineligible, not imputed",
+  "horizon": 30,
+  "intervention": "Enumerate every retained majority donor at each original fork; future BRAE unchanged; same parameter/RNG streams",
+  "endpoints": [
+    "Exact donor-averaged reject-minus-swap rejection",
+    "Exact expected random-omission contrast and mixture identity",
+    "All donor heterogeneity and utility at all horizons"
+  ],
+  "inference": "Exploratory old-seed reanalysis, no new independent seeds or post-hoc replacement of RC1 endpoints",
+  "resource_budget": "About15minutes CPU, below0.5GiB process RSS",
+  "frozen_utc": "2026-11-25T17:33:25.316979+00:00"
+}

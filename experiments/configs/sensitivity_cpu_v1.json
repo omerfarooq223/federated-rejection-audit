@@ -1,0 +1,81 @@
+{
+  "status": "Fixed exploratory donor/trigger/random-exclusion control grid; specified before this batch",
+  "seeds": [
+    2,
+    3,
+    5,
+    11,
+    13
+  ],
+  "minority_clients": [
+    2
+  ],
+  "weight_modes": [
+    "uniform",
+    "staleness"
+  ],
+  "byzantine_fractions": [
+    0.0
+  ],
+  "packet_loss": [
+    0.0
+  ],
+  "num_clients": 10,
+  "samples_per_client": 100,
+  "minority_labels": [
+    8,
+    9
+  ],
+  "local_epochs": 2,
+  "lr": 0.02,
+  "batch_size": 32,
+  "hidden": 96,
+  "warmup_min_round": 5,
+  "trigger_last_round": 20,
+  "horizon": 10,
+  "use_datt": false,
+  "brae_mad_beta": 3.0,
+  "brae_cosine_min": -0.3,
+  "staleness_lambda": 0.3,
+  "arms": [
+    "reject",
+    "include",
+    "swap_lowest",
+    "swap_highest",
+    "swap_random",
+    "random_exclude",
+    "sham"
+  ],
+  "primary_endpoint": "At horizon 10, target shadow rejection(reject) minus target shadow rejection(each paired intervention/control)",
+  "secondary_endpoints": [
+    "mean future rejection difference",
+    "distance/cutoff minus 1",
+    "cosine minus baseline cosine threshold",
+    "minority-label accuracy difference"
+  ],
+  "minimum_practically_interesting_rejection_difference": 0.1,
+  "trigger_rule": "first naturally rejected online admitted honest minority client, earliest eligible round then smallest client id; no forced trigger",
+  "swap_donor": "smallest retained honest majority client; missing donor reported explicitly",
+  "shadow_rule": "score full fixed client cohort in every round; shadow models do not change actual aggregation and use client-round keyed randomness",
+  "evaluation": "stratified 25% test split before standardization; fit scaler on training only; no PFL or DP in initial isolation pilot",
+  "interpretation": "Same controlled digits setting; longer follow-up cannot establish transfer to real IoT clients.",
+  "partition_mode": "mixed_label_support",
+  "minority_label_fractions": [
+    0.6
+  ],
+  "majority_label_fraction": 0.1,
+  "trigger_min_rounds": [
+    5,
+    10,
+    15
+  ],
+  "datasets": [
+    "digits"
+  ],
+  "control_definition": "Randomly omit one uniformly selected honest client from natural-kept union target, including target, using a separate keyed random stream. Equal budget to reject and swaps; omission of target is a valid sham outcome.",
+  "donor_policies": [
+    "lowest",
+    "highest",
+    "uniform_random"
+  ]
+}
