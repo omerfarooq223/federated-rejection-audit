@@ -1,0 +1,41 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv*/
+**/.venv/
+**/.venv-*/
+.env
+.env.*
+
+# Manuscripts, reviewer packages, and generated documents.
+*.tex
+*.bib
+*.pdf
+/paper/
+/research_docs/submission_*/
+
+# The accepted implementation lives in a separate checkout.
+/ASFL-IoT-Research/
+
+# Local datasets, raw experiment outputs, environments, and archives.
+/data/
+/experiments/results/
+*.whl
+*.pt
+*.pth
+*.npz
+*.npy
+*.zip
+*.tar.gz
+*.bundle
+
+# Local credentials, review documents, and generated state.
+*.pem
+*.key
+*.log
+*.docx
+*.aux
+*.bbl
+*.blg
+/analysis/*/
+/.pytest_cache/
