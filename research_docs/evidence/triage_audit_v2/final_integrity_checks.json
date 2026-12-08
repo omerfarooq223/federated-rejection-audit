@@ -1,0 +1,73 @@
+{
+  "utc": "2026-11-26T01:49:35.569602+00:00",
+  "archive_hashes": {
+    "research_docs/submission_review_rc1/research_artifact_rc1.zip": true,
+    "research_docs/submission_review_rc1/overleaf_rc1.zip": true,
+    "research_docs/submission_review_rc2/research_artifact_rc2.zip": true,
+    "research_docs/submission_review_rc2/overleaf_rc2.zip": true,
+    "research_docs/submission_review_rc3/research_artifact_rc3.zip": true,
+    "research_docs/submission_review_rc3/overleaf_rc3.zip": true,
+    "research_docs/submission_review_rc4/research_artifact_rc4.zip": true,
+    "research_docs/submission_review_rc4/overleaf_rc4.zip": true,
+    "research_docs/submission_review_rc5/research_artifact_rc5.zip": true,
+    "research_docs/submission_review_rc5/overleaf_rc5.zip": true,
+    "research_docs/submission_review_rc6/research_artifact_rc6.zip": true,
+    "research_docs/submission_review_rc6/overleaf_rc6.zip": true
+  },
+  "frozen_files": {
+    "ASFL-IoT-Research/experiments/configs/triage_audit_v2.json": true,
+    "ASFL-IoT-Research/experiments/pilot/triage_audit.py": true,
+    "ASFL-IoT-Research/analysis/triage_profile_v2/profiles.json": true,
+    "ASFL-IoT-Research/analysis/build_audit_triage_profile.py": true,
+    "ASFL-IoT-Research/experiments/verification/test_triage_audit.py": true,
+    "research_docs/TRIAGE_AUDIT_PROTOCOL_V2.md": true,
+    "ASFL-IoT-Research/experiments/configs/budgeted_uncertainty_step3_v1.json": true,
+    "ASFL-IoT-Research/experiments/pilot/budgeted_uncertainty_step3.py": true,
+    "ASFL-IoT-Research/experiments/verification/test_budgeted_uncertainty_step3.py": true,
+    "research_docs/BUDGETED_AUDIT_STEP3_PROTOCOL.md": true,
+    "research_docs/BUDGETED_AUDIT_INFORMATION_LIMIT.md": true,
+    "ASFL-IoT-Research/experiments/configs/predictive_audit_v1.json": true,
+    "ASFL-IoT-Research/experiments/pilot/predictive_audit.py": true,
+    "ASFL-IoT-Research/analysis/predictive_audit_development_v1/models.json": true,
+    "research_docs/PREDICTIVE_AUDIT_PROTOCOL.md": true
+  },
+  "failures": [],
+  "accepted_reference_sha": "98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563",
+  "branch": "codex/model-mediated-exclusion",
+  "tracked_files": 60,
+  "tracked_differences": [
+    ".gitignore"
+  ],
+  "paper_rc6_files": 32,
+  "paper_differences": [],
+  "rc6_manifest_type": "dict",
+  "rc6_manifest_sample": "[('AGENTS.md', 'a0f9961d6c960314290673e54d3866608a508bfb2e4aeab7d156149f49a04fb8')]",
+  "predictive_raw_audit": "pass",
+  "predictive_replays": 4,
+  "triage_raw_audit": "pass",
+  "triage_replays": 6,
+  "state_aware_audit_v1_exits": {
+    "tests.exit": "0",
+    "coalescence.exit": "0",
+    "audit.exit": "0",
+    "brae.exit": "0",
+    "predictor_development.exit": "0",
+    "fltrust.exit": "0",
+    "analysis.exit": "0"
+  },
+  "triage_audit_v2_exits": {
+    "tests.exit": "0",
+    "comparators.exit": "0",
+    "audit.exit": "0",
+    "brae.exit": "0",
+    "fltrust.exit": "0",
+    "analysis.exit": "0"
+  },
+  "service_engineering_pass": true,
+  "original_uniform_half_budget_gate_pass": false,
+  "novelty_established": false,
+  "submission_ready": false,
+  "rc6_prior_scientific_payloads_checked": 18632,
+  "rc6_prior_scientific_payload_differences": [],
+  "integrity_checker_note": "First prefix selection matched zero archived paths; corrected to archive ASFL-IoT-Research/ prefix before final assessment."
+}

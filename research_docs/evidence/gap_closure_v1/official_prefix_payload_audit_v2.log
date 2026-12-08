@@ -1,0 +1,20 @@
+{
+  "status": "partial_primary_payload_verification",
+  "official_archive_complete": false,
+  "official_prefix_sha256": "10caaaf0e9e8e7833e7cf4b5e56b8bff136e11b56c8b18286dda7c0e81938d32",
+  "mirror_sha256": "50dabbc800629611831a85b8b71c87040525ca4af6a152c6ba9360ecee6b92dc",
+  "payload_differences": [
+    {
+      "name": "UCI HAR Dataset/README.txt",
+      "official_sha256": "eaee53f45825f349681a1a1b92a997a0082648f9b5bf93ddb3290caeede4b3a8",
+      "mirror_sha256": "8a7182026076bd799ad53107dbadf1927a51fd8fd0124beaf122372f6a2db38c",
+      "numeric_arrays_exact": null
+    }
+  ],
+  "incomplete_member": "UCI HAR Dataset/train/X_train.txt",
+  "required_payloads": 22,
+  "unverified_required_payloads": [
+    "UCI HAR Dataset/train/y_train.txt"
+  ],
+  "scope": "Only recovered complete members are checked. No completed official ZIP or full-container identity claimed."
+}

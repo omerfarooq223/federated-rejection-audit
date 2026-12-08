@@ -1,0 +1,22 @@
+{
+  "P00": "pass_recovery_verified",
+  "P01": "pass_with_environment_provenance_qualification",
+  "P02": "pass_source_audit_and_behavioral_contracts",
+  "P03": "pass_after_research_only_quorum_label_fix",
+  "P04": "pass_all260_cases",
+  "final_tests": 40,
+  "branch_event_rows": 146400,
+  "warmup_event_rows": 10660,
+  "canonical_parameters_bitwise": true,
+  "two_exact_controlled_case_replays": true,
+  "original_source_tests_results_unchanged": true,
+  "prior_failures_retained": true,
+  "no_latex_build": true,
+  "no_push": true,
+  "remaining_qualifications": [
+    "Bundled pandas RECORD provenance; clean replay P11 still open",
+    "Trust CLI archived summary mismatch remains documented",
+    "P09 precision criterion not met",
+    "No general mechanism or publication-readiness conclusion"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "status": "pass",
+  "frozen_inputs_verified": true,
+  "prior_scientific_files_unchanged": 18632,
+  "accepted_diff": [
+    ".gitignore"
+  ],
+  "build_performed": false,
+  "upload_performed": false,
+  "logs_note": "The fresh shell log is empty. Preserve it. All 24 progress records, manifest with 291.51 seconds and exit code 0, case results, run config, source snapshot and raw CSV traces are retained. Do not infer maximum RSS or missing stdout lines.",
+  "commands": [
+    "experiments/pilot/proxy_confirmation.py --config experiments/configs/binary_trace_holdout_v1.json --domain brae --out experiments/results/binary_trace_holdout_brae_v1",
+    "analysis/binary_trace_ambiguity.py --out analysis/binary_trace_archived_v1",
+    "analysis/binary_trace_ambiguity.py --holdout --out analysis/binary_trace_checked_v1",
+    "experiments/verification/audit_binary_trace.py --out analysis/binary_trace_audit_v1",
+    "analysis/plot_binary_trace_witness.py --output paper/figures/binary_trace_witness.tex",
+    "analysis/export_icit_standalone.py"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "status": "pass",
+  "fresh_cases": 238,
+  "horizon_outcomes_checked": 171360,
+  "event_rows_checked": 188496,
+  "all_rng_plans_checked": 229908,
+  "query_generator_regenerated": true,
+  "old_profile_fit_and_scales_reconstructed": true,
+  "selected_exact_replays": [
+    {
+      "domain": "brae",
+      "phase": "calibration",
+      "trial": "calibration_000",
+      "exact": true
+    },
+    {
+      "domain": "brae",
+      "phase": "evaluation",
+      "trial": "evaluation_000",
+      "exact": true
+    },
+    {
+      "domain": "fltrust",
+      "phase": "calibration",
+      "trial": "calibration_000",
+      "exact": true
+    },
+    {
+      "domain": "fltrust",
+      "phase": "evaluation",
+      "trial": "evaluation_000",
+      "exact": true
+    }
+  ],
+  "sealed_corruption_detected": true,
+  "no_missing_outcome_in_operational_allocation": true,
+  "scope": "Implementation audit; future-query tolerance promise is not uniform per-case or subgroup coverage"
+}
+       70.72 real        61.66 user        21.90 sys
+           501743616  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               72011  page reclaims
+                 692  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2485  voluntary context switches
+             4198568  involuntary context switches
+        527249012587  instructions retired
+        206672188342  cycles elapsed
+           418858088  peak memory footprint

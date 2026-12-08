@@ -1,0 +1,10 @@
+{
+  "seed": 95064109,
+  "cohort": 0,
+  "participant": 14,
+  "client_id": 0,
+  "mean_U": 0.03133333333333331,
+  "selection": "First lexicographic(seed,cohort,participant) in the23 historical all-client-membership-invariant strict-cost counterexamples; post-hoc illustration",
+  "all_client_membership_identical": true,
+  "raw_sha256": "67ca12bf268154edf8bc519c3bf872e1ef631a6aa0eca346a2b4a8cb049c1dee"
+}

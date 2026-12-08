@@ -1,0 +1,34 @@
+{"seed": 801536902, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1336552797, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 720342552, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 898116589, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1656196369, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 877071383, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.8, 0.0, 0.0], "Z": -0.16, "all_clients_evaluated": true, "n": 6}
+{"seed": 1871466146, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.19999999999999996], "Z": -0.039999999999999994, "all_clients_evaluated": true, "n": 6}
+{"seed": 1491273747, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1839880346, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 595512778, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 467883616, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1036869799, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 92431998, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1133362649, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1829367163, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 0.0, "all_clients_evaluated": true, "n": 6}
+{"seed": 1506298455, "status": "complete", "focal": 0, "fork_round": 10, "horizon": 10, "T": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0], "Z": 1.0, "all_clients_evaluated": true, "n": 6}
+       23.06 real        18.32 user         2.49 sys
+           342556672  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               87085  page reclaims
+                4574  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2638  voluntary context switches
+              416990  involuntary context switches
+        152416572389  instructions retired
+         59419801923  cycles elapsed
+           317670480  peak memory footprint

@@ -1,0 +1,34 @@
+{
+  "archived_match.csv": {
+    "sha256": "fb222a3f22fc600d445b863485e12d5e2fcd8b2ccd2e14bdb82addebc387b067",
+    "bytes": 218
+  },
+  "comparison.json": {
+    "sha256": "12c7ba429b0eabc3cf86301adc35d6bc06be97de6bf181e981163647a7da79ea",
+    "bytes": 878
+  },
+  "configuration.json": {
+    "sha256": "66da36b3eb4405e7cc34567e5eee36e65949ab5b07cd528aadea827455c55a41",
+    "bytes": 1435
+  },
+  "data.npz": {
+    "sha256": "9ebbf0d948aa16e4bccf7f6581afddcc5929e0d173b64ae27f4885db9ba60921",
+    "bytes": 109869
+  },
+  "partitions.json": {
+    "sha256": "6561f8c753f55b8365555824ef4f4d2951f4e93e702b17a0d019b736a551ea22",
+    "bytes": 6992
+  },
+  "final.csv": {
+    "sha256": "c688b48ed80d1bb763a3c0ec869f47f2b42b125ad84f28f24d9cb2c269707ad8",
+    "bytes": 220
+  },
+  "global_params.pt": {
+    "sha256": "a9e4fe71881a153b6cd71cc450bf64bae4df52aa497abee53bcbf3cb03acd9f5",
+    "bytes": 48477
+  },
+  "round_history.csv": {
+    "sha256": "e0a20ddb0668de9ccf46ec467bb6c021daa69223ca846204983adaa8ffc67e21",
+    "bytes": 2195
+  }
+}

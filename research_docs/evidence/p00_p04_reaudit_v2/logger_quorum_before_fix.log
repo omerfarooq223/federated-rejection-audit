@@ -1,0 +1,20 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_quorum_skip_labels_online_untrained_clients_without_changing_execution __
+
+    def test_quorum_skip_labels_online_untrained_clients_without_changing_execution():
+        kwargs=dict(seed=42,rounds=3,num_clients=4,packet_loss=.5,use_static_trust=False,sync_blocking=True,config={'sync_quorum':1.},device='cpu',return_state=True)
+        before,a=core.run_federated(**kwargs);state=torch.get_rng_state().clone()
+        trace=[];after,b=logged(**kwargs,trace=trace)
+        pd.testing.assert_frame_equal(before.drop(columns='elapsed_sec'),after.drop(columns='elapsed_sec'),check_exact=True)
+        assert all(torch.equal(a['global_params'][k],b['global_params'][k]) for k in a['global_params'])
+        assert torch.equal(state,torch.get_rng_state())
+        waiting=[row for row in trace if row['online'] and not row['trained']]
+>       assert waiting and all(row['exclusion_reason']=='quorum' for row in waiting)
+E       AssertionError: assert ([{'seed': 42, 'round': 1, 'client_id': 0, 'honest': True, ...}, {'seed': 42, 'round': 2, 'client_id': 0, 'honest': Tru...': 42, 'round': 3, 'client_id': 2, 'honest': True, ...}, {'seed': 42, 'round': 3, 'client_id': 3, 'honest': True, ...}] and False)
+E        +  where False = all(<generator object test_quorum_skip_labels_online_untrained_clients_without_changing_execution.<locals>.<genexpr> at 0x111fb31d0>)
+
+experiments/verification/test_checkpoint_contracts.py:160: AssertionError
+=========================== short test summary info ============================
+FAILED experiments/verification/test_checkpoint_contracts.py::test_quorum_skip_labels_online_untrained_clients_without_changing_execution
+1 failed in 27.52s

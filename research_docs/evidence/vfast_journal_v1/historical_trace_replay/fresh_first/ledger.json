@@ -1,0 +1,38 @@
+[
+  {
+    "phase": "calibration",
+    "omitted": 0,
+    "branches": 2,
+    "seconds": 1.1688893329992425
+  },
+  {
+    "phase": "calibration",
+    "omitted": 1,
+    "branches": 2,
+    "seconds": 1.1654538329748902
+  },
+  {
+    "phase": "calibration",
+    "omitted": 2,
+    "branches": 2,
+    "seconds": 1.1742775420134421
+  },
+  {
+    "phase": "calibration",
+    "omitted": 3,
+    "branches": 2,
+    "seconds": 1.168695000000298
+  },
+  {
+    "phase": "calibration",
+    "omitted": 4,
+    "branches": 2,
+    "seconds": 1.1815505830163602
+  },
+  {
+    "phase": "calibration",
+    "omitted": 5,
+    "branches": 2,
+    "seconds": 1.1609080829948653
+  }
+]

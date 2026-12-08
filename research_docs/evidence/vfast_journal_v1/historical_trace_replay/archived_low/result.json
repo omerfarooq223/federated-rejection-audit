@@ -1,0 +1,30 @@
+{
+  "domain": "brae",
+  "phase": "calibration",
+  "trial_id": "family_01_cohort_2",
+  "family_index": 1,
+  "seed": 1086238726,
+  "cohort": 2,
+  "order": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "status": "complete",
+  "G": 0.0020931639426262903,
+  "simultaneous_score": 0.0,
+  "raw_prior_error": 0.0020931639426262903,
+  "eligible_forecast_stratum": false,
+  "warmup_seconds": 5.513271625008201,
+  "common_fork_preparation_seconds": 0.057269624987384304,
+  "audit_seconds": 7.934005999995861,
+  "oracle_completion_seconds": 7.291993824765086e-06,
+  "wall_seconds": 13.524251499999082,
+  "operational_branches": 12,
+  "total_reference_branches": 12,
+  "oracle_branches": 0,
+  "fork_hash": "c832e88546d7e6dc737a42066a2d302ba1d2e6da33d023c7b414ecca865e22e1"
+}

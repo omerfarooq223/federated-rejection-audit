@@ -1,0 +1,1536 @@
+        Received 10 August 2026; revised 31 August 2026; accepted 4 September 2026. Date of publication 14 September 2026; date of current version
+                                                                  18 September 2026.
+                                                           Digital Object Identifier 10.1109/OJCOMS.2026.3733565
+
+
+
+
+        Federated Learning With Noisy and Imbalanced
+        Data: A Contrastive Reliability-Based Framework
+              for Long-Tail-Aware Client Selection
+                                                1
+                  FAHMIDA ISLAM     , ADNAN MAHMOOD 1 (Member, IEEE), YINGXUN WANG                                                                 2
+                                                                                                                                                       ,
+                                    MANOJ MADUSHANKA PERERA 1 , AND
+                          MARYAM TAHERMAZANDARANI 1 (Graduate Student Member, IEEE)
+                                             1
+                                               School of Computing, Macquarie University, Sydney, NSW 2109, Australia
+                             2
+                                 Faculty of Computer and Information Engineering, Qilu Institute of Technology, Jinan 250200, China
+                                          CORRESPONDING AUTHOR: A. MAHMOOD (adnan.mahmood@mq.edu.au)
+                 This work was supported by the International Macquarie University Research Excellence Scholarship under Grant 20257337.
+
+
+
+
+          ABSTRACT        Federated Learning (FL) client selection faces significant challenges in real-world deploy-
+          ments due to label noise, Non-Independent and Identically Distributed (Non-IID) data, long-tailed class
+          distributions, unreliable client participation, and fairness constraints. These challenges become even more
+          pronounced in Web of Things networks, wherein highly dynamic, resource-constrained clients operate under
+          variable data quality and generate noisy, imbalanced, and non-IID data. In such settings, reliability-based
+          client selection may inadvertently discard valuable knowledge associated with underrepresented tail-classes
+          when informative clients are treated as unreliable. Accordingly, we introduce ConTaFL, a contrastive and
+          tail-aware FL client selection framework, that systematically addresses the aforementioned key challenges
+          through coordinated mechanisms. ConTaFL employs (a) contrastive representation divergence to address
+          long-tailed class distributions, (b) an uncertainty-guided reliability-based weighting to dynamically identify
+          and select reliable clients, (c) adaptive noise-resilient distillation to mitigate the impact of noisy updates,
+          and (d) client rehabilitation to enable previously excluded clients to rejoin training once they surpass the
+          predefined reliability threshold, thereby promoting fair participation across clients. Extensive experiments on
+          CIFAR-10, CIFAR-100, MNIST, and TON-IoT datasets demonstrate that ConTaFL consistently outperforms
+          state-of-the-art FL frameworks across diverse noisy and non-IID settings while improving global model
+          robustness and tail-class representation.
+          INDEX TERMS      Client rehabilitation, client selection, federated learning, long-tailed class distributions,
+          noisy labels, Web of Things.
+
+I. INTRODUCTION                                                                        edge-generated data collected from diverse sources, including
+
+T     HE modern Web of Things (WoT) networks increas-
+      ingly rely on continuous, data-driven learning pipelines
+to facilitate intelligent services operating across distributed
+                                                                                       but not limited to, mobile devices, sensors, vehicles, and user-
+                                                                                       facing applications [8]. Whilst such data-rich environments
+                                                                                       create significant opportunities for advancing intelligent sys-
+cloud, edge, and Internet of Things (IoT) infrastructures                              tems and enable continuous learning and adaptation, they
+as illustrated in Figure 1 [1]. Modern intelligent systems                             also introduce significant challenges due to data heterogene-
+spanning vehicular networks, wearable healthcare devices,                              ity, noise, and class imbalance, in turn, adversely affecting
+industrial automation, and large-scale web applications are                            global model performance and reliability [9], [10], [11],
+increasingly driven by data and adaptive learning mechanisms                           [12]. Moreover, the said data are privacy-sensitive, decen-
+[2], [3], [4], [5]. In such environments, the performance of                           tralized, and Non-Independent and Identically Distributed
+intelligent systems is no longer determined solely by static                           (Non-IID) [13], [14]. Such characteristics pose substantial
+model design but by the robustness, reliability, and fairness of                       challenges to data quality, service reliability, and operational
+the underlying learning processes [6], [7]. The effectiveness                          consistency, thereby making traditional centralized machine
+of the learning processes depends on massive volumes of                                learning approaches impractical [15], [16].
+
+
+                         © 2026 The Authors. This work is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 License.
+                                               For more information, see https://creativecommons.org/licenses/by-nc-nd/4.0/
+11610                                                                                                                                                      VOLUME 7, 2026
+                                                                                      class representation, despite containing valuable information
+                                                                                      for improving tail-class generalization. Consequently, con-
+                                                                                      ventional reliability-based client selection frameworks that
+                                                                                      primarily penalize uncertain client behavior may inadver-
+                                                                                      tently suppress clients with valuable tail-class information.
+                                                                                      Moreover, permanently excluding clients classified as unre-
+                                                                                      liable would limit their opportunities to rejoin the global
+                                                                                      model training process even when their reliability subse-
+                                                                                      quently improves over the communication rounds, thereby
+                                                                                      hindering client participation fairness. Therefore, effective
+FIGURE 1. WoT networks with noisy data and imbalanced data distributions. The
+visualization highlights why each class matters and underscores the necessity for a
+                                                                                      client selection in WoT networks requires a more nuanced
+robust, noise-resilient, reliable, and fairness-aware FL framework.                   reliability assessment mechanism that can distinguish uncer-
+                                                                                      tainty caused by noisy labels from naturally imbalanced and
+   Federated Learning (FL) has accordingly emerged as a                               underrepresented tail-class data distributions while allowing
+key paradigm for privacy preserving distributed learning in                           previously excluded clients to restore their participation when
+data-rich environments, thereby enabling multiple clients to                          their reliability improves over time. Furthermore, owing
+collaboratively train a shared global model without directly                          to the non-IID data generation patterns across connected
+sharing their respective local data [17], [18], [19], [20].                           devices, tail-class samples are often concentrated in a limited
+By preserving data locality and supporting privacy-aware                              subset of clients. This creates a distinct client selection
+learning, FL naturally aligns with the constraints of modern                          dilemma in WoT networks, wherein suppressing unreliable
+edge-enabled WoT networks [21], [22], [23]. In practice,                              contributions must be balanced against preserving critical
+each federated client maintains its own local dataset and the                         tail-class knowledge during the global model training pro-
+characteristics of such local datasets directly influence the                         cess. Therefore, client selection in long-tailed WoT networks
+federated training dynamics and the quality of the resulting                          must simultaneously achieve two objectives: (a) mitigating
+global model [24], [25]. However, the effectiveness of FL                             the impact of unreliable clients and (b) preserving informative
+in WoT networks is strongly influenced by the selection of                            clients that contribute tail-class knowledge.
+participating clients in each global model communication                                 State-of-the-art FL frameworks have proposed various
+round [26]. Moreover, in WoT networks, Web-scale appli-                               strategies to address noisy labels, long-tailed data distribu-
+cation deployments face additional complexities owing to                              tions, fairness, client reliability, and class imbalance [31],
+the (a) long-tailed class distributions, (b) unreliable client                        [32]. Nevertheless, to the best of our knowledge, existing
+participation, (c) presence of noisy updates, and (d) fairness                        FL frameworks predominantly treat the said challenges as
+constraints [13], [16], [27]. For instance, long-tail data dis-                       independent optimization objectives and do not explicitly
+tributions appear in user activity logs and recommendation                            consider the conflicting relationship between noise suppres-
+systems, noisy annotations may arise from crowd-sourced                               sion and preservation of informative tail-class knowledge
+platforms or weak labeling in large Web datasets, and a                               during client selection. Moreover, in practical WoT networks,
+client’s unreliability is an inherent characteristic of the edge                      wherein data quality, class distribution, and client reliabil-
+networks, wherein the devices may frequently get discon-                              ity dynamically vary across devices, excessively aggressive
+nected from the network [28]. Such factors not only degrade                           exclusion of uncertain clients may improve robustness against
+service-level expectations but also introduce biased service                          noisy updates. However, this may simultaneously reduce
+outcomes against the underrepresented scenarios, thereby                              the contribution of tail-class information that is critical for
+leading to unstable predictions and compromised fairness.                             achieving fair and reliable learning outcomes. For example,
+This necessitates the development of an efficient client selec-                       in Internet of Vehicles (IoV) applications, rare tail-class
+tion framework which can mitigate the impacts of noisy                                events, e.g., a rare road hazard, may be underrepresented
+updates by accurately identifying reliable clients in WoT                             but are still crucial for safety-critical Web-enhanced mobility
+networks while maintaining the client participation fairness                          systems [33]. Similarly, in healthcare platforms, infrequent
+[23], [29].                                                                           but clinically significant sensor anomalies must be detected
+   However, identifying reliable clients in noisy and long-                           reliably despite noisy data or imbalanced class distributions
+tailed federated environments remains a key challenge in                              [29], [34]. Likewise, industrial IoT environments, which
+reliability-aware client selection [30]. Specifically, high pre-                      are commonly integrated with cloud-based Web services,
+diction uncertainty associated with a client’s local model                            require robust anomaly detection even when rare failures are
+alone does not necessarily indicate that the client is unreli-                        sparsely recorded [35]. These examples highlight the societal
+able. On one hand, clients affected by severe label noise may                         importance of effective FL client selection in WoT networks
+exhibit unstable predictions and unreliable model updates,                            and underscore the need for reliability-oriented solutions. Yet,
+thereby degrading the global model performance. On the                                translating such capabilities into practical deployment across
+other hand, clients possessing scarce tail-class samples may                          WoT networks remains far from trivial. The operational
+also exhibit higher prediction uncertainty owing to limited                           realities of FL challenge the stability and convergence of
+
+VOLUME 7, 2026                                                                                                                                  11611
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+the global model, thereby degrading accuracy and amplifying         • We conduct extensive experiments on CIFAR-10,
+bias in ways that disproportionately affect underrepresented          CIFAR-100, MNIST, and TON-IoT datasets under
+tail classes and resource-constrained clients. This, in turn,         diverse noisy and non-IID settings. Experimental results
+threatens the fairness and robustness of Web-driven intelli-          demonstrate that ConTaFL consistently improves global
+gent systems. Consequently, ensuring robustness and fairness          model robustness and tail-class representation compared
+in WoT-driven FL systems demands frameworks that can                  with state-of-the-art FL frameworks.
+effectively accommodate dynamic data distributions, noisy            The remainder of the manuscript-at-hand is organized
+updates, and fluctuating client reliability.                      as follows. Section II reviews the state-of-the-art on FL
+   To this end, we propose ConTaFL, a contrastive and             client selection. Section III presents the research motiva-
+tail-aware client selection framework designed for noisy          tion, whereas, Section IV introduces the envisaged ConTaFL
+and non-IID WoT networks. ConTaFL introduces a coor-              framework, detailing its core components and operational
+dinated reliability-aware learning mechanism that jointly         workflow mechanisms. Section V outlines the experimental
+addresses the conflicting objectives of suppressing unreliable    setup and the simulation results. Section VI discusses the
+client contributions while preserving informative tail-class      limitations of the envisaged ConTaFL framework and outlines
+knowledge and promoting long-term client participation fair-      potential directions for future research in this field. Finally,
+ness. Through the integration of complementary reliability        Section VII concludes the manuscript-at-hand.
+estimation, knowledge preservation, and adaptive client re-
+engagement mechanisms, ConTaFL improves robustness,               II. STATE-OF-THE-ART
+fairness, and effectiveness in practical WoT networks. To         This section discusses the client selection process in state-of-
+guide the design and evaluation of the proposed ConTaFL           the-art FL frameworks operating under non-IID data, noisy
+framework, the manuscript-at-hand is driven by the following      labels, and long-tailed class distributions. We categorize
+Research Questions (RQ):                                          state-of-the-art FL frameworks into three primary directions,
+  RQ1:         How can a client’s reliability be estimated        i.e., (i) FL frameworks addressing statistical heterogeneity in
+               under the coupled impact of noisy labels           non-IID settings, (ii) FL frameworks focusing on the global
+               and long-tailed class distributions in WoT         model robustness in the presence of noisy labels, and (iii)
+               networks?                                          FL frameworks designed to address the long-tailed class
+  RQ2:         How can reliability-aware client selection in      distributions. This section further outlines the limitations
+               FL simultaneously suppress unreliable client       of existing FL frameworks and motivates the need for a
+               updates while preserving informative tail-         unified reliability-aware FL framework that jointly supports
+               class knowledge in WoT networks?                   robust client selection, tail-class knowledge preservation,
+  RQ3:         How can previously excluded clients be reha-       uncertainty-aware assessment, and progressive client reha-
+               bilitated to maintain robust and fair client       bilitation as envisaged in ConTaFL. As the present study
+               participation in WoT networks without com-         focuses on reliability-aware learning under data heterogene-
+               promising global model robustness?                 ity, it is pertinent to distinguish this data centric setting from
+                                                                  communication oriented wireless FL studies. In the latter,
+   To comprehensively address the aforementioned research         physical layer effects, e.g., time varying channel fading, may
+questions, the salient contributions of the manuscript-at-hand    be explicitly modeled when wireless transmission conditions
+are summarized as follows:                                        and communication efficiency constitute part of the optimiza-
+  • We propose ConTaFL, a contrastive and tail-aware FL           tion problem [36].
+    framework, that jointly addresses long-tailed class dis-
+    tributions, unreliable client participation, noisy updates,   A. FL WITH NON-IID DATA
+    and fairness constraints in non-IID WoT networks.             FL has emerged as a promising paradigm for collaboratively
+    ConTaFL integrates contrastive representation diver-          training models across distributed clientele while preserving a
+    gence and uncertainty-guided reliability estimation to        client’s data privacy and minimizing data centralization risks
+    distinguish unreliable clients from informative tail-class    [16]. However, a key challenge in FL settings is the statis-
+    contributors, thereby enabling more informed reliability-     tical heterogeneity that arises from clients holding locally
+    aware client selection.                                       distributed datasets that are typically non-IID. Therefore,
+  • We develop a coordinated knowledge preservation               herein we highlight several representative frameworks that
+    and client rehabilitation mechanism that combines             have explored this challenge.
+    reliability-aware noise-resilient distillation with              FedAvg performs model aggregation by averaging the
+    threshold-based client rehabilitation. The proposed           locally updated parameters from participating clients, thereby
+    mechanism suppresses unreliable client updates                enabling the integration of diverse data sources [37]. To
+    while preserving informative tail-class knowledge             address the challenge of divergence in local updates, Fed-
+    and progressively rehabilitates previously excluded           Prox introduces a proximal regularization term that limits
+    clients, thereby improving participation fairness during      the deviation of local model parameters from the global
+    federated optimization.                                       model received at each communication round [38]. Addi-
+11612                                                                                                                  VOLUME 7, 2026
+FIGURE 2. Long-tailed class distributions for CIFAR-10 and CIFAR-100 datasets.
+
+
+tionally, HiCS-FL proposes a hierarchical clustered sampling                     ness against noisy updates, uncertainty-driven filtering may
+framework for client selection, wherein the server assesses                      require additional consideration in long-tailed federated envi-
+the statistical heterogeneity of a client’s data by analyz-                      ronments, wherein high uncertainty may also originate from
+ing updates to the network’s output layer and utilizes this                      tail-class data scarcity rather than unreliable annotations.
+information to perform clustering and informed sampling of
+clients [39]. Moreover, FedBnR presents a FL framework                           C. FL WITH LONG-TAILED CLASS DISTRIBUTIONS
+to address the non-IID challenge by dividing imbalanced                          Class imbalance, particularly under non-IID conditions,
+tasks into balanced subtasks and reconstructing task-specific                    biases a global model towards the majority classes, thereby
+representations via feature extractors derived from the sub-                     limiting its generalization to the tail classes [31]. This issue
+tasks [40]. Furthermore, FedMC utilizes a meta-learning                          is further intensified by unreliable client participation and
+framework to personalize federated optimization while                            the opaque nature of local data distributions [51]. Figure 2
+accommodating heterogeneous local model architectures                            demonstrates long-tailed class distributions for the CIFAR-10
+[41]. Additionally, FedExP enhances the efficiency of FedAvg                     and CIFAR-100 datasets. To address long-tailed class dis-
+by applying parameter extrapolation on the server side [42].                     tributions, authors in [52] propose representation unification
+FedNova further addresses objective inconsistency under the                      and classifier rectification to improve tail-class recognition.
+heterogeneous local updates by normalizing client updates                        Although such approaches contribute to improving represen-
+before aggregation, thereby serving as a strong optimization-                    tation learning under imbalanced class distributions, they do
+aware framework for non-IID FL settings [43]. Similarly,                         not explicitly consider whether uncertain tail-class clients
+to reduce computational overhead during FL deployment,                           should be distinguished from genuinely unreliable clients
+several frameworks explore lightweight training techniques,                      affected by noisy labels during client selection process.
+i.e., model pruning and parameter sparsification [44].                           TinyFL-HKD [53] introduces hierarchical knowledge distil-
+                                                                                 lation for lightweight, privacy-preserving updates, however,
+                                                                                 does not tackle data quality issues, i.e., noise and tail class
+B. FL WITH NOISY LABELS                                                          consideration. In the IoV domain, [54] presents a latency-
+Real-world FL deployment faces persistent challenges from                        aware FL framework with adaptive pruning and latency
+label noise and class imbalance in a client’s local datasets                     prediction. Though this framework is effective for system-
+[45], [46]. Noisy labels refer to incorrect annotations in                       level efficiency, it overlooks data-level heterogeneity. FedNed
+training data due to human error, sensor inaccuracies, or weak                   [55] incorporates a negative distillation approach to mitigate
+labeling processes [47]. In FL, the presence of such noisy                       noisy clients’ impact but does not incorporate fairness in
+labels poses a significant challenge as it can severely degrade                  client participation.
+global model performance and generalization, particularly                           Despite these advances, existing FL frameworks predom-
+under non-IID data distributions. Label noise often arises                       inantly address noisy labels, long-tailed class distributions,
+from annotation errors or weak supervision, compromises                          and client reliability estimation from separate perspectives.
+gradient updates, and hinders convergence [48]. FedNoRo                          Specifically, noise-robust FL frameworks primarily focus on
+mitigates class-imbalanced, heterogeneous noise by detecting                     mitigating the influence of unreliable or corrupted updates,
+noisy clients and refining global model aggregation via                          whereas, long-tailed FL frameworks aim to improve the
+knowledge distillation [49]. HeliFed has further advanced                        representation of underrepresented tail classes. However,
+noise-robust FL by mitigating the adverse effects of noisy                       practical WoT networks often involve the simultaneous pres-
+client updates during federated optimization, thereby provid-                    ence of noisy labels, class imbalance, and unreliable clients,
+ing an additional representative framework for comparison                        thereby creating a complex client selection challenge in
+[50]. Although such frameworks effectively improve robust-                       which global model robustness must be maintained without
+VOLUME 7, 2026                                                                                                                             11613
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+TABLE 1. Comparison of representative FL frameworks with respect to noisy labels, long-tailed class distributions, and reliability-aware client participation (Note: X indicates
+explicit consideration of the corresponding aspect, 4 indicates partial or indirect consideration, and 7 indicates that the aspect is not a primary design objective).
+
+
+
+
+suppressing valuable tail-class contributions. This motivates                             WoT networks requires a more adaptive and context-aware
+the need for a reliability-aware client selection framework                               reliability-oriented framework that not only suppresses gen-
+capable of jointly considering these interacting factors.                                 uinely unreliable client updates but also preserves informative
+To provide a clearer comparison between representative                                    tail-class knowledge and maintains long-term client participa-
+state-of-the-art FL frameworks and the envisaged ConTaFL                                  tion fairness. The novelty of ConTaFL, therefore, lies not in
+framework, Table 1 summarizes their key design characteris-                               introducing an isolated optimization component, but in estab-
+tics with respect to non-IID data distributions, noisy-label                              lishing a unified reliability-aware client selection framework
+robustness, long-tailed class imbalance, reliability-aware                                that explicitly coordinates these complementary mechanisms
+client selection, tail-class knowledge preservation, and client                           to address the coupled effects of noisy labels and long-
+rehabilitation. Existing optimization-oriented frameworks,                                tailed class distributions in WoT networks within a single FL
+i.e., FedProx, SCAFFOLD, FedDyn, and FedNova, primarily                                   framework. To address this challenge, an effective FL frame-
+address statistical heterogeneity, client drift, or objective                             work should satisfy four key requirements: (1) distinguish
+inconsistency under non-IID federated optimization. In con-                               uncertainty caused by noisy updates from uncertainty caused
+trast, recent noise-robust FL frameworks, i.e., FedCorr,                                  by tail-class scarcity, (2) evaluate client reliability using both
+FedNoRo, FedNed, FedDQ, RoFL, and HeliFed, mitigate                                       prediction uncertainty and representation level information,
+noisy-label effects through label correction, noisy client                                (3) preserve informative tail-class knowledge during global
+identification, negative distillation, co-distillation, quality-                          optimization, and (4) enable previously excluded clients to
+aware aggregation, or robust training strategies. Nevertheless,                           rejoin training once their reliability improves.
+as summarized in Table 1, to the best of our knowl-                                          Motivated by the aforementioned requirements, we envis-
+edge, none of the existing FL frameworks jointly address                                  age ConTaFL, an FL client selection framework for noisy
+reliability-aware client selection, tail-class knowledge preser-                          and imbalanced data as presented in Figure 3. Con-
+vation, and the rehabilitation of previously excluded clients                             TaFL presents a contrastive and tail-aware FL framework
+in noisy and long-tailed WoT networks, wherein these                                      that jointly integrates contrastive representation divergence
+mechanisms must operate jointly rather than as isolated                                   to characterize tail-class-related representation properties,
+solutions.                                                                                uncertainty-guided reliability estimation to evaluate a client’s
+                                                                                          contribution quality, adaptive noise-resilient distillation to
+III. RESEARCH MOTIVATION                                                                  preserve beneficial information from unreliable clients,
+The limitations identified above create a fundamental chal-                               and a rehabilitation mechanism that allows previously
+lenge for reliability-aware client selection in practical WoT                             excluded clients to restore their participation based on
+networks. In particular, high prediction uncertainty does not                             improved reliability. Table 2 summarizes how the key
+necessarily indicate noisy updates as it may also arise from                              challenges associated with noisy, non-IID, and long-tailed
+scarce yet informative tail-class data. Consequently, sup-                                data in WoT networks motivate the corresponding design
+pressing clients solely on the basis of immediate reliability                             requirements and ConTaFL mechanisms for reliability-
+estimates may discard valuable tail-class knowledge. Further-                             aware client selection, tail-class knowledge preservation,
+more, permanently excluding unreliable clients prevents the                               and adaptive client rehabilitation. Unlike state-of-the-art FL
+recovery of potentially useful client contributions once their                            frameworks which treat these mechanisms as isolated com-
+reliability improves over subsequent communication rounds.                                ponents, ConTaFL establishes a coordinated reliability-aware
+Therefore, effective client selection in noisy and non-IID                                client selection framework, wherein representation level
+
+11614                                                                                                                                                           VOLUME 7, 2026
+FIGURE 3. An overview of the envisaged ConTaFL framework encompassing contrastive representation divergence, an uncertainty guided reliability-based weighting,
+adaptive noise-resilient distillation, and threshold-based client rehabilitation. ConTaFL identifies tail-class learners, estimates reliability score, filters unreliable clients, and
+selectively aggregates reliable updates to ensure robustness, fairness, and performance consistency under noisy and non-IID federated settings.
+
+
+
+TABLE 2. Mapping between long-tailed WoT networks client selection challenges, corresponding design requirements, and the proposed ConTaFL mechanisms.
+
+
+
+
+characteristics inform reliability estimation, reliability assess-                              round t and its corresponding initial reliability score is set
+ment governs client contribution and knowledge preservation,                                    as τ0k = 1, i.e., to indicate a neutral reliability score at
+and rehabilitation facilitates dynamic long-term client par-                                    the commencement of the global model training process.
+ticipation fairness. Consequently, ConTaFL is designed to                                       The global model f (x; w0 ) is initialized centrally followed
+improve the robustness, fairness, and effectiveness of FL                                       by adoption of the contrastive representation divergence to
+while maintaining stable participation across diverse oper-                                     improve the tail-class identification [56]. Subsequently, a
+ating conditions under noisy and imbalanced data in non-IID                                     client’s reliability is estimated utilizing prediction uncertainty
+WoT networks.                                                                                   and contrastive representation divergence. This is followed
+                                                                                                by ConTaFL incorporating adaptive noise-resilient negative
+IV. FRAMEWORK DESIGN                                                                            distillation with reliability-aware optimization to mitigate the
+Let K = {1, . . . , K} be a set of registered clients, wherein                                  influence of noisy clients. A threshold-based client rehabilita-
+each client k ∈ K holds a local dataset Dk potentially                                          tion mechanism is implemented to promote inclusiveness by
+affected by label noise and class imbalance. Upon success-                                      allowing client re-engagement. Finally, selective aggregation
+ful registration, a client joins the active client pool Pt at                                   ensures that only reliable updates are incorporated while
+
+VOLUME 7, 2026                                                                                                                                                                       11615
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+rehabilitating others via iterative pseudo-label training. These         based auxiliary refinement. Accordingly, in our experimental
+integrated mechanisms enable efficient resource utilization,             setup, DU is curated from the corresponding benchmark data
+consistent performance, and a fairer client participation under          distribution prior to federated client partitioning. However,
+non-IID and noisy FL conditions.                                         its label information is not utilized during training. To avoid
+   It is pertinent to mention that the aforementioned com-               biasing the representation alignment process towards head
+ponents do not operate as isolated optimization modules.                 classes, samples are selected to provide broad coverage of
+Rather, ConTaFL establishes a coordinated reliability-aware              the dataset specific input space, including both frequent and
+client selection framework, wherein contrastive represen-                underrepresented tail classes where available. Such broad
+tation divergence provides representation level insights                 distributional coverage enables the auxiliary reference set to
+into a client’s data characteristics which complement the                better represent the underlying benchmark data distribution,
+uncertainty-guided reliability estimation for informed client            thereby supporting more reliable representation comparison
+evaluation. Therefore, the resulting reliability assessment              and more consistent pseudo label based knowledge transfer
+subsequently governs both selective aggregation and adaptive             across heterogeneous clients. Therefore, DU is not used
+knowledge preservation from unreliable clients, whereas,                 as an additional labeled training set, rather it provides a
+the rehabilitation mechanism dynamically restores partici-               common unlabeled reference space over which local and
+pation opportunities when a client demonstrates improved                 global representations can be compared consistently. This
+reliability over time. This interaction enables ConTaFL to               design preserves the FL setting since clients do not transmit
+simultaneously maintain robustness against noisy updates,                raw local data to construct DU and the auxiliary set is,
+preserve informative tail-class knowledge, and promote long-             therefore, used only for representation alignment, pseudo
+term fairness across clients.                                            label generation, and rehabilitation-related loss computation.
+                                                                            Let fc be the frequency of class c ∈ C and fmax = maxc0 fc0 .
+A. TAIL CLASS IDENTIFICATION                                             The reweighting coefficient αc is defined as:
+Long-tailed class distribution introduces considerable predic-                                      fmax
+tion uncertainty, thereby degrading a local model’s accuracy                                   αc =      , ∀c ∈ C.                      (2)
+                                                                                                     fc
+and consequently a global model’s performance [13]. This
+                                                                            It is pertinent to mention that class frequency fc and
+is owing to a global model’s exposure to clients whose                                                                          rep
+                                                                         the contrastive representation divergence metric Uk,t serve
+data are dominated by tail classes and which, in turn,
+                                                                         complementary purposes within ConTaFL. More specifically,
+limits its generalization ability. Addressing this phenomenon
+                                                                          fc presents a statistical indication of whether a class is
+requires identifying (a) tail classes to ensure their respective
+                                                                         underrepresented in the overall data distribution. However,
+representational inclusiveness and (b) clients with valuable
+                                                                         it does not capture how strongly a client’s learned feature
+contributions but heavily influenced by tail-classes and which
+                                                                         representations align with the global representation space.
+may introduce noise and impede convergence. This is indis-
+                                                                         Consequently, relying solely on class-frequency information
+pensable in the context of the safety-critical applications
+                                                                         cannot distinguish whether high prediction uncertainty arises
+requiring reliable predictions across all class distributions.
+                                                                         from scarce tail-class samples, noisy labels, or other forms of
+Therefore, ConTaFL employs contrastive representation
+                                                                         client specific distributional variation. Therefore, ConTaFL
+divergence to identify clients exhibiting representation pat-                                                                       rep
+                                                                         computes the contrastive representation divergence Uk,t to
+terns associated with underrepresented tail classes. This
+                                                                         quantify the degree of divergence between local and global
+facilitates their informed inclusion during a global model’s                                                                rep
+                                                                         model feature representations. High values of Uk,t may arise
+training, thereby enhancing the predictive consistency. Let
+                                                                         from noisy labels, distributional shifts, or scarce tail-class
+ f (x; wt ) be a global model at round t and f (x; wtk ) a local
+                                                                         samples, whereas, lower values indicate stronger feature rep-
+model for a client k. For an input x ∈ DU from an auxiliary
+                                                                         resentation alignment with the global model. Subsequently,
+unlabeled dataset, the contrastive representation divergence
+    rep                                                                  the inverse-frequency coefficient αc is employed to adaptively
+Ukt for client k is defined as:
+                                                                         emphasize the contribution of statistically underrepresented
+             rep        1 X                                              tail classes during the knowledge preservation and opti-
+           Uk,t = 1 −           sim f (x; wt ), f (x; wtk ) ,
+                                                           
+                                                              (1)                                            rep
+                      |DU |                                              mization stages. Consequently, Uk,t provides representation
+                           x∈DU
+                                                                         level information while fc provides statistical class-frequency
+wherein, sim( f (x; wt ), f (x; wtk )) refers to the cosine similarity   information and their complementary utilization enables Con-
+between the latent representations of the global model and               TaFL to preserve informative tail-class knowledge beyond
+                                                         rep
+client k’s local model for input x. Accordingly, Uk,t measures           what can be achieved using class-frequency statistics alone.
+contrastive representation divergence, computed as one minus
+the average cosine similarity. Higher values indicate greater            B. CLIENT RELIABILITY-BASED WEIGHTING
+divergence between local and global representations, whereas             Whilst class-wise reweighting strategy emphasizes tail-class
+lower values indicate stronger representation alignment. In              contributions, assessing a client’s reliability-based weight
+ConTaFL, DU denotes a small auxiliary unlabeled proxy                    remains critical since an unreliable client’s contribution may
+dataset maintained at the server side and used as a shared               degrade a global model’s performance. Let Pt denote the set
+reference set for representation comparison and pseudo label             of clients participating in communication round t, selected
+11616                                                                                                                         VOLUME 7, 2026
+according to the predefined client participation ratio. Hence,            are dominated by underrepresented tail-class samples,
+ConTaFL computes hybrid reliability score Ũkt for each                   thereby indicating potential reliability challenges [57].
+client k ∈ Pt at round t, thereby enabling selective client           The objective of reliability estimation in ConTaFL is to
+participation based on two complementary components:               evaluate a client’s contribution quality by jointly consid-
+                                 pu                                ering prediction uncertainty and contrastive representation
+  1) Prediction Uncertainty (Ukt )–It reflects the confidence
+     of a client’s local model in its respective predictions.      divergence. Prediction uncertainty quantifies the confidence
+     In ConTaFL, prediction uncertainty is estimated locally       of a client’s local model predictions, whereas, contrastive
+     at each client using its respective local dataset Dk          representation divergence quantifies the degree of divergence
+     via Monte Carlo Dropout (MCD) [55]. Specifically,             between local and global feature representations. By inte-
+     each client performs multiple stochastic forward passes       grating these complementary reliability signals, ConTaFL
+     through its local model with dropout enabled during           achieves a more comprehensive assessment of a client’s
+     inference, and the variability among the resulting pre-       reliability than either component alone, thereby improving
+     dictive distributions is utilized to quantify uncertainty     the identification of reliable client updates for subsequent
+     associated with a client’s learned model. Consequently,       participation in the global model aggregation process. This
+     the uncertainty estimation process does not require           reliability estimation is designed to address the client selec-
+     additional public data or the exchange of raw client          tion dilemma in noisy and long-tailed WoT networks,
+     information, thereby preserving the privacy require-          wherein high uncertainty may arise from either harmful
+     ments of FL. In ConTaFL, MCD is adopted owing to              label corruption or the scarcity of informative tail-class data.
+     its ability to efficiently approximate predictive uncer-      Accordingly, ConTaFL seeks to reduce the influence of
+     tainty without introducing additional trainable models        genuinely unreliable client updates without indiscriminately
+     or requiring substantial modifications to the underlying      suppressing the clients whose high uncertainty originates
+     local learning architecture. This characteristic enables      from the underrepresented tail-class information. Hence, a
+     the resulting uncertainty estimate to be incorporated         client’s reliability score is estimated by combining its predic-
+     into the reliability evaluation process while remaining       tion uncertainty and the contrastive representation divergence
+     practical for resource-constrained WoT networks. A            using a weighted convex combination as below:
+     higher predictive variance indicates greater uncertainty                           pu             rep
+                                                                              Ũk,t = βUk,t + (1 − β)Uk,t ,   β ∈ [0, 1].      (3)
+     in a client’s local model predictions which may arise
+     owing to unreliable annotations or the scarcity of               The weighted convex formulation further reduces the
+     informative tail-class samples. Conversely, lower pre-        sensitivity of the hybrid reliability score to transient fluc-
+     dictive variance reflects more consistent and confident       tuations affecting only one reliability component, thereby
+     model predictions, thereby indicating greater predic-         providing a more stable basis for client selection under
+                                                              pu   varying data characteristics. The resulting hybrid reliability
+     tion reliability. Whilst the prediction uncertainty Uk,t
+     reflects the confidence of a client’s local predictions,      score Ũk,t provides a composite assessment of a client’s
+     it does not capture whether high uncertainty arises           contribution quality, wherein lower values indicate higher
+     from unreliable noisy labels or from informative but          client reliability, whereas, larger values correspond to lower
+     underrepresented tail-class samples. Therefore, Con-          reliability. The trade-off parameter β regulates the relative
+     TaFL complements the prediction uncertainty estimate          contribution of prediction uncertainty and contrastive rep-
+                                                      rep          resentation divergence to the final reliability score, thereby
+     with contrastive representation divergence Uk,t , which
+     is computed independently as a representation level           enabling ConTaFL to balance prediction uncertainty with
+     measure prior to its integration into the hybrid relia-       representation divergence during client reliability estimation.
+     bility score. This complementary representation level         At each communication round t, the server first selects a
+     signal enables ConTaFL to better distinguish high             participating client set Pt ⊆ K according to the prede-
+     uncertainty arising from unreliable noisy labels from         fined client participation ratio ρ. Based on the computed
+     that associated with informative but underrepresented         hybrid reliability scores, the participating client set Pt is
+     tail-class samples during reliability estimation. There-      subsequently partitioned into a reliable client subset Rt and
+     fore, prediction uncertainty alone is insufficient to fully   an unreliable client subset Nt . The final reliability score is
+     characterize client reliability and is complemented by        subsequently utilized to categorize a client as either reliable
+     contrastive representation divergence which provides          or unreliable based on a predefined threshold λ, thereby
+     additional representation level information for a more        enabling selective client participation and reliability-aware
+     comprehensive reliability assessment of a client.             aggregation during the global model training process.
+                                                  rep
+  2) Contrastive Representation Divergence (Uk,t )–It quan-             RELIABLE CLIENTS : Rt = {k ∈ Pt | Ũkt < λ}
+     tifies the divergence between a client’s local and the
+                                                                       UNRELIABLE CLIENTS: Nt = Pt \ Rt             (4)
+     global model’s latent representations using one minus
+     their average cosine similarity in the embedding space.          To complement prediction uncertainty with representation
+     Higher values indicate greater representational diver-        level information, ConTaFL jointly evaluates the divergence
+     gence, which may arise when a client’s local data             between local and global model feature representations.
+VOLUME 7, 2026                                                                                                               11617
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+Specifically, the hybrid reliability score defined in Eq. 3             a global student model aggregated from the reliable
+                                      pu
+combines prediction uncertainty Uk,t and contrastive repre-             clients Rt and g(x; wtk ) be the output of an unreliable
+                         rep         pu
+sentation divergence Uk,t . Here, Uk,t captures the variability         client k ∈ Nt which, in turn, acts as a bad teacher
+                                              rep
+in a local model’s predictions, whereas, Uk,t quantifies the            model. For each unlabeled sample x ∈ DU with pseudo-
+divergence between a local and a global model’s feature                 label y x , we define a class-adaptive weight as:
+representations. This joint formulation enables a more reli-                                   maxc0 fc0
+able differentiation between predictive uncertainty arising                            αc =              ,   ∀c ∈ C,             (5)
+                                                                                                  fc
+from noisy labels and that associated with valuable tail-
+class samples. More specifically, noise-induced instability is          where, fc is the frequency of class c in the training data.
+characterized by both high predictive uncertainty and high              Since αc is inversely proportional to fc , less frequent
+representation divergence and thus contributes towards a                classes receive larger class adaptive weights. Conse-
+large hybrid score Ũk,t and subsequent exclusion. In contrast,         quently, incorporating αyx into the negative distillation
+tail-class data scarcity results in high predictive uncertainty         loss defined below increases the contribution of tail-
+while exhibiting lower representation divergence from the               class samples during a global model refinement:
+global model, thereby producing comparatively moderated                                      1      X
+hybrid scores that retain such clients for participating in                LALT-ND = −                   (1 − Ũk,t )
+                                                                                         |Nt ||DU |
+                                                                                                    k∈Nt
+the global model training process. Based on this distinction,                            X
+clients are excluded only if Ũk,t ≥ λ, as defined in Eq. 4,                                   αyx KL f (x; st+1 ) k g(x; wtk )
+                                                                                                                               
+                                                                                       ·                                         (6)
+thereby ensuring that high uncertainty alone does not lead to                           x∈DU
+the exclusion of a client with valuable tail-class data.                Here, KL(·) denotes the Kullback–Leibler divergence
+                                                                        [58]. The negative sign indicates that minimizing the
+C. ADAPTIVE NOISE-RESILIENT DISTILLATION WITH                           overall objective discourages the global student model
+RELIABILITY-AWARE OPTIMIZATION
+                                                                        from aligning with unreliable teacher predictions,
+Following local training, each participating client transmits
+                                                                        thereby suppressing noisy patterns while retaining
+its local model parameters, local sample count, and prediction
+                                                                        reliability-weighted tail-class information. Inspired by
+uncertainty score to the server. The server subsequently
+                                                                        [55], we further introduce bad teacher learning as part
+computes the contrastive representation divergence using the
+                                                                        of the rehabilitation process. Specifically, each client
+auxiliary dataset DU , combines it with the reported prediction
+                                                                        undergoing rehabilitation temporarily maintains two
+uncertainty to obtain the hybrid reliability score for each
+                                                                        complementary models, i.e., a supervised model wtk
+participating client, and partitions the participating clients
+                                                                        trained using its original local data and a pseudo-label
+into a reliable client set Rt and an unreliable client set
+                                                                        model ŵtk optimized using pseudo-labels generated by
+Nt . It is pertinent to mention that clients do not indepen-
+                                                                        the intermediate global model. This complementary
+dently determine whether they are reliable or unreliable.
+                                                                        training strategy aims to mitigate the adverse influence
+Instead, the server performs the reliability assessment and
+                                                                        of noisy labels while preserving informative knowl-
+subsequently notifies clients of their assigned participation
+                                                                        edge associated with underrepresented tail classes. The
+state. Consequently, the pseudo label based training process
+                                                                        pseudo-label model ŵtk is updated via:
+is activated only for clients belonging to Nt , whereas, clients
+in Rt continue contributing directly to global model aggre-                                     1 X
+                                                                                   Lkpseudo =          LCE ŵtk (x), y x ,
+                                                                                                                        
+                                                                                                                              (7)
+gation. Accordingly, only clients assigned to Nt undergo the                                  |DU |
+                                                                                                   x∈DU
+client rehabilitation process to mitigate the adverse effects
+of noisy labels while preserving informative knowledge                  here, the pseudo-label y x is generated by the interme-
+associated with underrepresented tail-classes. As discussed             diate global model f (x; st+1 ) by selecting the class c
+in Section IV-B, ConTaFL excludes unreliable clients Nt                 with the highest predicted score according to:
+from participating directly in a global model’s training based                          y x = argmax fc (x; st+1 ),              (8)
+on a predefined threshold λ. However, the said excluded                                            c
+clients’ local knowledge representations are not discarded              thereby providing a global pseudo-supervisory signal
+entirely. Instead, ConTaFL facilitates the integration of their         for previously excluded clients. The model wtk is trained
+respective outputs through a carefully designed reliability-            on a client’s original local data and therefore retains
+aware knowledge distillation.                                           the influence of potentially noisy annotations, whereas,
+  1) Noise Resilient Negative Distillation with Class-Aware             ŵtk is optimized using the global pseudo-labels to learn
+     Weighting and Bad Teacher Learning–To extract useful               representations that are more consistent with the global
+                                                                                                                 pseudo
+     latent information from the unreliable clients Nt by               model. Accordingly, the pseudo-loss Lk          serves as
+     suppressing their respective noisy updates, we intro-              an indicator of the pseudo-label alignment between the
+     duce a dual mechanism, i.e., reliability-weighted noise            rehabilitating client and the global model. A decreas-
+                                                                                          pseudo
+     resilient negative distillation and pseudo-label-based             ing value of Lk          indicates improved consistency
+     alignment via bad teacher learning. Let f (x; st+1 ) be            between the pseudo-label model and the intermediate
+11618                                                                                                                  VOLUME 7, 2026
+TABLE 3. Categorization of evaluated baseline FL frameworks according to their primary design objectives (Note: X indicates explicit methodological emphasis on the
+corresponding aspect, whereas 7 indicates that the aspect is not a primary design objective of the framework).
+
+
+
+
+                                                    pseudo
+      global model. Consequently, Lk         is subsequently                           where, Ũk,t is the hybrid reliability score of client k at
+      utilized as an auxiliary signal during the client reha-                          communication round t in Section IV-B. A moving average
+      bilitation process described in Section IV-D, wherein                            update captures the recent reliability trends, thereby influ-
+      it complements the dynamic reliability score in deter-                           encing a client’s future eligibility to rejoin a global model’s
+      mining client rehabilitation. Here, LCE denotes the                              training. A rejoin threshold Λre is thus defined to determine
+      cross-entropy loss.                                                              whether an unreliable client has regained sufficient reliability
+   2) Unified          Reliability-Aware        Optimization                           to participate in a global model’s training. A client k ∈ Nt is
+      Objective–ConTaFL’s reliability estimation mechanism                             considered eligible to rejoin if:
+      facilitates informed client selection and enables
+                                                                                                                         τt+1
+                                                                                                                          k   ≥ Λre .                                 (11)
+      adaptive knowledge integration. Accordingly, the
+      global model parameters wt at a communication                                       It is pertinent to mention that the reliability threshold λ
+      round t are optimized using a composite                                          and rehabilitation threshold Λre serve complementary but
+      objective:                                                                       distinct purposes within the ConTaFL framework. Specifi-
+                                                                                       cally, λ is utilized for round-wise reliability filtering based
+         min       LCND + λ1 LALT-ND + λ2 LSSL , s.t. k ∈ Rt ,                         on the instantaneous hybrid reliability score Ũk,t , whereas,
+           wt
+                                                             (9)                       Λre operates on the dynamic reliability score τtk which accu-
+       where, LCND refers to contrastive distillation loss for                         mulates reliability evidence over multiple communication
+       aligning a client’s local model and a global model’s                            rounds according to Equation 10. Consequently, temporary
+       features, LSSL is a self-supervised loss enabling dis-                          fluctuations in a client’s reliability estimate are insufficient
+       criminative learning without labels, and λ1 , and λ2                            for immediate rejoining into global model training. A client
+       control their respective contributions. Restricting opti-                       that is excluded because Ũk,t ≥ λ must first demonstrate
+       mization to reliable clients Rt preserves robustness                            sustained reliability improvement, such that τt+1 k  ≥ Λre before
+       against data heterogeneity and label noise.                                     becoming eligible for rehabilitation. The final rehabilita-
+   To improve reproducibility and clarify the interac-                                 tion decision is then further supported by the pseudo-label
+                                                                                                                          pseudo
+tion among the ConTaFL components, Algorithm 1                                         alignment measured through Lk             , thereby reducing the
+summarizes the complete training procedure of Con-                                     likelihood of premature client promotion based on tran-
+TaFL. The algorithm explicitly outlines client sampling,                               sient reliability fluctuations alone. This separation between
+uncertainty and representation-based reliability estima-                               instantaneous reliability filtering and long-term rehabilitation
+tion, reliable–unreliable client partitioning, reliability-aware                       contributes to more stable client participation throughout
+aggregation, adaptive noise-resilient distillation, pseudo-                            the federated training process. Once this particular criterion
+label-based auxiliary training, and rehabilitation-based client                        is met, the client is promoted to the reliable client set
+rejoining.                                                                             Rt+1 , allowing participation in the global model’s training
+                                                                                       from the subsequent communication round. This promotes
+D. CLIENT REHABILITATION                                                               fairness by rewarding sustained improvement. In parallel, the
+To promote fairer and more inclusive client participation, we                          pseudo-model loss Lkpseudo is tracked as a secondary relia-
+propose a client rehabilitation mechanism that periodically                            bility indicator and its consistent decline indicates growing
+re-evaluates previously excluded clients using a dynamic                               alignment with the global model. Accordingly, we define an
+reliability score. Let τtk be the dynamic reliability score of a                       auxiliary condition for reliability gain as:
+client k at a communication round t. The dynamic reliability                                               ∆Lkpseudo = Lpseudo    pseudo ≥ 
+                                                                                                                        k,t−δ
+                                                                                                                               − Lk,t                                 (12)
+score at round t + 1 is updated as:
+                                                                                       here, δ is the observation window and  is a predefined
+           τt+1
+            k   = γτtk + (1 − γ)(1 − Ũk,t ),            γ ∈ [0, 1],         (10)      improvement threshold. The rehabilitation threshold Λre and
+VOLUME 7, 2026                                                                                                                                                        11619
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+Algorithm 1 The Envisaged ConTaFL Framework
+ 1: Input: Client set K; global model f (x; w0 ); unlabeled auxiliary dataset DU ; class frequencies { fc }; participation ratio ρ;
+    thresholds λ and Λre ; parameters β, γ, η, λ1 , λ2 , δ, , M, T .
+ 2: Output: Final global model wT .
+ 3: Initialize τ0k ← 1 and Hk ← ∅, ∀k ∈ K
+ 4: for t = 0, . . . , T − 1 do
+ 5:    Sample Pt ⊆ K according to ρ; broadcast f (x; wt ) to all k ∈ Pt
+ 6:    for all k ∈ Pt in parallel do
+                                            pu                                           pu
+ 7:        Train wtk on Dk and estimate Uk,t using M MCD passes; return {wtk , nk , Uk,t } to the server
+ 8:    end for
+ 9:    for all k ∈ Pt do
+10:        Compute
+                                rep        1 X                                    ek,t ← βU pu + (1 − β)U rep
+                                                    sim f (x; wt ), f (x; wtk ) ,
+                                                                               
+                              Uk,t ← 1 −                                          U         k,t          k,t
+                                         |DU |
+                                               x∈DU
+
+11:     end for
+12:     Partition
+                                                             ek,t < λ},
+                                              Rt ← {k ∈ Pt | U                        Nt ← Pt \ Rt
+13:     Aggregate reliable client models:                         X            nk
+                                                        st+1 ←           P                wtk
+                                                                  k∈Rt       k0 ∈Rt nk0
+
+                                                             maxc0 fc0
+14:     Generate y x ← arg maxc∈C fc (x; st+1 ) and αyx ←              , ∀x ∈ DU
+                                                               fy x
+15:     Compute LCND over DU using st+1 and {wtk }k∈Rt
+16:     if Nt , ∅ then
+17:        Compute
+                                            1      X               X
+                                                                     αyx KL f (x; st+1 ) k f (x; wtk )
+                                                                                                       
+                           LALT-ND ← −                 (1 − U
+                                                            ek,t )
+                                        |Nt ||DU |
+                                                        k∈Nt              x∈DU
+
+18:        for all k ∈ Nt do
+19:                     btk ← wtk on DU using pseudo-labels {y x } and compute
+              Fine-tune w
+                                               pseudo,t     1 X
+                                                                              btk ), y x
+                                                                                         
+                                             Lk         ←           LCE f (x; w
+                                                          |DU |
+                                                                      x∈DU
+
+20:           Update Hk and compute                          (
+                                                                  pseudo,t−δ        pseudo,t
+                                                pseudo,t         Lk            − Lk             , t ≥ δ,
+                                              ∆Lk        ←
+                                                                 0,                               t<δ
+21:        end for
+22:     else
+23:        Set LALT-ND ← 0
+24:     end if
+25:     Compute LSSL on DU and update
+                                            wt+1 ← st+1 − η∇ (LCND + λ1 LALT-ND + λ2 LSSL )
+26:    for all k ∈ Nt do
+27:       Update τt+1
+                   k   ← γτtk + (1 − γ)(1 − U  ek,t )
+                                 pseudo,t
+28:       if τk ≥ Λre and ∆Lk
+              t+1
+                                          ≥  then
+29:          Rehabilitate client k for participation from round t + 1
+30:       end if
+31:    end for
+32: end for
+33: return wT
+
+
+
+
+11620                                                                                                                 VOLUME 7, 2026
+TABLE 4. Additional server-side computational and storage overhead introduced by ConTaFL.
+
+
+
+
+TABLE 5. ConTaFL-specific hyperparameter configuration.
+
+
+
+
+improvement threshold  were empirically selected based on                          and subsequently fixed across all datasets and experimental
+preliminary tuning experiments that examined the trade-off                          settings to ensure a consistent evaluation of the proposed
+between rehabilitation responsiveness, participation stability,                     rehabilitation mechanism. The selected threshold values are
+and global model convergence. Specifically, Λre was eval-                           also summarized in Table 5 for reproducibility purposes. A
+uated over {0.55, 0.65, 0.75, 0.85}, whereas  was evaluated                        client k ∈ Nt becomes eligible to rejoin the reliable client set
+over {0.001, 0.005, 0.01, 0.02, 0.05} during the preliminary                        if both conditions are satisfied:
+tuning stage. Here, Λre determines the minimum dynamic
+                                                                                                   τt+1
+                                                                                                    k   ≥ Λre    and ∆Lkpseudo ≥ 
+reliability score required before a previously excluded client
+becomes eligible for rehabilitation, whereas,  specifies                              Accordingly, rehabilitation is supported by both sustained
+the minimum pseudo-loss improvement required to indicate                            reliability improvement and improved pseudo-label align-
+meaningful learning progress. Larger values of either thresh-                       ment rather than by a single instantaneous reliability estimate.
+old produce a more conservative rehabilitation strategy by                          This dual-condition requirement reduces the likelihood of
+requiring stronger evidence before client rejoining, whereas,                       premature client rehabilitation and contributes to more stable
+smaller values increase the likelihood of premature client                          client participation throughout the federated training process.
+reintegration. Based on the observed client participation                           Since client reliability is continuously estimated based on
+stability and convergence behaviour during the preliminary                          both prediction uncertainty and representation level feature
+tuning stage, Λre = 0.65 and  = 0.01 were selected                                 alignment, the rehabilitation process is guided by the gradual
+
+VOLUME 7, 2026                                                                                                                                11621
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+evolution of a client’s contribution quality rather than a          epochs and the M stochastic forward passes used for MCD-
+static assessment at an individual communication round. Con-        based prediction uncertainty estimationPincur a per round
+sequently, clients rejoin only after demonstrating sustained        client side complexity of O (E + M)|w| k∈Pt nk . The MCD
+improvements in reliability, thereby reducing abrupt changes        component requires only stochastic forward inference and
+in participation decisions, mitigating unnecessary exclusion        does not introduce an additional trainable model. At the
+of clients whose reliability improves over time, and limiting       server, contrastive representation divergence requires for-
+repeated reliable–unreliable participation switching.               ward inference and representation similarity evaluation over
+                                                                    the fixed auxiliary dataset DU for the participating client
+E. GLOBAL MODEL UPDATE VIA RELIABILITY-AWARE                        models, thereby resulting in O(|Pt ||DU ||w|) complexity. The
+AGGREGATION AND AUXILIARY REFINEMENT
+                                                                    contrastive negative distillation, adaptive long-tail negative
+At a communication round t, ConTaFL performs a two-step             distillation, pseudo label refinement, and self supervised
+global model update as below:                                       auxiliary objectives also operate over DU . Since Rt , Nt ⊆ Pt ,
+  1) Reliability-Aware Global Model Aggregation–Let Rt              and Rt ∪ Nt = Pt , the combined asymptotic complexity of
+      denote a set of reliable clients selected after relia-        these auxiliary operations remains O(|Pt ||DU ||w|). Reliability-
+      bility estimation. ConTaFL aggregates only the local          aware aggregation requires O(|Rt ||w|) operations, whereas,
+      models of clients in Rt using sample size weighted            reliability updating and client rehabilitation require O(|Nt |)
+      averaging, wherein each client’s contribution is propor-      operations. Accordingly, the overall per round computational
+      tional to its local training sample count nk , as defined     complexity of ConTaFL is:
+      in Equation 13. Therefore, clients with larger local               0                                                      1
+      datasets contribute proportionally more to the interme-                          X
+                                                                      O @(E + M)|w|        nk + |Pt ||DU ||w| + |Rt ||w| + |Nt |A . (15)
+      diate global model st+1 , whereas, clients belonging to
+                                                                                       k∈Pt
+      the unreliable set Nt are excluded from this global
+      model aggregation process. The intermediate global               Therefore, the additional computation introduced by Con-
+      model is computed as:                                         TaFL scales linearly with the number of participating clients
+                              X         n                           and the size of the fixed auxiliary dataset. Moreover, DU is
+                      st+1 =      P k           wtk ,      (13)     compact and reused throughout all communication rounds,
+                                     k0 ∈Rt nk0
+                              k∈Rt                                  whereas, the number of MCD passes is fixed at M = 10 in the
+     wherein, nk denotes the number of local training               experimental configuration. Consequently, these additional
+     samples
+           P held by a client k and the normalization               operations do not grow with the training duration beyond
+     term     k0 ∈Rt nk0 ensures that the aggregation weights       their per round execution. A complementary operation level
+     assigned to the reliable clients sum to one, thereby           analysis of the associated computation and storage overhead
+     yielding a sample size weighted average over the               is provided in Section V-A and Table 4.
+     reliable client updates.
+  2) Global Model Refinement via Auxiliary Objectives–To            V. EXPERIMENTAL RESULTS
+     mitigate the residual effects of the noisy updates, the        This section presents a comprehensive evaluation of the
+     aggregated global model st+1 is further refined using          envisaged ConTaFL framework under diverse noisy and non-
+     the contrastive negative-distillation, adaptive long-          IID FL settings with long-tailed class distributions, while
+     tail negative-distillation, and self-supervised learning       also assessing reliability, fairness, and convergence stability.
+     objectives:                                                    We first conduct computation and storage overhead analysis
+                                                                    and then we explain the datasets and pre-processing proce-
+       wt+1 = st+1 − η∇ LCND + λ1 LALT-ND + λ2 LSSL (14)
+                                                       
+                                                                    dures utilized to simulate realistic non-IID conditions and
+        wherein, η is the global learning rate. The two-stage       varying levels of label noise. We then outline the training
+        update mechanism ensures that the global model bene-        configuration and evaluate ConTaFL vis-à-vis representative
+        fits primarily from the reliable clients while cautiously   FL frameworks spanning conventional federated optimiza-
+        incorporating additional aspects via distillation and       tion, heterogeneity-aware optimization, variance reduction
+        self-supervision, thereby maintaining resilience in non-    based optimization, and recent noise-robust FL, i.e., FedAvg,
+        IID and noisy FL conditions in WoT networks.                FedProx, SCAFFOLD, FedDyn, FedNova, RoFL, FedCorr,
+                                                                    FedNoRo, FedNed, FedDQ, and HeliFed. Table 3 catego-
+F. COMPUTATIONAL COMPLEXITY ANALYSIS                                rizes the selected baseline frameworks according to their
+Let |w| be the number of trainable parameters of a global           primary design objectives. Specifically, the evaluated meth-
+model f (x; wt ). Since all participating clients employ the        ods encompass conventional FL aggregation, i.e., FedAvg,
+same model architecture as the global model within each             heterogeneity-aware optimization frameworks, i.e., FedProx,
+experimental setting, every local model f (x; wtk ), for k ∈ Pt     SCAFFOLD, FedDyn, and FedNova, and recent noise-
+has the same parameter count |w|. Furthermore, let nk =             robust and client quality aware frameworks, i.e., RoFL,
+|Dk | be the number of local training samples held by a             FedCorr, FedNoRo, FedNed, FedDQ, and HeliFed. This
+client k. Under the standard parameter count approxima-             diverse baseline selection facilitates a comprehensive eval-
+tion for neural network computation, the E local training           uation of ConTaFL vis-à-vis representative FL frameworks
+11622                                                                                                                      VOLUME 7, 2026
+designed to address optimization heterogeneity, noisy label         is partitioned amongst the clients in a non-IID manner. This
+mitigation, reliability estimation, and data quality assessment     follows the widely adopted strategy from [55], wherein a
+under heterogeneous federated environments.                         Dirichlet distribution is employed to control the statistical
+                                                                    heterogeneity across the clientele through a concentration
+A. COMPUTATIONAL AND STORAGE OVERHEAD                               parameter αD . Specifically, for each class, sample proportions
+ANALYSIS                                                            are first drawn across the clients according to the Dirichlet
+In the experimental setup, the auxiliary dataset DU is curated      distribution and the corresponding samples are subsequently
+from each benchmark dataset, i.e., CIFAR-10, CIFAR-100,             allocated based on the said proportions. Therefore, the par-
+MNIST, and TON-IoT prior to federated client partitioning,          titioning process is performed at the sample-allocation level
+however, its label information is not utilized at any stage         rather than by assigning a distinct class to an individual client.
+of the ConTaFL training process. To avoid biasing the               This allows datasets with fewer classes than the total number
+representation alignment process towards majority classes,          of clients, i.e., TON-IoT, to be distributed across all K = 20
+samples are selected to provide broad coverage of the dataset       clients, where multiple clients may share samples from the
+specific input space, including both frequent and tail classes      same class, whereas, the proportion of samples received from
+where available. Consequently, DU does not serve as an              each class varies considerably across clients according to the
+additional labelled training dataset, rather it provides a com-     sampled Dirichlet proportions.
+mon unlabeled reference space over which local and global               Consequently, the resulting local datasets exhibit hetero-
+representations can be compared consistently. This design           geneous and imbalanced class compositions, wherein some
+preserves the FL settings since clients do not transmit their       classes are sparsely represented at particular clients and
+respective raw local data to construct DU and the auxiliary         therefore constitute local tail classes. A lower αD value
+dataset is utilized solely for representation alignment, pseudo-    results in increasingly non-IID data distributions since clients
+label generation, and rehabilitation-related loss computation.      receive data samples from a narrower subset of classes. We
+   As summarized in Table 4, the additional server-side             employ αD = 0.7, consistent with the main experimental
+overhead introduced by ConTaFL is primarily associated              settings reported throughout this study. Secondly, to simulate
+with forward inference on the auxiliary dataset DU and              varying levels of data noise, each client k is assigned an
+the subsequent representation similarity computation required       individual noise ratio ηk ∈ [0, 1] sampled from the Beta
+for contrastive representation divergence estimation. Since         distribution, denoted as Beta(aB , bB ), thereby allowing a
+these operations are performed only on the compact auxiliary        subset of clients to exhibit substantially higher noise levels
+dataset rather than on the complete client datasets, the addi-      than the others. The main challenging experimental setting
+tional computation remains independent of the total amount          employs Beta(0.1, 0.3) while additional Beta configurations
+of distributed client data. Furthermore, DU contains only           are considered in the corresponding robustness analysis.
+a small set of unlabeled samples and is reused throughout           Thirdly, for each client, label noise is introduced according
+communication rounds, thereby avoiding continuous storage           to its respective noise ratio ηk . Specifically, for client k,
+growth at the server. Consequently, the additional storage          we introduce label noise by selecting bηk Nk c local samples,
+overhead remains bounded and does not increase with the             wherein Nk denotes the total number of local training samples
+number of communication rounds whilst the additional com-           held by client k, and replacing their corresponding ground-
+putational overhead remains limited to forward inference and        truth labels with alternative class labels sampled uniformly
+representation similarity evaluation over the compact auxil-        from the dataset label space while excluding the original class
+iary dataset. Overall, the findings in Table 4 demonstrate that     label. The corresponding input features remain unchanged
+ConTaFL incurs only modest and bounded computational and            throughout this process. Consequently, only the class labels
+storage overhead throughout the training process. Moreover,         are corrupted during the noise injection procedure. As a
+the temporary feature representations and lightweight client-       result, the final training partitions reflect the intertwined
+state variables required by the framework do not accumulate         effects of non-IID data distributions, locally imbalanced
+throughout training, thereby further limiting the long-term         class compositions, and heterogeneous client specific label
+server-side storage burden. These characteristics support the       noise. This experimental configuration creates a challenging
+practical deployment of ConTaFL without imposing substan-           FL environment that enables a comprehensive evaluation
+tial additional server-side resource requirements.                  of ConTaFL’s ability to (a) distinguish unreliable noisy
+                                                                    clients from clients contributing informative knowledge from
+B. DATASETS AND PRE-PROCESSING                                      sparsely represented tail-classes and (b) mitigate the influence
+To evaluate the efficaciousness of the envisaged ConTaFL            of noisy client updates during the global model aggregation
+framework, we leverage CIFAR-10, CIFAR-100, MNIST, and              process.
+TON-IoT datasets. In order to emulate the challenging FL                For reproducibility purposes, the auxiliary unlabeled
+conditions commonly encountered in WoT networks, i.e.,              dataset DU is constructed as a small held out proxy subset
+statistical heterogeneity, varying local class distributions, and   sampled from the corresponding benchmark dataset prior to
+heterogeneous label noise, a structured three-stage data pre-       federated client partitioning and excluded from all subsequent
+processing procedure is implemented. Firstly, training data         client allocations. Samples are selected to provide broad
+
+VOLUME 7, 2026                                                                                                                  11623
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+coverage of the dataset specific input space, i.e., both          identical model capacity and training configurations across
+frequently represented and sparsely represented classes wher-     the state-of-the-art FL frameworks to ensure consistent and
+ever available, thereby reducing the risk of biasing the shared   unbiased evaluation under IoT-specific settings. Experiments
+reference space towards the majority classes. Only the input      are implemented in PyTorch and executed for 200 com-
+samples are retained whilst their labels are discarded through-   munication rounds with 20 clients and 40% participation
+out the global model training process in ConTaFL. Therefore,      per round. The manuscript-at-hand focuses on data centric
+DU does not serve as an additional labeled training dataset,      federated heterogeneity and learning-level client reliability
+rather as a common unlabeled reference space for representa-      arising from non-IID data distributions, heterogeneous label
+tion comparison, pseudo-label generation, and rehabilitation      noise, and class imbalance, and therefore, does not incor-
+related loss computation. The same fixed auxiliary dataset is     porate an explicit physical layer wireless channel model.
+subsequently reused throughout all communication rounds to        Consequently, channel model parameters are not instantiated
+provide a consistent reference space across the entire training   in the current simulations. For the learning-level evaluation
+process over time.                                                considered herein, communication between the server and the
+   It is pertinent to mention that evaluating ConTaFL under       selected clients is assumed to be successfully completed in
+dynamically evolving data streams is particularly important       each communication round. Each selected client performs E
+for practical WoT networks, wherein client data distributions     local epochs, i.e., default E = 1, utilizing a batch size of 64,
+may change over time owing to varying user behavior,              the SGD optimizer with a learning rate of 0.025, a momentum
+sensing conditions, device mobility, and application specific     of 0.9, and weight decay of 5 × 10−4 . Model parameters
+contextual changes. Although the experimental evaluation is       are initialized using Xavier initialization with a fixed random
+conducted using benchmark datasets to ensure parameter-           seed for reproducibility. The reliability threshold λ utilized
+ized and reproducible comparisons, the adopted simulation         to identify extremely noisy clients is set to 0.15 and was
+protocol intentionally emulates several characteristics com-      calibrated through preliminary evaluations prior to the main
+monly observed in practical WoT networks, i.e., non-IID           experimental study.
+data distributions, long-tailed class imbalance, and heteroge-       To facilitate reproducibility, Table 5 summarizes the
+neous client specific label noise. Moreover, under real-time      implementation settings, algorithm-specific hyperparame-
+distribution shifts, the hybrid reliability score Ũk,t may       ters, and fixed hyperparameter values employed throughout
+                                                    pu
+naturally vary as both prediction uncertainty Uk,t and con-       the experimental evaluation. These parameters were deter-
+                                        rep
+trastive representation divergence Uk,t respond to changes        mined through preliminary validation and subsequently kept
+in the underlying client-side data characteristics. However,      unchanged across datasets and baseline comparisons. Unless
+ConTaFL estimates reliability through the joint evaluation        otherwise stated, all experimental results reported in this
+of predictive uncertainty and representation level alignment      manuscript use the hyperparameter configuration summa-
+rather than relying on a single reliability indicator. Specifi-   rized in Table 5. Collectively, these implementation settings
+cally, the hybrid reliability score in Equation 3 is formulated   and fixed hyperparameter configurations ensure a consistent,
+as a weighted convex combination of these complementary           reproducible, and unbiased experimental evaluation while
+components, such that abrupt variations in one component          avoiding dataset-specific hyperparameter tuning.
+do not immediately dominate the overall reliability estimate
+unless supported by corresponding changes in the other            D. BENCHMARKING VIS-À-VIS STATE-OF-THE-ART
+component. Consequently, temporary distribution shifts that       Table 6(a) and Table 6(b) present a detailed performance
+primarily affect prediction uncertainty while preserving rep-     comparison across varying configurations of data heterogene-
+resentation alignment, or vice versa, result in more gradual      ity and noise levels, denoted by (aB , bB ) under both moderate
+changes to Ũk,t compared with a single metric reliability        and challenging experimental conditions. These configu-
+criterion. This complementary design provides a more stable       rations simulate increasingly challenging FL conditions.
+and context-aware reliability estimation, thereby reducing        The simulation results demonstrate that ConTaFL consis-
+unnecessary fluctuations in client selection decisions while      tently yields the highest accuracy. This performance gain
+remaining responsive to persistent distributional changes.        is particularly evident under several non-IID and extremely
+                                                                  noisy settings, wherein state-of-the-art FL frameworks exhibit
+C. TRAINING SPECIFICATIONS                                        notable degradation. The superior accuracy is primarily
+We adopt ResNet-20 for CIFAR-10 and ResNet-34 for                 driven by ConTaFL’s ability to identify and select reli-
+CIFAR-100 as the backbone models to ensure architec-              able clients’ updates while simultaneously enhancing feature
+tural consistency across state-of-the-art FL frameworks [59].     discriminability via contrastive representation divergence.
+For MNIST, we employ a lightweight convolutional neural           Furthermore, the integration of an adaptive weighting mech-
+network following standard FL practice for low-resolution         anism allows for more effective supervision of noisy clients
+grayscale datasets while keeping all training hyperparameters     and improvement in tail-class representation. These mecha-
+aligned across methods to enable fair comparison. For the         nisms collectively enable ConTaFL to maintain performance
+TON-IoT dataset, we utilize a lightweight multi-layer percep-     consistency under extremely noisy conditions as evident in
+tron tailored for tabular telemetry features while maintaining    its performance results across the CIFAR-10, CIFAR-100,
+11624                                                                                                                VOLUME 7, 2026
+TABLE 6. (a) A quantitative evaluation of the envisaged ConTaFL vis-à-vis the state-of-the-art under non-IID and extremely noisy settings on CIFAR-10 and CIFAR-100.
+ConTaFL’s performance is indicated in bold, whereas the second best performance is italicized (b) A quantitative evaluation of the envisaged ConTaFL vis-à-vis the
+state-of-the-art under non-IID and extremely noisy settings on MNIST and TON-IoT. ConTaFL’s performance is indicated in bold, whereas the second-best performance is
+italicized.
+
+
+
+
+MNIST, and TON-IoT datasets. Overall, the benchmarking                                  RoFL, FedCorr, FedNoRo, FedNed, FedDQ, FedNova, and
+results in Table 6(a) and Table 6(b) indicate that the proposed                         HeliFed. Whilst state-of-the-art FL frameworks experience
+reliability-aware client selection strategy enables ConTaFL to                          significant performance degradation under noisy conditions,
+maintain consistently strong performance under diverse non-                             ConTaFL remains consistent and achieves higher accuracy
+IID and noisy FL conditions.                                                            across the datasets, thereby outperforming the state-of-the-art
+   Figure 4 presents a comparative accuracy analysis of                                 FL frameworks. This performance gain reflects ConTaFL’s
+ConTaFL vis-à-vis FedAvg, FedProx, SCAFFOLD, FedDyn,                                   unified design mechanisms. ConTaFL’s resilience to the
+
+
+VOLUME 7, 2026                                                                                                                                                          11625
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+FIGURE 4. Comparison of ConTaFL’s accuracy vis-à-vis FedAvg, FedProx, SCAFFOLD, FedDyn, RoFL, FedCorr, FedNoRo, FedNed, FedDQ, FedNova, and HeliFed across
+increasing noise levels on CIFAR-10, CIFAR-100, MNIST, and TON-IoT.
+
+
+
+
+extremely noisy and non-IID conditions arises from the                            E. MACRO-F1 EVALUATION UNDER LONG-TAILED DATA
+contrastive representation divergence module which cap-                          To conduct a more comprehensive evaluation of ConTaFL
+tures feature-level semantic representation between local and                    while considering imbalanced class distributions, we comple-
+global models to identify reliable clients prioritizing coherent                 ment the accuracy-based evaluation by presenting Macro-F1
+data and suppressing noisy contributions. Additionally, its                      scores in the challenging non-IID and noisy settings, i.e.,
+adaptive reliability scoring mechanism dynamically adjusts a                     Beta(aB , bB ) = (0.1, 0.3) and Dirichlet αD = 0.7. Unlike
+client’s influence based on the predictive uncertainty. Overall,                 overall accuracy, which can be dominated by the frequently
+the results in Figure 4 indicate that ConTaFL consistently                       represented classes, Macro-F1 assigns equal importance to
+achieves faster and more stable convergence across diverse                       every class by averaging F1 scores computed for each
+datasets and heterogeneous noise settings, thereby highlight-                    class. Consequently, it provides a more balanced assess-
+ing the effectiveness of its reliability-aware client selection                  ment of performance under non-IID data and imbalanced
+strategy under noisy and non-IID FL environments.                                class distributions, wherein some classes may be sparsely
+
+11626                                                                                                                                            VOLUME 7, 2026
+TABLE 7. Macro-F1 score (%) comparison under the challenging non-IID and noisy setting (Beta(aB , bB ) = (0.1, 0.3) and Dirichlet ¸D = 0.7). Higher values indicate better
+balanced performance across all classes. The best results are highlighted in bold and the second-best results are italicized.
+
+
+
+
+represented across the clients. As illustrated in Table 7,
+ConTaFL consistently achieves the highest Macro-F1 score
+across all evaluated datasets. The performance improvement
+is particularly evident on CIFAR-100, wherein the com-
+bined effects of class imbalance and label noise substantially
+increase the difficulty of recognizing sparsely represented
+tail-classes. The consistently higher Macro-F1 scores indi-
+cate that the proposed reliability-aware client selection,
+contrastive representation divergence, adaptive knowledge
+preservation, and client rehabilitation mechanisms not only
+improve the overall predictive performance but also the
+balanced recognition of both frequent classes and sparsely
+represented tail-classes. This observation is consistent with
+the design objective of ConTaFL which seeks to preserve
+informative knowledge from tail classes while mitigating the                               FIGURE 5. Inverse relationship between prediction uncertainty and client reliability
+                                                                                           in ConTaFL.
+influence of noisy client updates during federated optimiza-
+tion. Overall, the Macro-F1 results in Table 7 indicate that
+ConTaFL consistently achieves more balanced classification                                 standalone decision criterion, since elevated uncertainty may
+performance across classes with varying representation fre-                                also arise from scarce but informative tail-class samples.
+quencies, thereby supporting its effectiveness under non-IID,                              Its integration with contrastive representation divergence
+imbalanced, and noisy WoT networks.                                                        therefore helps ConTaFL account for both the magnitude
+                                                                                           of uncertainty and its likely source when evaluating client
+F. CLIENT RELIABILITY ESTIMATION                                                           contributions. Taken together, the findings presented in
+Figure 5 illustrates the inverse relationship between a client’s                           Figure 5 support prediction uncertainty as an informative but
+prediction uncertainty pertinent to its local model’s confi-                               complementary signal within ConTaFL’s hybrid reliability
+dence on input data vis-à-vis its estimated reliability score.                            estimation strategy.
+As expected, clients with lower prediction uncertainty exhibit
+higher reliability while those with higher uncertainty receive                             G. IMPACT OF CONTRASTIVE REPRESENTATION
+lower reliability scores. Notably, the noisy-client curve occu-                            DIVERGENCE ON CLASS SEPARABILITY
+pies the region characterized by higher uncertainty and                                    To observe the impact of contrastive representation diver-
+lower reliability, thereby demonstrating that noisy clients                                gence on feature space alignment, we simulate two-
+are correctly characterized as unreliable. In contrast, reliable                           dimensional class-wise embeddings using a long-tailed
+clients cluster within the low-uncertainty, i.e., green, region,                           variant of CIFAR-10 with an imbalance factor of 100.
+reflecting their higher reliability. Overall, the visualiza-                               Figure 6 presents a side-by-side comparison between embed-
+tion underscores the effectiveness of the uncertainty-guided                               dings generated with and without contrastive representation
+reliability-based weighting mechanism in distinguishing a                                  divergence. In the absence of contrastive representation
+reliable client’s behavior from a noisy client’s behavior.                                 divergence, classes appear loosely defined and overlapping
+Nevertheless, prediction uncertainty is not interpreted as a                               with poor separation particularly for the tail classes. In
+VOLUME 7, 2026                                                                                                                                                               11627
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+                                                                                        computed over individual client selection frequencies along
+                                                                                        with the selection disparity ∆sel defined as the difference
+                                                                                        between the maximum and minimum selection frequencies
+                                                                                        across clients. To assess performance fairness, we report
+                                                                                        the worst-tier accuracy mink Acck and the corresponding
+                                                                                        accuracy gap ∆acc . Table 8 demonstrates that ConTaFL main-
+                                                                                        tains competitive participation fairness while consistently
+                                                                                        improving worst-client performance. This behavior is pri-
+                                                                                        marily attributed to the rehabilitation mechanism introduced
+                                                                                        in Section IV-D, which prevents the permanent exclusion
+FIGURE 6. Embedding visualization (a) without and (b) with contrastive                  of temporarily unreliable clients and allows such clients to
+representation divergence.
+                                                                                        rejoin the global model training process once their respective
+TABLE 8. Fairness evaluation under heterogeneous client tiers (Tier-H/M/L) with         reliability scores exceed a predefined threshold. Overall, the
+varying compute budgets and participation rates. (Note: Higher is better (↑) for J(s)   fairness results presented in Table 8 indicate that ConTaFL
+and worst-tier accuracy; lower is better (↓) for disparity metrics).
+                                                                                        effectively balances robustness and client participation fair-
+                                                                                        ness by mitigating the influence of unreliable updates while
+                                                                                        avoiding the systematic exclusion of informative tail class
+                                                                                        clients under noisy and non-IID FL environments.
+
+                                                                                        I. CLIENT PARTICIPATION STABILITY UNDER
+                                                                                        REHABILITATION
+                                                                                        To further evaluate whether the proposed rehabilitation mech-
+                                                                                        anism introduces oscillatory participation behavior during
+                                                                                        federated training, we conduct an additional client partic-
+                                                                                        ipation state transition analysis. For each client k at a
+                                                                                        communication round t, we define a binary participation state
+                                                                                        S kt , wherein S kt = 1 if Ũk,t < λ and S kt = 0 otherwise. A
+                                                                                        participation state transition occurs whenever a client changes
+                                                                                        its status between two consecutive communication rounds.
+contrast, contrastive representation divergence yields signif-                          Therefore, the total number of participation state transitions
+icantly compact and discriminative classes thus exhibiting                              experienced by client k is computed as:
+clearer tail class separation and reduced intra-class spread.
+                                                                                                                  T
+This visual outcome reinforces our experimental findings that                                                     X
+                                                                                                           ∆k =         I S kt , S kt−1 ,
+                                                                                                                                       
+                                                                                                                                                     (16)
+contrastive representation divergence improves class separa-
+                                                                                                                  t=2
+bility and suppresses noise-induced representation overlap,
+thereby enhancing the consistency of model predictions                                  wherein, I(·) denotes the indicator function. A lower value
+and stabilizing accuracy across communication rounds, par-                              of ∆k indicates fewer participation state transitions and
+ticularly in the presence of long-tailed class distributions                            therefore more stable client participation with reduced
+and extremely noisy clients. Overall, the embedding visu-                               reliable–unreliable switching throughout the training process.
+alization presented in Figure 6 indicates that contrastive                                 Figure 7(a) presents the distribution of the hybrid reliabil-
+representation divergence enhances feature separability by                              ity score Uek,t at representative communication rounds across
+learning more compact and discriminative representations,                               CIFAR-10, CIFAR-100, MNIST, and TON-IoT. Across all
+thereby supporting the contribution of contrastive representa-                          datasets, the reliability score distributions progressively shift
+tion divergence towards the robust reliability estimation and                           towards lower values and become increasingly concentrated
+tail-class knowledge preservation under noisy and long-tailed                           as training proceeds. By the later communication rounds, the
+FL environments.                                                                        majority of client reliability scores fall below the reliability
+                                                                                        threshold λ, thereby indicating that previously unreliable
+H. FAIRNESS ANALYSIS UNDER RELIABILITY-AWARE                                            clients gradually improve their respective estimated reliability
+CLIENT SELECTION                                                                        score rather than repeatedly fluctuating around the decision
+To assess whether the envisaged ConTaFL framework intro-                                boundary. The reduced spread of the distributions further
+duces systematic bias in client participation, we evaluate                              suggests increasingly stable reliability estimation throughout
+ConTaFL with respect to both client-level performance and                               the rehabilitation process.
+client participation fairness. Specifically, we analyze the                                Figure 7(b) illustrates the evolution of reliable and unre-
+distribution of client selection frequencies across communi-                            liable client participation throughout the federated training
+cation rounds and assess whether the envisaged mechanism                                process across all evaluated datasets. As global model train-
+disproportionately favors a subset of clients. Client participa-                        ing progresses, the proportion of reliable clients increases
+tion fairness is quantified using Jain’s fairness index J(s) [64]                       steadily, whereas, the proportion of unreliable clients
+11628                                                                                                                                       VOLUME 7, 2026
+       FIGURE 7. Client participation stability analysis under the proposed ConTaFL rehabilitation mechanism: (a) Distribution of the hybrid reliability score Ũk ,t
+       for representative clients at selected communication rounds across CIFAR-10, CIFAR-100, MNIST, and TON-IoT, together with the reliability threshold –;
+       (b) Evolution of reliable and unreliable client participation throughout the federated training process. Solid lines denote the proportion of reliable clients,
+       whereas, dashed lines represent the proportion of unreliable clients. Shaded bands indicate run-to-run variation; (c) Participation state transition and
+       rehabilitation events aggregated over successive communication round windows; and (d) Average number of participation state transitions per client across
+       the evaluated datasets. Collectively, the results indicate that client rehabilitation proceeds progressively, participation state transition activity remains bounded
+       throughout training, and client participation stabilizes without persistent reliable-unreliable oscillations, thereby supporting the long-term stability of the
+       proposed rehabilitation mechanism (Note: In (a), each box represents the distribution of client reliability scores at the corresponding communication round. In
+       (b), each curve represents the evolution of reliable and unreliable client participation over communication rounds. In (c), solid lines denote participation state
+       transition events, whereas, dashed lines denote rehabilitation events).
+
+
+
+
+decreases correspondingly, thereby indicating that previously                              than exhibiting persistent inclusion-exclusion oscillations,
+excluded clients are progressively rehabilitated once they                                 thereby supporting the stability of the proposed rehabilitation
+satisfy the rehabilitation criteria. Importantly, the reliable                             mechanism.
+client proportion stabilizes below full participation across                                  Figure 7(d) presents the distribution of client-level par-
+the datasets, indicating that ConTaFL continues to filter                                  ticipation state transition counts across all the evaluated
+genuinely unreliable clients rather than indiscriminately re-                              datasets. The boxplots demonstrate that transition counts
+admitting all participants. Moreover, the absence of abrupt                                remain concentrated within a low range and with limited
+fluctuations in both reliable and unreliable participation pro-                            dispersion across clients and the datasets. This indicates that
+portions indicates that client rehabilitation proceeds gradually                           most clients experience only a small number of reliable-
+without inducing persistent participation oscillations, thereby                            unreliable state changes during the global model training
+supporting the long-term stability of the proposed rehabilita-                             process. These results further support that the proposed reha-
+tion mechanism.                                                                            bilitation mechanism enables gradual recovery and sustained
+   To closely quantify the participation stability, Figure 7(c)                            client reintegration without inducing excessive participation
+presents the frequencies of participation state transition and                             oscillations that could destabilize the federated optimization
+rehabilitation events aggregated over successive communica-                                process. To sum up, the analyses presented in Figure 7
+tion round windows. Although a moderate number of client                                   indicate that the proposed rehabilitation mechanism main-
+transitions occur during the early communication rounds                                    tains stable long-term client participation while enabling the
+while client reliability is still evolving, both participation                             adaptive client reintegration of previously excluded clients
+state transition and rehabilitation activities remain bounded                              without inducing persistent participation oscillations across
+throughout the training process and gradually diminish as                                  diverse federated environments.
+the global model converges. This behavior indicates that                                      Table 9 presents the quantitative client participation stabil-
+client participation progressively stabilizes over time rather                             ity results across the evaluated datasets. The average number
+
+VOLUME 7, 2026                                                                                                                                                                 11629
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+FIGURE 8. Long-term accuracy stability of ConTaFL under extended training. Evolution of the global model accuracy over 300 communication rounds across CIFAR-10,
+CIFAR-100, MNIST, and TON-IoT. Solid curves represent the mean accuracy across five independent runs, whereas, shaded regions denote ±1 standard deviation. The shaded
+area from rounds 200–300 corresponds to the extended training window beyond the original experimental horizon. ConTaFL maintains stable convergence characteristics with
+bounded run-to-run variability throughout the extended training process (Note: Shaded regions denote ±1 standard deviation across 5 independent runs. The extended window
+(rounds 200–300) demonstrates stable long-term convergence of ConTaFL without sustained performance oscillations after client rehabilitation).
+
+
+
+TABLE 9. Participation stability analysis under the ConTaFL rehabilitation            the global model continues to achieve incremental perfor-
+mechanism. Lower average state transitions indicate reduced reliable-unreliable
+switching, whereas, a higher percentage of stable clients indicates more consistent
+                                                                                      mance improvements before gradually converging towards
+participation behavior.                                                               a stable accuracy plateau. Importantly, despite the progres-
+                                                                                      sive rehabilitation and reintegration of previously excluded
+                                                                                      clients, we observe no abrupt accuracy drops or recurring
+                                                                                      performance fluctuations. Moreover, there is no secondary
+                                                                                      performance degradation or increase in run-to-run variability
+                                                                                      during the extended training period. The relatively narrow
+                                                                                      standard deviation bands across five independent runs further
+                                                                                      indicate that the rehabilitation process does not introduce
+                                                                                      additional optimization instability over time. Collectively,
+of state transitions per client remains low across the datasets,                      these observations indicate that ConTaFL maintains long-
+thereby indicating that the rehabilitation mechanism does not                         term optimization stability while supporting the gradual
+induce frequent reliable–unreliable switching. Moreover, a                            rehabilitation and stable reintegration of previously unreliable
+substantial proportion of clients are shown to remain stable,                         clients.
+i.e., experience at most two state transitions throughout the                            Figure 9 further investigates the long-term stability of
+training process. The average rehabilitation rounds further                           the proposed rehabilitation mechanism over an extended
+indicate that previously unreliable clients are not immediately                       training horizon of 300 communication rounds. More specif-
+reintegrated into global model training after a single high-                          ically, Figure 9(a) summarizes the client state composition at
+performing training round, rather, client reintegration occurs                        representative communication round milestones. As training
+only after a gradual improvement in its reliability. These                            progresses, the proportion of unreliable clients decreases
+quantitative results are consistent with the observations in                          steadily while an increasing proportion of clients successfully
+Figure 7 and thus further indicate that ConTaFL enables                               transition through rehabilitation and ultimately converge to
+adaptive client re-engagement while maintaining the stable                            the reliable participation state. Notably, reliable client partic-
+client participation behavior. Overall, the results presented in                      ipation increases from approximately 59% during the early
+Figure 7 and Table 9 indicate that the proposed rehabilitation                        training stage to more than 90% during the extended tracking
+mechanism enables stable long-term client participation by                            period, indicating sustained recovery of previously unreliable
+progressively re-engaging previously excluded clients with-                           clients. Also, Figure 9(b) complements this observation by
+out introducing persistent client participation oscillations.                         reporting the client-state transition frequency measured over
+                                                                                      consecutive 10 round windows. The transition frequency
+1) LONG-TERM STABILITY UNDER EXTENDED TRAINING                                        decreases rapidly during the early stages of training and
+To further investigate whether the proposed client rehabil-                           approaches zero beyond the original 200 round horizon.
+itation mechanism induces long-term instability, we extend                            Importantly, no recurring increase in transition frequency
+the training horizon from the original 200 communica-                                 is observed during the extended tracking period, thereby
+tion rounds to 300 communication rounds and continuously                              suggesting that previously rehabilitated clients do not repeat-
+monitor the evolution of the global model accuracy. As                                edly alternate between inclusion and exclusion. Moreover, to
+depicted in Figure 8, ConTaFL exhibits a stable convergence                           further quantify participation stability, Figure 9(c) reports the
+trajectory across CIFAR-10, CIFAR-100, MNIST, and TON-                                stable client persistence throughout the training process. The
+IoT throughout the extended training period. Following the                            proportion of clients maintaining a consistent participation
+original training horizon, i.e., communication round 200,                             state increases progressively and remains consistently high
+
+11630                                                                                                                                                     VOLUME 7, 2026
+FIGURE 9. Long-term rehabilitation stability under extended training: (a) Client state composition at representative communication round milestones illustrating the
+proportions of unreliable, rehabilitated, and reliable clients throughout training; (b) Average client state transition frequency measured over consecutive 10 round windows with
+the shaded region indicating ±1 standard deviation across five independent runs; and (c) Stable client persistence, defined as the proportion of clients that remain in a
+consistent participation state over time (Note: The vertical dotted line denotes the original 200-round training horizon. The results show a progressive increase in reliable client
+participation, a sustained reduction in transition frequency, and consistently high participation persistence throughout the extended tracking period, indicating that the
+rehabilitation mechanism converges toward stable participation behavior without inducing persistent client inclusion–exclusion oscillations).
+
+
+
+TABLE 10. Long-term convergence and rehabilitation stability under extended                  J. CONTAFL’S STABILITY AND SENSITIVITY ANALYSIS
+training. Accuracy values are reported at the original training horizon (t = 200) and at
+the end of the extended tracking period (t = 300). The standard deviation is computed       To evaluate the robustness of ConTaFL to hyperparameter
+over rounds 201–300, whereas, the transition frequency corresponds to the average           configuration, we conduct a one-at-a-time sensitivity analysis,
+number of client-state transitions per 10 round window during the extended tracking
+period.                                                                                     wherein a single hyperparameter is varied while all others are
+                                                                                            fixed at their default values as delineated in Table 11. We
+                                                                                            present both the final test accuracy and the number of com-
+                                                                                            munication rounds required to reach 85% accuracy, thereby
+                                                                                            capturing both effectiveness and convergence efficiency. The
+                                                                                            results demonstrate smooth and consistent performance vari-
+                                                                                            ation across all evaluated ranges with no abrupt degradation,
+                                                                                            in turn, indicating that ConTaFL does not depend on highly
+                                                                                            sensitive hyperparameter tuning. For the reliability threshold
+throughout the extended tracking period. Collectively, these                                λ as stated in Eq. 4, overly strict filtering, i.e., small value
+observations indicate that ConTaFL promotes gradual client                                  of λ, reduces update diversity, whereas, overly permissive
+recovery and stable reintegration while avoiding persistent                                 filtering, i.e., large value of λ, allows noisy updates to
+client participation oscillations, thereby preserving the long-                             influence the global aggregation. Consequently, intermediate
+term stability of the federated training process.                                           values of λ provide a balanced trade-off between maintaining
+   Furthermore, Table 10 presents a quantitative summary of                                 robustness to noise and preserving sufficient client diversity.
+the long-term stability characteristics of ConTaFL during the                                   Similarly, extreme values of the trade-off parameter β ∈
+extended training period. Across all evaluated datasets, the                                {0, 1} as stated in Eq. 3 overweigh a single reliability
+global model maintains improved accuracy between com-                                       component, whereas, moderate values balance prediction
+munication rounds 200 and 300, thereby confirming that                                      uncertainty and representation divergence, thereby leading
+the benefits of client rehabilitation are preserved beyond                                  to improved performance. The rehabilitation parameters
+the original training horizon. Furthermore, the low stan-                                   (γ, Λre ), as stated in Section IV-D, exhibit stable behavior and
+dard deviation values observed over communication rounds                                    indicate that previously excluded clients can be reintegrated
+201–300 indicate that the extended training process remains                                 without destabilizing the global model training process.
+stable and free from significant performance fluctuations.                                  Finally, the loss weights (λ1 , λ2 ) in Eq. 9 present a broad
+Consistent with the observations in Figure 9, the low average                               performance plateau around the default configuration con-
+transition frequencies suggest that clients generally undergo                               firming that the auxiliary objectives contribute consistently
+only a limited number of state changes before reaching                                      rather than requiring precise tuning. This broad operating
+stable participation states. Overall, the results presented in                              range is particularly beneficial in noisy and non-IID settings
+Figure 8, Figure 9, and Table 10 demonstrate that ConTaFL                                   of practical WoT networks, wherein the relative influence
+facilitates stable long-term optimization and client partici-                               of reliability estimation and auxiliary refinement may vary
+pation behavior under extended training, thereby confirming                                 across datasets. It also indicates that the default configuration
+that the proposed rehabilitation mechanism enables sustained                                remains effective across different noise levels and data-
+client reintegration without inducing persistent performance                                distribution settings without requiring repeated parameter
+degradation or participation oscillations.                                                  recalibration. A closer inspection of Table 11 further reveals
+
+
+VOLUME 7, 2026                                                                                                                                                                11631
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+FIGURE 10. Sensitivity analysis of the Dirichlet concentration parameter ¸D : (a) Convergence rounds under different levels of statistical heterogeneity for CIFAR-10 and
+CIFAR-100; (b) convergence rounds under different levels of statistical heterogeneity for MNIST and TON-IoT; (c) average selection frequency of tail-class learners under different
+levels of statistical heterogeneity for CIFAR-10 and CIFAR-100; and (d) average selection frequency of tail-class learners under different levels of statistical heterogeneity for
+MNIST and TON-IoT (Note: The vertical dashed line indicates the default setting (¸D = 0.7) used throughout the main experiments. Lower ¸D indicates stronger statistical
+heterogeneity. Shaded bands indicate run-to-run variation).
+
+
+
+
+TABLE 11. Sensitivity analysis of ConTaFL hyperparameters on CIFAR-10 under                the relatively flat response across (λ1 , λ2 ) indicates that the
+non-IID and noisy settings. One parameter group is varied at a time while the
+remaining parameters are fixed at their default values. The best and second-best
+                                                                                           contribution of auxiliary objectives is robust. It further rein-
+results are highlighted in bold and italics, respectively.                                 forces that ConTaFL’s performance arises from its integrated
+                                                                                           design rather than reliance on finely tuned hyperparameters.
+                                                                                           Notably, the accuracy and convergence trends remain broadly
+                                                                                           aligned across the evaluated parameter groups, with config-
+                                                                                           urations yielding higher accuracy generally also requiring
+                                                                                           fewer communication rounds. This consistency indicates that
+                                                                                           the selected default values do not improve one evaluation
+                                                                                           objective at the expense of the other. Moreover, the absence
+                                                                                           of a sharp isolated optimum suggests that ConTaFL operates
+                                                                                           within a reasonably broad and practically usable parameter
+                                                                                           region. Overall, the sensitivity analysis presented in Table 11
+                                                                                           demonstrates that ConTaFL maintains stable accuracy and
+                                                                                           convergence behavior across diverse hyperparameter settings,
+                                                                                           thereby indicating that ConTaFL’s robust performance does
+                                                                                           not rely on highly sensitive hyperparameter tuning under
+                                                                                           noisy and non-IID WoT networks.
+
+                                                                                           K. SENSITIVITY ANALYSIS OF DIRICHLET
+                                                                                           CONCENTRATION PARAMETER
+                                                                                           To further investigate the impact of statistical heterogene-
+                                                                                           ity on ConTaFL, we conduct a sensitivity analysis by
+                                                                                           varying the Dirichlet concentration parameter αD . Since
+                                                                                           αD controls the degree of client-level data heterogene-
+                                                                                           ity, smaller values produce increasingly skewed local class
+                                                                                           distributions, whereas, larger values yield progressively
+                                                                                           more balanced client datasets. Figure 10 presents the
+                                                                                           sensitivity of ConTaFL to different levels of statistical
+                                                                                           heterogeneity by analyzing both the convergence behavior
+                                                                                           and the selection frequency of tail-class learners across
+                                                                                           CIFAR-10, CIFAR-100, MNIST, and TON-IoT. Figures 10(a)
+                                                                                           and 10(b) demonstrate that stronger statistical heterogene-
+                                                                                           ity generally slows down the convergence process across
+                                                                                           the evaluated datasets. Specifically, as αD decreases from
+that performance improvements are achieved via balanced                                    10 to 0.05, CIFAR-10, CIFAR-100, MNIST, and TON-IoT
+coordination among reliability estimation, selective filtering,                            require a larger number of communication rounds to achieve
+and auxiliary refinement. In particular, moderate values of λ                              convergence. This trend is consistent with the increased
+and β consistently yield both higher accuracy and faster con-                              optimization difficulty introduced by stronger statistical het-
+vergence, whereas, the rehabilitation parameters ensure stable                             erogeneity, which enlarges the discrepancy between local
+rejoin dynamics without introducing oscillations. Moreover,                                optimization trajectories and consequently slows down global
+11632                                                                                                                                                             VOLUME 7, 2026
+FIGURE 11. Ablation study–visual representation of incremental impact of each ConTaFL component.
+
+
+
+model convergence. Nevertheless, ConTaFL exhibits consis-                              Overall, the results presented in Figure 10 demonstrate
+tent convergence without abrupt performance degradation                             that ConTaFL remains effective across a broad range of
+across all investigated heterogeneity levels, thereby indicating                    statistical heterogeneity levels. Although greater statistical
+that the proposed reliability-aware client selection mecha-                         heterogeneity in client data distributions naturally slows
+nism remains effective even under severely non-IID data                             the convergence process, the proposed reliability-aware
+distributions across clients. Furthermore, the default exper-                       client selection mechanism consistently preserves informative
+imental setting (αD = 0.7) indicated by the vertical dashed                         tail-class participation whilst suppressing genuinely unreli-
+line, provides a balanced trade-off between convergence effi-                       able client updates. These findings indicate that ConTaFL
+ciency and tail-class learner participation, thereby justifying                     maintains stable reliability estimation and robust learning
+its adoption throughout the main experimental evaluation.                           performance under both moderate and severe non-IID WoT
+Moreover, Figures 10(c) and 10(d) present the corresponding                         networks.
+average selection frequency of tail-class learners across the
+evaluated datasets. As the degree of statistical heterogeneity                      L. ABLATION STUDY
+increases, tail-class samples become concentrated within a                          In a bid to assess the individual contributions of
+smaller subset of clients, making the participation of these                        ConTaFL components, we conducted an ablation study
+clients increasingly important for preserving tail-class knowl-                     by incrementally incorporating Contrastive Representation
+edge. The results demonstrate that ConTaFL consistently                             Divergence (CRD), Reliability-based Weighting Mecha-
+retains a substantial proportion of tail-class learners even                        nism (RWM), Noise-Resilient Distillation (ND), and the
+under highly heterogeneous settings. Whilst the selection                           Rehabilitation Mechanism (RM). Figure 11 summarizes
+frequency gradually decreases as αD becomes smaller, the                            the incremental effects of ConTaFL’s components across
+reduction remains moderate across CIFAR-10, CIFAR-100,                              datasets, i.e., CIFAR-10, CIFAR-100, MNIST, and TON-
+MNIST, and TON-IoT. This observation suggests that the                              IoT in four dimensions, i.e., component-wise accuracy
+proposed hybrid reliability estimation successfully differen-                       gains, component-wise speed gains (communication rounds
+tiates between clients exhibiting high uncertainty owing to                         saved), component-wise noisy sample accuracy gains,
+tail-class scarcity and those affected by genuinely unreliable                      and component-wise calibration gains. Across CIFAR-10,
+updates, thereby preserving informative tail-class contributors                     CIFAR-100, MNIST, and TON-IoT, ND delivers the strongest
+despite increasingly non-IID client data distributions.                             boost, in turn, providing the largest accuracy gains, the
+VOLUME 7, 2026                                                                                                                               11633
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+highest speed gains, and the most substantial improvements        communication-side variability, and accordingly represents
+in robustness to noisy clients. This confirms the central         an important direction for future research.
+role of ND in suppressing harmful knowledge associated               Building upon the existing study, another important direc-
+with unreliable clients while preserving useful information       tion is to extend the ConTaFL framework to continuously
+during global model refinement. Incorporating RWM yields          evolving streaming environments, wherein a client’s data
+consistent secondary improvements by strengthening tail           distributions may change online owing to concept drift,
+class learning, and CRD further enhances representation           evolving user behavior, device mobility, or changing sens-
+alignment among the clients producing steady gains in both        ing conditions. In this direction, investigating the temporal
+accuracy and calibration. Finally, RM contributes additional      behavior of the hybrid reliability score under continuously
+but smaller improvements by allowing the clients to rejoin        evolving distributional conditions and extending the proposed
+global model training once their reliability scores surpass       reliability estimation mechanism with adaptive drift-aware
+a predefined threshold. Together, the cumulative trends as        capabilities represent promising avenues for future research.
+depicted in the four subplots of Figure 11 demonstrate            The hybrid reliability estimation and client rehabilitation
+that each ConTaFL component contributes meaningfully to           mechanisms established in ConTaFL provide a foundation
+the overall ConTaFL framework under diverse data dis-             for such investigations. Such extensions may broaden the
+tributions and reliability conditions. The fully integrated       applicability of ConTaFL to real-world WoT networks under
+ConTaFL framework attains the best performance, indicating        evolving deployment and wireless communication conditions
+that jointly leveraging long-tail refinement, reliability-based   and contribute to future research on reliability-aware FL in
+weighting mechanism, noise resilient distillation, and reha-      dynamic streaming environments.
+bilitation mechanism yields a clear synergistic advantage.           ConTaFL also presents a potential pathway for digital
+Overall, Figure 11 demonstrates that every ConTaFL com-           twin enabled edge networks, wherein physical entities, e.g.,
+ponent contributes meaningfully to performance across all         vehicles, sensors, and other edge devices, may participate
+evaluated datasets under diverse experimental settings while      as federated clients, while their corresponding digital twins
+their joint integration produces substantially greater improve-   maintain virtual representations of their evolving operational
+ments than any component used independently. The ablation         states at the edge. Existing studies have demonstrated the
+results therefore support the complementary roles of con-         role of digital twins in supporting task offloading in 6G
+trastive representation divergence, reliability-based weighting   IoV networks [65], quality of experience-aware communica-
+mechanism, noise-resilient distillation, and the rehabilitation   tion and computation resource allocation for reconfigurable
+mechanism. More importantly, the consistent degradation           intelligent surface assisted digital twin interactions [66],
+observed when individual modules are removed indicates that       and delay-aware synchronization between physical entities
+the achieved gains depend on their coordinated operation          and their digital counterparts in mobile edge networks
+rather than on a single dominant mechanism.                       [67]. Collectively, these mechanisms address system level
+                                                                  requirements associated with physical-to-virtual state syn-
+VI. LIMITATIONS AND FUTURE RESEARCH DIRECTIONS                    chronization, communication, computation, and resource
+The envisaged ConTaFL framework systematically addresses          orchestration. Within such an architecture, ConTaFL could
+the coupled challenges of noisy labels, long-tailed class         be positioned at the FL layer to assess the reliability of
+distributions, and non-IID data under parameterized and           model updates generated by participating physical clients
+reproducible FL settings. The experimental evaluation is          and determine their contributions to collaborative model
+conducted using benchmark datasets with parameterized             adaptation. Specifically, while the digital twin infrastructure
+simulations of key WoT-related characteristics, i.e., hetero-     could maintain and synchronize information describing the
+geneous client-specific label noise, statistical heterogeneity,   dynamic state of physical clients, ConTaFL would operate on
+and varying local class distributions. This parameterized         learning related information to distinguish reliable updates
+evaluation protocol enables fair comparison with state-of-        from those affected by noisy or heterogeneous local data,
+the-art FL frameworks while providing a reproducible basis        while preserving informative tail-class participation. This
+for analyzing the proposed reliability-aware client selection     establishes a complementary separation of responsibilities,
+mechanism. In the manuscript-at-hand, ConTaFL’s opti-             i.e., digital twin mechanisms support the representation and
+mization focuses on data centric federated heterogeneity          orchestration of dynamic physical entities, whereas, ConTaFL
+and learning-level client reliability. Accordingly, physical      provides reliability-aware client assessment and model aggre-
+layer wireless channel dynamics fall outside the scope            gation at the learning layer. In the present study, ConTaFL
+of the present study, and no channel fading parameters            does not explicitly incorporate digital twin state information
+are explicitly modeled in the experimental setup. Client-         or model the associated communication and synchronization
+server communication is abstracted as successful model            dynamics; rather, digital twin enabled edge networks are
+exchange for the participating clients. Extending ConTaFL to      considered as a prospective deployment context. Future work
+time varying wireless environments that incorporate channel       would investigate the integration of dynamically synchro-
+fading and link quality variations would enable its evalu-        nized digital twin information with ConTaFL’s reliability
+ation under the joint effects of data-side unreliability and      assessment under time varying edge environments.
+
+11634                                                                                                                VOLUME 7, 2026
+VII. CONCLUSION                                                   REFERENCES
+The manuscript-at-hand presents ConTaFL, a contrastive and         [1] M. Ayyadurai, K. Vijay, K. Lokesh, P. N. Kumar, and C. H. Sainath, “Cloud-
+tail-aware FL framework designed to address the challenges             to-thing continuum: Connecting IoT devices and cloud infrastructures,” in
+                                                                       Learning-Driven Data Fabrics for Sustainability: Cloud-to-Thing Contin-
+pertinent to noisy updates, long-tailed class distributions,           uum Solutions for Global Challenges. Cham, Switzerland: Springer, 2026,
+non-IID data, reliability-aware client selection, and fair-            pp. 11–29.
+ness constraints in WoT networks. The main contribution            [2] Y. Zhou et al., “FedSA-CE: Selection-aware clustering for personalized fed-
+                                                                       erated learning in heterogeneous vehicular networks,” IEEE Trans. Consum.
+of the ConTaFL framework is to mitigate the influence                  Electron., vol. 72, no. 2, pp. 4845–4857, May 2026.
+of unreliable updates while preserving informative tail-           [3] R. Poojari, “Privacy-preserving generative AI in healthcare systems using
+class knowledge and maintaining fair client participation.             federated learning approaches,” Int. J. Data Sci. IoT Manage. Syst., vol. 5,
+                                                                       no. 1, pp. 78–88, Feb. 2026.
+To achieve this, ConTaFL incorporates contrastive represen-
+                                                                   [4] A. Alqazzaz, “SecuFL-IoT: An adaptive privacy-preserving federated learn-
+tation divergence, uncertainty-guided reliability estimation,          ing framework for anomaly detection in smart industrial networks,” Sci.
+adaptive noise-resilient distillation, reliability-aware aggre-        Rep., vol. 16, no. 1, Jan. 2026, Art. no. 4107. [Online]. Available: https://
+                                                                       www.nature.com/articles/s41598-025-11883-1
+gation, and a client rehabilitation mechanism within a
+                                                                   [5] H. Sun et al., “Enhancing privacy-preserving knowledge graph embeddings
+unified FL client selection framework. Extensive experiments           with federated learning for IoT services,” ACM Trans. Internet Technol.,
+on CIFAR-10, CIFAR-100, MNIST, and TON-IoT demon-                      vol. 26, no. 1, pp. 1–24, Feb. 2026.
+strate that ConTaFL consistently outperforms representative        [6] T. Salazar, H. Araujo, A. Cano, and P. H. Abreu, “A survey on group fairness
+                                                                       in federated learning: Challenges, taxonomy of solutions and directions for
+state-of-the-art FL frameworks under diverse noisy and non-            future research,” Artif. Intell. Rev., vol. 59, no. 2, p. 81, Jan. 2026.
+IID settings. Moreover, the Macro-F1 evaluation further            [7] F. Sabah, Y. Chen, Z. Yang, M. Azam, N. Ahmad, and R. Sarwar, “MFTA-
+demonstrates that ConTaFL improves balanced classifica-                PFL: Multi-factor trust assessment-based personalized federated learning,”
+                                                                       J. Inf. Secur. Appl., vol. 98, May 2026, Art. no. 104388.
+tion performance across classes with varying representation        [8] Y. Kou, “Federated learning approaches for privacy-preserving big data
+frequencies, thereby supporting its effectiveness under non-           analytics,” J. Comput. Electron. Inf. Manage., vol. 20, no. 2, pp. 8–17, Feb.
+IID data and imbalanced class distributions. In addition,              2026.
+                                                                   [9] W.-C. Chung, C.-A. Lo, Y.-H. Lin, Z.-H. Chen, and C.-L. Hung,
+the fairness and rehabilitation analyses demonstrate that              “Decentralized federated learning with non-IID data: Challenges, trends,
+ConTaFL mitigates unreliable client updates without per-               and future opportunities,” ACM Comput. Surv., vol. 58, no. 8, pp. 1–41, Jun.
+manently excluding clients whose reliability improves over             2026.
+                                                                  [10] N. Saeed, M. Ashour, and M. Mashaly, “Comprehensive review of federated
+time. The long-term stability and sensitivity analyses further         learning challenges: A data preparation viewpoint,” J. Big Data, vol. 12,
+indicate that ConTaFL maintains stable convergence and                 no. 1, p. 153, Jun. 2025.
+client participation behavior without relying on highly sensi-    [11] K.-S. Wong, D.-M. Nguyen, K. Le, L. Ho, C. Do, and D. Le-Phuoc, “An
+tive hyperparameter tuning. Furthermore, the ablation study            empirical study of federated learning on IoT–edge devices: Resource allo-
+                                                                       cation and heterogeneity,” IEEE Trans. Neural Netw. Learn. Syst., vol. 37,
+confirms that the performance gains achieved by ConTaFL                no. 2, pp. 753–765, Feb. 2026.
+arise from the complementary interaction of its constituent       [12] S. Yu, J.-H. Ahn, and J. Kang, “FedEFC: Federated learning using enhanced
+components rather than from any single module alone.                   forward correction against noisy labels,” in Proc. IEEE/CVF Winter Conf.
+                                                                       Appl. Comput. Vis. (WACV), Mar. 2026, pp. 8094–8102.
+Overall, the results demonstrate that ConTaFL provides a          [13] J. Shi, S. Zheng, X. Yin, Y. Lu, Y. Xie, and Y. Qu, “Clip-guided federated
+robust, reliability-aware, and fairness-aware FL client selec-         learning on heterogeneity and long-tailed data,” in Proc. AAAI Conf. Artif.
+tion framework for noisy and imbalanced WoT networks.                  Intell., vol. 38, no. 13, 2024, pp. 14955–14963.
+                                                                  [14] C. Gutti, K. Thumula, and P. Balbudhe, “Federated learning for distributed
+Future work would further investigate the generalizability and         IoT security: A privacy-preserving approach to intrusion detection,” IEEE
+practical applicability of ConTaFL under broader real-world            Access, vol. 13, pp. 135863–135875, 2025.
+federated deployment conditions.                                  [15] L. Alkhariji, S. De, O. Rana, and C. Perera, “Semantics-based privacy by
+                                                                       design for Internet of Things applications,” Future Gener. Comput. Syst.,
+                                                                       vol. 138, pp. 280–295, Jan. 2023.
+                                                                  [16] M. Tahir, T. Mawla, F. Awaysheh, S. Alawadi, M. Gupta, and M. Intizar Ali,
+DECLARATIONS CONFLICT OF INTERESTS                                     “SecureFedPROM: A zero-trust federated learning approach with multi-
+The authors declare no conflict of interests.                          criteria client selection,” IEEE J. Sel. Areas Commun., vol. 43, no. 6,
+                                                                       pp. 2025–2041, Jun. 2025.
+                                                                  [17] Y. Li, W. Zhou, H. Mi, Y. Wang, and H. Wang, “FedH2L: A federated
+                                                                       learning approach with model and statistical heterogeneity,” in Proc. IEEE
+DATA AVAILABILITY                                                      Int. Conf. Joint Cloud Comput. (JCC), Jul. 2023, pp. 25–33.
+The datasets utilized in this research are publicly available,    [18] M. Polato, B. Hammer, M. Röder, and F.-M. Schleif, “Learning in federated
+i.e., CIFAR-10 and CIFAR-100 can be accessed from the                  and dynamic environments: A tutorial on challenges, trends, and practical
+                                                                       strategies,” Neurocomputing, vol. 672, Apr. 2026, Art. no. 132671.
+Canadian Institute for Advanced Research repository via
+                                                                  [19] P. Rajabzadeh, A. Outtagarts, Y. Hadjadj-Aoul, and S. Ait-Chellouche,
+https://cave.cs.toronto.edu/kriz/cifar.html, MNIST is avail-           “Reliable feedback-driven federated learning for distributed NWDAFs at
+able from https://yann.lecun.org/exdb/mnist/, and TON-IoT              the edge,” Comput. Netw., vol. 277, Mar. 2026, Art. no. 111972.
+can be obtained from https://research.unsw.edu.au/projects/       [20] W. Zhao, Y. Xiao, H. Mo, Q. Li, T. Li, and G. Wang, “A cluster-based client
+                                                                       selection model for federated learning with heterogeneous clients,” IEEE
+toniot-datasets. The federated data partitions and noise               Trans. Rel., vol. 75, pp. 779–790, 2026.
+configurations used in the experiments were constructed           [21] M. A. Azad, A. K. Bashir, R. M. A. Azad, and S. A. Shah, “WFL: Edge-
+using Dirichlet-based non-IID partitioning and heterogeneous           enabled weighted federated learning for securing heterogeneous networks,”
+                                                                       IEEE Commun. Standards Mag., vol. 10, no. 1, pp. 10–17, Mar. 2026.
+client-specific label-noise injection, and can be made avail-     [22] J. A. Llopis, L. Iribarne, J. Criado, A. J. Fernández-Garcı́a, and R. Chbeir,
+able for reproducibility purposes upon reasonable request to           “Enhancing federated discovery on the web of things with distributed AI
+the corresponding author.                                              models,” World Wide Web, vol. 28, no. 6, pp. 1–32, Nov. 2025.
+
+VOLUME 7, 2026                                                                                                                                11635
+ISLAM et al.: FL WITH NOISY AND IMBALANCED DATA: A CONTRASTIVE RELIABILITY-BASED FRAMEWORK
+
+
+
+
+[23] M. Ye, Y. Chen, W. Huang, H. Cai, and L. Cui, “Towards generalization              [46] F. Islam, A. Mahmood, Y. Wang, and Q. Z. Sheng, “ReDebt-FL: Repair-
+     fairness in federated learning,” IEEE Trans. Mobile Comput., vol. 25, no. 2,            aware federated learning via deferred optimization debt modeling,” in
+     pp. 2546–2560, Feb. 2026.                                                               Proc. 33rd Int. Conf. Neural Inf. Process. (ICONIP) (Communications in
+[24] Z. Guan, Y. Zhou, and X. Gu, “Capture global feature statistics for one-shot            Computer and Information Science (CCIS). Melbourne, VIC, Australia:
+     federated learning,” in Proc. AAAI Conf. Artif. Intell., vol. 39, no. 16, 2025,         Springer, Nov. 2026.
+     pp. 16942–16950.                                                                   [47] R. Pu et al., “FedELR: When federated learning meets learning with noisy
+[25] B. Olanrewaju-George and B. Pranggono, “Federated learning-based intru-                 labels,” Neural Netw., vol. 187, Jul. 2025, Art. no. 107275.
+     sion detection system for the Internet of Things using unsupervised and            [48] M. Morafah, H. Chang, C. Chen, and B. Lin, “Federated learning client
+     supervised deep learning models,” Cyber Secur. Appl., vol. 3, Dec. 2025,                pruning for noisy labels,” ACM Trans. Model. Perform. Eval. Comput. Syst.,
+     Art. no. 100068.                                                                        vol. 10, no. 2, pp. 1–25, Jun. 2025.
+[26] X. Liu et al., “CPFedAvg: Enhancing hierarchical federated learning via            [49] N. Wu, L. Yu, X. Jiang, K.-T. Cheng, and Z. Yan, “FedNoRo: Towards
+     optimized local aggregation and parameter mixing,” IEEE Trans. Netw.,                   noise-robust federated learning by addressing class imbalance and label
+     vol. 33, no. 3, pp. 1160–1173, Jun. 2025.                                               noise heterogeneity,” 2023, arXiv:2305.05230.
+[27] Z. Yuan, Y. Tian, Z. Zhou, T. Li, S. Wang, and J. Xiong, “Trustworthy              [50] F. Shen, H. Dong, C. Xu, Z. Liu, J. Feng, and Y. He, “HeliFed: A dual-
+     federated learning against malicious attacks in web 3.0,” IEEE Trans. Netw.             helix framework for noise-robust federated learning,” Inf. Sci., vol. 747,
+     Sci. Eng., vol. 11, no. 5, pp. 3969–3982, Sep. 2024.                                    Aug. 2026, Art. no. 123460.
+[28] Y. Xu, Y. Liao, L. Wang, H. Xu, Z. Jiang, and W. Zhang, “Overcoming noisy          [51] H. Wang and W. Gao, “Tackling intertwined data and device heterogeneities
+     labels and non-IID data in edge federated learning,” IEEE Trans. Mobile                 in federated learning with unlimited staleness,” in Proc. AAAI Conf. Artif.
+     Comput., vol. 23, no. 12, pp. 11406–11421, Dec. 2024.                                   Intell., vol. 39, no. 20, 2025, pp. 21080–21089.
+[29] B. Jiang, Y. Shang, G. Yue, H. H. Wang, and H. H. Song, “Long-tailed fed-          [52] W. Huang, Y. Liu, M. Ye, J. Chen, and B. Du, “Federated learning with
+     erated learning in Internet of Medical Things based on ensemble distillation            long-tailed data via representation unification and classifier rectification,”
+     and imbalanced calibration,” IEEE Trans. Consum. Electron., vol. 71, no. 2,             IEEE Trans. Inf. Forensics Security, vol. 19, pp. 5738–5750, 2024.
+     pp. 4604–4615, May 2025.                                                           [53] C.-W. Hung, C.-Y. Tsai, C.-C. Wang, and C.-H. Lee, “TinyFL HKD:
+[30] F. Islam, A. Mahmood, Y. Wang, and M. Tahermazandarani, “BRIDGE-                        Enhancing edge AI federated learning with hierarchical knowledge distil-
+     T: Addressing temporal unreliability in federated learning for edge-enabled             lation framework,” IEEE Sensors J., vol. 25, no. 7, pp. 12038–12047, Apr.
+     IoT networks,” Sci. Rep., Jun. 2026, doi: 10.1038/s41598-026-59680-8.                   2025.
+[31] L. Gao et al., “Noise-robust federated learning via interclient co-                [54] X. Chang, M. S. Obaidat, J. Ma, X. Xue, Y. Yu, and X. Wu, “Efficient
+     distillation,” IEEE Trans. Neural Netw. Learn. Syst., vol. 36, no. 8,                   federated learning via adaptive model pruning for Internet of Vehicles
+     pp. 14343–14357, Aug. 2025.                                                             with a constrained latency,” IEEE Trans. Sustain. Comput., vol. 10, no. 2,
+[32] Y. H. Ezzeldin, S. Yan, C. He, E. Ferrara, and A. S. Avestimehr, “FairFed:              pp. 300–316, Mar. 2025.
+     Enabling group fairness in federated learning,” in Proc. AAAI Conf. Artif.         [55] Y. Lu et al., “Federated learning with extremely noisy clients via nega-
+     Intell., vol. 37, 2023, pp. 7494–7502.                                                  tive distillation,” in Proc. AAAI Conf. Artif. Intell., vol. 38, no. 13, 2024,
+[33] J. Wang et al., “Parallel vision for long-tail regularization: Initial results          pp. 14184–14192.
+     from IVFC autonomous driving testing,” IEEE Trans. Intell. Vehicles,               [56] J. Jeong, S. Park, J. Lim, J. Kang, D. Shin, and D. Shin, “A study on network
+     vol. 7, no. 2, pp. 286–299, Jun. 2022.                                                  anomaly detection using fast persistent contrastive divergence,” Symmetry,
+[34] L. Sun and J. Wu, “A scalable and transferable federated learning system                vol. 16, no. 9, p. 1220, Sep. 2024.
+     for classifying healthcare sensor data,” IEEE J. Biomed. Health Informat.,         [57] H. Zhao, Z. Pan, Y. Wang, Z. Ying, L. Xu, and Y.-A. Tan, “Personalized
+     vol. 27, no. 2, pp. 866–877, Feb. 2023.                                                 label inference attack in federated transfer learning via contrastive meta
+[35] Y. Li, Y. Chen, K. Zhu, C. Bai, and J. Zhang, “An effective federated learn-            learning,” in Proc. AAAI Conf. Artif. Intell., vol. 39, no. 21, 2025,
+     ing verification strategy and its applications for fault diagnosis in industrial        pp. 22777–22785.
+     IoT systems,” IEEE Internet Things J., vol. 9, no. 18, pp. 16835–16849,            [58] J. Cui, Z. Tian, Z. Zhong, X. Qi, B. Yu, and H. Zhang, “Decoupled
+     Sep. 2022.                                                                              Kullback–Leibler divergence loss,” in Proc. Adv. Neural Inf. Process. Syst.,
+[36] H. Kim, H. Nam, J. Jang, C. G. Brinton, and D. J. Love, “Robust over-the-air            vol. 37, 2024, pp. 74461–74486.
+     federated learning under imperfect CSI,” IEEE Trans. Wireless Commun.,             [59] K. He, X. Zhang, S. Ren, and J. Sun, “Deep residual learning for image
+     vol. 25, pp. 15488–15503, 2026.                                                         recognition,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR),
+[37] B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. A. Y. Arcas,                        Jun. 2016, pp. 770–778.
+     “Communication-efficient learning of deep networks from decentralized              [60] S. P. Karimireddy, S. Kale, M. Mohri, S. Reddi, S. Stich, and
+     data,” in Proc. 20th Int. Conf. Artif. Intell. Statist., vol. 54, A. Singh and          A. T. Suresh, “SCAFFOLD: Stochastic controlled averaging for federated
+     J. Zhu, Eds., Fort Lauderdale, FL, USA, 2017, pp. 1273–1282.                            learning,” in Proc. 37th Int. Conf. Mach. Learn., vol. 119, Jul. 2020,
+[38] T. Li, A. K. Sahu, M. Zaheer, M. Sanjabi, A. Talwalkar, and V. Smith,                   pp. 5132–5143.
+     “Federated Optimization in Heterogeneous Networks,” Proc. Mach. Learn.             [61] D. A. E. Acar, Y. Zhao, R. Matas Navarro, M. Mattina, P. N. Whatmough,
+     Syst., vol. 2, pp. 429–450, Jan. 2020.                                                  and V. Saligrama, “Federated learning based on dynamic regularization,”
+[39] H. Chen and H. Vikalo, “Heterogeneity-guided client sampling: Towards                   2021, arXiv:2111.04263.
+     fast and efficient non-IID federated learning,” in Proc. Adv. Neural Inf.          [62] H. Lycklama, L. Burkhalter, A. Viand, N. Küchler, and A. Hithnawi, “RoFL:
+     Process. Syst., 2024, pp. 65525–65561.                                                  Robustness of secure federated learning,” in Proc. IEEE Symp. Secur.
+[40] C. Wang, H. Xia, S. Xu, H. Chi, R. Zhang, and C. Hu, “FedBnR: Mitigating                Privacy (SP), May 2023, pp. 453–476.
+     federated learning non-IID problem by breaking the skewed task and recon-          [63] J. Xu, Z. Chen, T. Q. S. Quek, and K. F. Ernest Chong, “FedCorr: Multi-
+     structing representation,” Future Gener. Comput. Syst., vol. 153, pp. 1–11,             stage federated learning for label noise correction,” in Proc. IEEE/CVF
+     Apr. 2024.                                                                              Conf. Comput. Vis. Pattern Recognit. (CVPR), Jun. 2022, pp. 10184–10193.
+[41] C. Chen, T. Ye, L. Wang, and M. Gao, “Learning to generalize in hetero-            [64] Y. Shi, Z. Liu, Z. Shi, and H. Yu, “Fairness-aware client selection for
+     geneous federated networks,” in Proc. 31st ACM Int. Conf. Inf. Knowl.                   federated learning,” in Proc. IEEE Int. Conf. Multimedia Expo. (ICME),
+     Manage., Oct. 2022, pp. 159–168.                                                        Jul. 2023, pp. 324–329.
+[42] D. Jhunjhunwala, S. Wang, and G. Joshi, “FedExP: Speeding up federated             [65] X. Zhou, Y. Peng, T. Lan, Z. Zhang, B. Tang, and X. Guan, “Digital twin
+     averaging via extrapolation,” 2023, arXiv:2301.09604.                                   empowered task offloading for mobile-edge computing in 6G Internet of
+[43] J. Wang, Q. Liu, H. Liang, G. Joshi, and V. H. Poor, “Tackling the objective            Vehicles,” IEEE Internet Things J., vol. 12, no. 15, pp. 29189–29202, Aug.
+     inconsistency problem in heterogeneous federated optimization,” in Proc.                2025.
+     NIPS, 2020, pp. 7611–7623.                                                         [66] J. Chen et al., “Generative AI-aided QoE-aware resource allocations
+[44] Y. Mu, X. Liu, and T. Ratnarajah, “Adaptive model pruning in decentralized              for RlS-assisted digital twin interaction with uncertain evolution,”
+     federated learning,” IEEE Trans. Netw. Sci. Eng., vol. 13, pp. 327–343,                 IEEE Trans. Mobile Comput., vol. 25, no. 6, pp. 7888–7905,
+     2026.                                                                                   Jun. 2026.
+[45] H. Sun, J. Yao, X. Li, Y. Liu, and H. Gu, “Label-noise-robust two-stage            [67] B. Li, H. Cai, L. Liu, and Z. Fei, “Delay-aware digital twin synchronization
+     federated learning in sensor-based human activity recognition,” in Proc. Int.           in mobile edge networks with semantic communications,” IEEE Trans. Veh.
+     Conf. Digit. Manage. Inf. Technol., Mar. 2025, pp. 545–552.                             Technol., vol. 74, no. 7, pp. 10974–10983, Jul. 2025.
+
+
+
+11636                                                                                                                                                      VOLUME 7, 2026
+

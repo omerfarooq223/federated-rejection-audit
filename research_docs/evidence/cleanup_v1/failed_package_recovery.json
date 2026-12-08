@@ -1,0 +1,25 @@
+{
+  "original_archive": "research_docs/submission_review_rc4_attempt1_incomplete/research_artifact_rc4.zip",
+  "original_bytes": 319869788,
+  "original_sha256": "9b9b7a3584a39899be2ada95e59570a1b5169d630b31b1314fb0fdb83e52d3cf",
+  "reference_archive": "research_docs/submission_review_rc4/research_artifact_rc4.zip",
+  "reference_sha256": "de83030bbbe263a599c5a3cead552ae83b0b030c965d8e8e387bc8463010419e",
+  "payloads": 16976,
+  "unique_payloads": [
+    "AGENTS.md",
+    "ASFL-IoT-Research/AGENTS.md",
+    "ASFL-IoT-Research/paper/sections/architecture_sensitivity.tex",
+    "research_docs/CLAIM_EVIDENCE_MATRIX.md",
+    "research_docs/PUBLICATION_PLAN.md",
+    "research_docs/RESEARCH_LOG.md",
+    "research_docs/STRICT_ACCEPTANCE_REVIEW.md",
+    "research_docs/evidence/strict_review_v1/commands.json"
+  ],
+  "common_payloads": 16968,
+  "scope": "Logical payloads fully recoverable; original ZIP container bytes are retired, not claimed bitwise recoverable",
+  "utc": "2026-11-25T22:40:17.113832+00:00",
+  "delta_archive": "research_docs/submission_review_rc4_attempt1_incomplete/research_artifact_rc4.failed_package_delta.zip",
+  "delta_bytes": 701208,
+  "delta_sha256": "5ea828499460d460d7aad742da189dc86c028d77a98470daf1d359c21d11cf1c",
+  "all_original_payload_hashes_verified": true
+}

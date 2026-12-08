@@ -1,0 +1,51 @@
+{
+  "status": "complete",
+  "utc": "2026-11-25T22:40:17.113832+00:00",
+  "removed": [
+    {
+      "path": "research_docs/submission_review_rc4_attempt1_incomplete/research_artifact_rc4.zip",
+      "bytes": 319869788,
+      "reason": "Redundant failed-package payloads recoverable from verified immutable final RC4 plus eight-file delta"
+    },
+    {
+      "path": "ASFL-IoT-Research/.pytest_cache",
+      "bytes": 7387,
+      "files": 5,
+      "reason": "Regenerable interpreter/test cache"
+    },
+    {
+      "path": "ASFL-IoT-Research/analysis/__pycache__",
+      "bytes": 102979,
+      "files": 14,
+      "reason": "Regenerable interpreter/test cache"
+    },
+    {
+      "path": "ASFL-IoT-Research/tests/__pycache__",
+      "bytes": 28526,
+      "files": 6,
+      "reason": "Regenerable interpreter/test cache"
+    },
+    {
+      "path": "ASFL-IoT-Research/asfl_iot/__pycache__",
+      "bytes": 53556,
+      "files": 11,
+      "reason": "Regenerable interpreter/test cache"
+    },
+    {
+      "path": "ASFL-IoT-Research/experiments/verification/__pycache__",
+      "bytes": 192695,
+      "files": 9,
+      "reason": "Regenerable interpreter/test cache"
+    },
+    {
+      "path": "ASFL-IoT-Research/experiments/pilot/__pycache__",
+      "bytes": 310731,
+      "files": 18,
+      "reason": "Regenerable interpreter/test cache"
+    }
+  ],
+  "deleted_logical_bytes": 320565662,
+  "new_delta_bytes": 701208,
+  "net_logical_bytes_removed": 319864454,
+  "protected": "Accepted code, raw results/data/configs/failures/manifests, both populated environments and successful RC1\u2013RC6 archives retained"
+}

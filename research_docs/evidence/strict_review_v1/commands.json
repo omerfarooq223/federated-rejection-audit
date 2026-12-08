@@ -1,0 +1,56 @@
+[
+  {
+    "command": "../.venv-research-clean-py312/bin/python -m pytest -q experiments/verification/test_architecture_sensitivity.py",
+    "exit_code": 0,
+    "result": "3passed in7.99seconds"
+  },
+  {
+    "command": "/usr/bin/time -l ../.venv-research-clean-py312/bin/python -u experiments/pilot/architecture_sensitivity.py --config experiments/configs/architecture_sensitivity_v1.json --out experiments/results/architecture_sensitivity_v1",
+    "exit_code": 0
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python -u experiments/verification/audit_architecture_sensitivity.py --batch experiments/results/architecture_sensitivity_v1 --out analysis/architecture_sensitivity_audit_v1",
+    "exit_code": 1,
+    "result": "Audit-caller transient object serialization failed before first replay; preserved"
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python -u experiments/verification/audit_architecture_sensitivity.py --batch experiments/results/architecture_sensitivity_v1 --out analysis/architecture_sensitivity_audit_v2",
+    "exit_code": 0
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python analysis/analyze_architecture_sensitivity.py --batch experiments/results/architecture_sensitivity_v1 --out analysis/architecture_sensitivity_v1",
+    "exit_code": 0
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python analysis/write_architecture_section.py",
+    "exit_code": 0
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python experiments/verification/check_paper_source.py ../research_docs/evidence/strict_review_v1/paper_source_checks.json",
+    "exit_code": 0
+  },
+  {
+    "command": "curl --fail --location --max-time 30 https://archive.ics.uci.edu/ml/machine-learning-databases/00287/ -o data/chest_accel/legacy_index.html",
+    "exit_code": 22,
+    "result": "404; no data used"
+  },
+  {
+    "command": "Review-document table generation",
+    "exit_code": 1,
+    "result": "Missing model field; failed before writes"
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python experiments/verification/package_review.py --revision rc4 (first attempt)",
+    "exit_code": 0,
+    "result": "Started early after shell continued; archive retained in submission_review_rc4_attempt1_incomplete; not final review"
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python ../research_docs/evidence/strict_review_v1/update_review.py (first invocation)",
+    "exit_code": 1,
+    "result": "Incorrect current-directory assumption; before writes"
+  },
+  {
+    "command": "../.venv-research-clean-py312/bin/python ../research_docs/evidence/strict_review_v1/update_review.py (location-based workspace resolution)",
+    "exit_code": 0
+  }
+]

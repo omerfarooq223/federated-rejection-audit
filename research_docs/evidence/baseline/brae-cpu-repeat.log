@@ -1,0 +1,81 @@
+ accuracy  macro_f1  round  seed dataset         method  online_clients  used_clients  detected  packet_loss  byz_frac  alpha  skipped  elapsed_sec
+ 0.257778  0.174003      1    42  digits brae_sign_flip               9             6         3          0.0       0.3    0.5        0     1.048411
+ 0.322222  0.231743      2    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.084743
+ 0.488889  0.412875      3    42  digits brae_sign_flip               9             7         2          0.0       0.3    0.5        0     1.117056
+ 0.504444  0.412939      4    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.153177
+ 0.542222  0.434194      5    42  digits brae_sign_flip               9             7         2          0.0       0.3    0.5        0     1.185309
+ 0.624444  0.550686      6    42  digits brae_sign_flip               9             7         2          0.0       0.3    0.5        0     1.222029
+ 0.702222  0.650231      7    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.269020
+ 0.760000  0.715767      8    42  digits brae_sign_flip               9             6         3          0.0       0.3    0.5        0     1.310508
+ 0.806667  0.781334      9    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.350545
+ 0.833333  0.821604     10    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.385536
+ 0.853333  0.846203     11    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.419470
+ 0.864444  0.860085     12    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.451695
+ 0.875556  0.872049     13    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.536633
+ 0.877778  0.874301     14    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.577118
+ 0.886667  0.883752     15    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.639114
+ 0.893333  0.890693     16    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.687057
+ 0.913333  0.911898     17    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.720547
+ 0.920000  0.918740     18    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.754297
+ 0.922222  0.921039     19    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.790486
+ 0.920000  0.918397     20    42  digits brae_sign_flip              10             7         3          0.0       0.3    0.5        0     1.824723
+{
+  "reproduced": {
+    "accuracy": 0.92,
+    "macro_f1": 0.9183967673377659,
+    "round": 20,
+    "seed": 42,
+    "dataset": "digits",
+    "method": "brae_sign_flip",
+    "online_clients": 10,
+    "used_clients": 7,
+    "detected": 3,
+    "packet_loss": 0.0,
+    "byz_frac": 0.3,
+    "alpha": 0.5,
+    "skipped": 0,
+    "elapsed_sec": 1.824723243713379
+  },
+  "archive": [
+    {
+      "accuracy": 0.92,
+      "macro_f1": 0.918396767337766,
+      "round": 20,
+      "seed": 42,
+      "dataset": "digits",
+      "method": "brae_sign_flip",
+      "online_clients": 10,
+      "used_clients": 7,
+      "detected": 3,
+      "packet_loss": 0.0,
+      "byz_frac": 0.3,
+      "alpha": 0.5,
+      "skipped": 0,
+      "elapsed_sec": 3.315896511077881
+    }
+  ],
+  "delta": {
+    "accuracy": 0.0,
+    "macro_f1": -1.1102230246251565e-16,
+    "detected": 0.0,
+    "used_clients": 0.0
+  }
+}
+        4.57 real         2.75 user         0.56 sys
+           386056192  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               58118  page reclaims
+                2631  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                4185  voluntary context switches
+               32175  involuntary context switches
+         25895369141  instructions retired
+         10511134601  cycles elapsed
+           315229264  peak memory footprint

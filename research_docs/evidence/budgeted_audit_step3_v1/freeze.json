@@ -1,0 +1,12 @@
+{
+  "utc": "2026-11-25T23:05:48.395604+00:00",
+  "files": {
+    "ASFL-IoT-Research/experiments/configs/budgeted_uncertainty_step3_v1.json": "ff80b7bb41f7f30ea0a8dd08b0dfdfc50f7669d9222375da344e3efef786e545",
+    "ASFL-IoT-Research/experiments/pilot/budgeted_uncertainty_step3.py": "d977bebd5ae4744f952d3e02b9ee7dc8be1dd04cad72af739274798a779cde3c",
+    "ASFL-IoT-Research/experiments/verification/test_budgeted_uncertainty_step3.py": "4f0c4c078ff2a78f9721170b257f22c42f8015fb86328753094be739c06ac78e",
+    "research_docs/BUDGETED_AUDIT_STEP3_PROTOCOL.md": "156aa1fcdefc35b65f8593bcfab49dab5fefdc7f939ab57b11743358430f79c1",
+    "research_docs/BUDGETED_AUDIT_INFORMATION_LIMIT.md": "6f05bda4b26db20a0a5c1005a7cad593285eb34b12117915a0517bec3a97efd0"
+  },
+  "cases": 192,
+  "unchanged_original_gate": true
+}

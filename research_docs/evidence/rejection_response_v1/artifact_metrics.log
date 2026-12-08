@@ -1,0 +1,84 @@
+{
+  "status": "complete",
+  "primary": [
+    {
+      "panel": "har_brae",
+      "margin": 0.02,
+      "rejection_tolerance": 0.0,
+      "observations": 384,
+      "costs": 26,
+      "flagged": 34,
+      "captured_costs": 11,
+      "missed_costs": 15,
+      "miss_fraction": 0.5769230769230769,
+      "missed_median": 0.041538461538461524,
+      "missed_min": 0.020666666666666722,
+      "missed_max": 0.21589743589743593,
+      "matched_random_expected_captured": 2.3020833333333335
+    },
+    {
+      "panel": "har_fltrust",
+      "margin": 0.02,
+      "rejection_tolerance": 0.0,
+      "observations": 384,
+      "costs": 27,
+      "flagged": 162,
+      "captured_costs": 12,
+      "missed_costs": 15,
+      "miss_fraction": 0.5555555555555556,
+      "missed_median": 0.03529411764705881,
+      "missed_min": 0.021333333333333315,
+      "missed_max": 0.09090909090909083,
+      "matched_random_expected_captured": 11.390625
+    },
+    {
+      "panel": "fsdd",
+      "margin": 0.02,
+      "rejection_tolerance": 0.0,
+      "observations": 96,
+      "costs": 21,
+      "flagged": 10,
+      "captured_costs": 8,
+      "missed_costs": 13,
+      "miss_fraction": 0.6190476190476191,
+      "missed_median": 0.035599999999999965,
+      "missed_min": 0.020399999999999974,
+      "missed_max": 0.06159999999999999,
+      "matched_random_expected_captured": 2.1875
+    },
+    {
+      "panel": "wisdm",
+      "margin": 0.02,
+      "rejection_tolerance": 0.0,
+      "observations": 96,
+      "costs": 7,
+      "flagged": 10,
+      "captured_costs": 1,
+      "missed_costs": 6,
+      "miss_fraction": 0.8571428571428571,
+      "missed_median": 0.0351960784313725,
+      "missed_min": 0.023636363636363678,
+      "missed_max": 0.07363636363636361,
+      "matched_random_expected_captured": 0.7291666666666666
+    }
+  ],
+  "external": {
+    "fsdd": {
+      "cases": 16,
+      "participants": 6,
+      "family_events": 11,
+      "family_lower_97_5": 0.41337936354864135,
+      "mean_own_omission_accuracy": 0.5772083333333334,
+      "scope": "Fresh external protocol replication, one6-client cohort/seed, conditional known data; no added pass criterion"
+    },
+    "wisdm": {
+      "cases": 16,
+      "participants": 20,
+      "family_events": 6,
+      "family_lower_97_5": 0.15198367508112207,
+      "mean_own_omission_accuracy": 0.7017293482016954,
+      "scope": "Fresh external protocol replication, one6-client cohort/seed, conditional known data; no added pass criterion"
+    }
+  },
+  "interpretation": "Finite-panel descriptive sensitivity. Audit-prioritization rule flags T>tolerance, expected random capture uses the same number of flags without outcomes. No new deployable defense or population misclassification rate. Historical fresh recurrence remains separate."
+}

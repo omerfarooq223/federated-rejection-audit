@@ -1,0 +1,22 @@
+Working directory: workspace/ASFL-IoT-Research unless explicitly stated.
+Primary-source acquisition: curl --fail --location --connect-timeout15 --max-time120 [NDSS official PDF] -o ../research_docs/evidence/diagnostic_transfer_v1/fltrust2021.pdf
+pdftotext -layout [PDF] [same stem.txt]
+curl --fail --location --connect-timeout15 --max-time90 https://people.duke.edu/~zg70/code/fltrust.zip -o ../research_docs/evidence/diagnostic_transfer_v1/fltrust_author_code.zip
+Initial development attempt failed because config creation used the wrong working directory; log/exit retained; no training began.
+/usr/bin/time -l ../.venv-research-clean-py312/bin/python -u experiments/pilot/fltrust_transfer.py --config experiments/configs/fltrust_transfer_development_v1.json --out experiments/results/fltrust_transfer_development_v1 --development
+../.venv-research-clean-py312/bin/python -m pytest -q experiments/verification/test_fltrust_transfer.py
+Several initial shell invocations used the parent directory for repository-relative paths; they failed before tests/audit execution. The initial missing-config development failure is retained as development_attempt1_missing_config.log/.exit. Subsequent commands use the explicit repository working directory.
+/usr/bin/time -l ../.venv-research-clean-py312/bin/python -u experiments/pilot/fltrust_transfer.py --config experiments/configs/fltrust_transfer_external_v1.json --out experiments/results/fltrust_transfer_external_v1
+../.venv-research-clean-py312/bin/python analysis/audit_diagnostic_decisions.py
+Planned after completion:
+../.venv-research-clean-py312/bin/python analysis/analyze_fltrust_transfer.py --batch experiments/results/fltrust_transfer_external_v1 --out analysis/fltrust_transfer_v1
+/usr/bin/time -l ../.venv-research-clean-py312/bin/python experiments/verification/audit_fltrust_transfer.py --batch experiments/results/fltrust_transfer_external_v1 --out analysis/fltrust_transfer_audit_v1
+Executed after external completion (all final exits0):
+../.venv-research-clean-py312/bin/python analysis/analyze_fltrust_transfer.py --batch experiments/results/fltrust_transfer_external_v1 --out analysis/fltrust_transfer_v1
+/usr/bin/time -l ../.venv-research-clean-py312/bin/python experiments/verification/audit_fltrust_transfer.py --batch experiments/results/fltrust_transfer_external_v1 --out analysis/fltrust_transfer_audit_v1
+../.venv-research-clean-py312/bin/python analysis/audit_fltrust_zero_support.py
+../.venv-research-clean-py312/bin/python analysis/review_fltrust_strata.py
+../.venv-research-clean-py312/bin/python analysis/write_fltrust_section.py
+../.venv-research-clean-py312/bin/python experiments/verification/check_rc6_preservation.py
+../.venv-research-clean-py312/bin/python experiments/verification/check_paper_source.py ../research_docs/evidence/diagnostic_transfer_v1/paper_source_checks.json
+Final editorial/source-check pass and local RC6 packaging follow; no TeX build.

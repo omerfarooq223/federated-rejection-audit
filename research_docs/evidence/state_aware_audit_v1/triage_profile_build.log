@@ -1,0 +1,68 @@
+{
+  "brae": {
+    "cohorts": {
+      "0": {
+        "mu": 0.0004074810016403038,
+        "scale": 0.008725896093827361,
+        "eligible": false,
+        "development_cases": 41,
+        "maximum_development_error": 0.0354939028769732
+      },
+      "1": {
+        "mu": 0.000821327443369364,
+        "scale": 0.0024750193357065188,
+        "eligible": true,
+        "development_cases": 51,
+        "maximum_development_error": 0.005993490201739007
+      },
+      "2": {
+        "mu": 0.005529073158304537,
+        "scale": 0.01240439412836389,
+        "eligible": false,
+        "development_cases": 54,
+        "maximum_development_error": 0.03354613746529322
+      },
+      "3": {
+        "mu": 0.0001115647657786818,
+        "scale": 0.0072646772999170875,
+        "eligible": false,
+        "development_cases": 41,
+        "maximum_development_error": 0.02035735584906224
+      }
+    },
+    "scope": "Known-cohort seed-query prediction, not actual measurement for forecast-mode queries; hard strata always exact. No v1 validation target in fit."
+  },
+  "fltrust": {
+    "cohorts": {
+      "0": {
+        "mu": 0.0015388473834529663,
+        "scale": 0.0076232900763434225,
+        "eligible": false,
+        "development_cases": 28,
+        "maximum_development_error": 0.025009053166345076
+      },
+      "1": {
+        "mu": -0.0006194323612776525,
+        "scale": 0.0032165695799460286,
+        "eligible": true,
+        "development_cases": 37,
+        "maximum_development_error": 0.011631308975670556
+      },
+      "2": {
+        "mu": 0.00011463243323059941,
+        "scale": 0.005893274923016367,
+        "eligible": true,
+        "development_cases": 27,
+        "maximum_development_error": 0.014114223150463673
+      },
+      "3": {
+        "mu": 0.0009676816315611791,
+        "scale": 0.006643226839129214,
+        "eligible": true,
+        "development_cases": 31,
+        "maximum_development_error": 0.019608587025977023
+      }
+    },
+    "scope": "Known-cohort seed-query prediction, not actual measurement for forecast-mode queries; hard strata always exact. No v1 validation target in fit."
+  }
+}

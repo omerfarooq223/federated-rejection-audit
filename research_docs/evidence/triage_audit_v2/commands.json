@@ -1,0 +1,55 @@
+{
+  "note": "Post-execution command index of completed jobs; original stdout/stderr and exits retained in the two evidence directories. Never rerun into existing output directories. Shell resource wrapper does not change scientific arguments.",
+  "commands": [
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 /usr/bin/time -l ../.venv-research-clean-py312/bin/python -B experiments/pilot/predictive_audit.py --config experiments/configs/predictive_audit_v1.json --domain brae --out experiments/results/predictive_audit_brae_v1",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 /usr/bin/time -l ../.venv-research-clean-py312/bin/python -B experiments/pilot/predictive_audit.py --config experiments/configs/predictive_audit_v1.json --domain fltrust --out experiments/results/predictive_audit_fltrust_v1",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B -m pytest -p no:cacheprovider experiments/verification/test_predictive_audit.py -q",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B analysis/analyze_predictive_audit.py --out analysis/predictive_audit_evaluation_v1",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B experiments/verification/audit_predictive_audit.py --out analysis/predictive_audit_audit_v1",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 /usr/bin/time -l ../.venv-research-clean-py312/bin/python -B experiments/pilot/triage_audit.py --config experiments/configs/triage_audit_v2.json --domain brae --out experiments/results/triage_audit_brae_v2",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 /usr/bin/time -l ../.venv-research-clean-py312/bin/python -B experiments/pilot/triage_audit.py --config experiments/configs/triage_audit_v2.json --domain fltrust --out experiments/results/triage_audit_fltrust_v2",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B -m pytest -p no:cacheprovider experiments/verification/test_triage_audit.py -q",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B analysis/analyze_triage_audit.py --out analysis/triage_audit_evaluation_v2",
+      "exit": 0
+    },
+    {
+      "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B experiments/verification/audit_triage_audit.py --out analysis/triage_audit_audit_v2",
+      "exit": 0
+    }
+  ]
+}

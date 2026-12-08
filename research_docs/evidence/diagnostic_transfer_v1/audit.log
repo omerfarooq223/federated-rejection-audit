@@ -1,0 +1,51 @@
+{
+  "status": "pass",
+  "cases": 64,
+  "branch_rows": 59136,
+  "warmup_rows": 92160,
+  "exact_replays": [
+    {
+      "seed": 42744356,
+      "cohort": 0,
+      "exact": true
+    },
+    {
+      "seed": 42744356,
+      "cohort": 1,
+      "exact": true
+    },
+    {
+      "seed": 42744356,
+      "cohort": 2,
+      "exact": true
+    },
+    {
+      "seed": 42744356,
+      "cohort": 3,
+      "exact": true
+    }
+  ],
+  "all_zero_score_rows": 2604,
+  "minimum_root_norm": 0.2578372107107522,
+  "source_hashes_match": true,
+  "all_gradients_plans_match": true,
+  "root_train_only_disjoint": true
+}
+       78.90 real        90.24 user        35.00 sys
+           429277184  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               56011  page reclaims
+                2112  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2696  voluntary context switches
+            10249419  involuntary context switches
+        782253405571  instructions retired
+        366912638283  cycles elapsed
+           350159952  peak memory footprint

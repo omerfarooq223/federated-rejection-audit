@@ -1,0 +1,115 @@
+{
+  "status": "computed",
+  "results": {
+    "brae": {
+      "validation_queries": 60,
+      "covered": 60,
+      "observed_overall_coverage": 1.0,
+      "conditional_query_coverage_one_sided_95_lower": 0.9512970866899025,
+      "forecast_queries": 9,
+      "forecast_covered": 9,
+      "observed_forecast_mode_coverage": 1.0,
+      "forecast_mode_coverage_one_sided_95_lower": 0.7168711644368865,
+      "exact_queries": 51,
+      "q": 4.061791340801311,
+      "budgets_by_cohort": [
+        6,
+        0,
+        6,
+        6
+      ],
+      "expected_steady_state_branch_saving": 0.25,
+      "observed_validation_branch_saving": 0.15000000000000002,
+      "max_halfwidth": 0.010053012106088551,
+      "RMSE": 0.0014721627342423878,
+      "bias": -0.00010708456320356334,
+      "prior_only_uncalibrated_RMSE": 0.007560592134322982,
+      "fixed_k3_uncertified_RMSE": 0.00869014130591151,
+      "theory": {
+        "overall_query_coverage": 0.95,
+        "calibration_confidence": 0.9515054747505769,
+        "marginal_coverage_lower": 0.9833333333333333,
+        "forecast_mode_conditional_coverage_not95": true,
+        "implied_forecast_mode_lower_on_calibration_event": 0.8,
+        "scope": "IID known-cohort future-query mixture only; forecast is a prediction, exact mode is a measurement. No uniform fixed-case guarantee."
+      },
+      "cost": {
+        "fresh_calibration_branches": 708,
+        "operational_validation_branches": 612,
+        "extra_validation_oracle_branches": 108,
+        "minimum_development_acquisition_branches": 2244,
+        "actual_archived_history_plus_v1_calibration_branches": 2500,
+        "available_profile_break_even_queries": 236,
+        "cold_start_minimum_break_even_queries": 984,
+        "actual_archived_development_break_even_queries": 1070,
+        "scope": "Continuation-branch accounting only; all common training/model preparation and oracle/development work separately recorded."
+      },
+      "frozen_engineering_components": {
+        "all_queries_complete": true,
+        "coverage": true,
+        "precision": true,
+        "saving": true
+      },
+      "provisional_pass": true,
+      "independent_audit_required": true
+    },
+    "fltrust": {
+      "validation_queries": 60,
+      "covered": 59,
+      "observed_overall_coverage": 0.9833333333333333,
+      "conditional_query_coverage_one_sided_95_lower": 0.9233600050654955,
+      "forecast_queries": 38,
+      "forecast_covered": 37,
+      "observed_forecast_mode_coverage": 0.9736842105263158,
+      "forecast_mode_coverage_one_sided_95_lower": 0.8811458772994392,
+      "exact_queries": 22,
+      "q": 2.51495671372681,
+      "budgets_by_cohort": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "expected_steady_state_branch_saving": 0.75,
+      "observed_validation_branch_saving": 0.6333333333333333,
+      "max_halfwidth": 0.01670742793987815,
+      "RMSE": 0.0039036100442313296,
+      "bias": -0.0009062081872773885,
+      "prior_only_uncalibrated_RMSE": 0.004767668151114657,
+      "fixed_k3_uncertified_RMSE": 0.005754937408847482,
+      "theory": {
+        "overall_query_coverage": 0.95,
+        "calibration_confidence": 0.9515054747505769,
+        "marginal_coverage_lower": 0.9833333333333333,
+        "forecast_mode_conditional_coverage_not95": true,
+        "implied_forecast_mode_lower_on_calibration_event": 0.9333333333333333,
+        "scope": "IID known-cohort future-query mixture only; forecast is a prediction, exact mode is a measurement. No uniform fixed-case guarantee."
+      },
+      "cost": {
+        "fresh_calibration_branches": 708,
+        "operational_validation_branches": 264,
+        "extra_validation_oracle_branches": 456,
+        "minimum_development_acquisition_branches": 1476,
+        "actual_archived_history_plus_v1_calibration_branches": 1604,
+        "available_profile_break_even_queries": 79,
+        "cold_start_minimum_break_even_queries": 243,
+        "actual_archived_development_break_even_queries": 257,
+        "scope": "Continuation-branch accounting only; all common training/model preparation and oracle/development work separately recorded."
+      },
+      "frozen_engineering_components": {
+        "all_queries_complete": true,
+        "coverage": true,
+        "precision": true,
+        "saving": true
+      },
+      "provisional_pass": true,
+      "independent_audit_required": true
+    }
+  },
+  "all_provisional_components_pass": true,
+  "old_casewise_gate": "Unchanged NO-GO",
+  "v1_failure_retained": true,
+  "not_an_acceptance_or_novelty_verdict": true,
+  "cross_rule_calibration_confidence_lower": 0.9030109495011538,
+  "primary_scope": "Forecast-or-exact recurring audit service on known benchmark/query distribution; not low-cost exact measurement of every individual case"
+}

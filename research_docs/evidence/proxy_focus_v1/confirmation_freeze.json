@@ -1,0 +1,8 @@
+{
+  "protocol_sha256": "aff6aabc149f58fc1ec9638be4d7daf73fd12df82c80567201a210b4fb30938c",
+  "config_sha256": "71e3ce031c4c220d82be2655b317c5ad2a3ea43fd57eff08847cb93009de2167",
+  "seed_families": 32,
+  "cases": 128,
+  "no_new_outcome_inspected": true,
+  "scope": "Known-data fresh-seed recurrence, not new-person replication"
+}

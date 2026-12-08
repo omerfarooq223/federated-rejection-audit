@@ -1,0 +1,32 @@
+Traceback (most recent call last):
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/pilot/fltrust_transfer.py", line 117, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/pilot/fltrust_transfer.py", line 98, in main
+    p=argparse.ArgumentParser();p.add_argument('--config',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--development',action='store_true');a=p.parse_args();cfg=json.loads(a.config.read_text());torch.set_num_threads(4);start=time.perf_counter()
+                                                                                                                                                                                                                       ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py", line 1027, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'experiments/configs/fltrust_transfer_development_v1.json'
+        2.52 real         1.30 user         0.32 sys
+           317407232  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               32488  page reclaims
+                5252  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3374  voluntary context switches
+                4603  involuntary context switches
+         14593772892  instructions retired
+          5478333243  cycles elapsed
+           236864376  peak memory footprint

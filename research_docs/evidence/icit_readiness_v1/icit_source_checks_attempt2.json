@@ -1,0 +1,50 @@
+{
+  "status": "failed",
+  "documents": {
+    "icit2027.tex": {
+      "reachable_sources": 3,
+      "citations": 19,
+      "source_words_whitespace": 2358
+    },
+    "main.tex": {
+      "reachable_sources": 18,
+      "citations": 25,
+      "source_words_whitespace": 5559
+    },
+    "supplement.tex": {
+      "reachable_sources": 11,
+      "citations": 8,
+      "source_words_whitespace": 4933
+    }
+  },
+  "issues": [
+    "icit2027.tex: unknown citation shah 2022",
+    "icit2027.tex: unknown citation fedinfluence 2021",
+    "icit2027.tex: unknown citation geifman 2017",
+    "icit2027.tex: unknown citation anguita 2013",
+    "icit2027.tex: unknown citation fedval 2023",
+    "icit2027.tex: unknown citation cao 2021fltrust",
+    "icit2027.tex: unknown citation singh 2023fair",
+    "icit2027.tex: unknown citation chang 2023bias",
+    "icit2027.tex: unknown citation maurer 2009",
+    "icit2027.tex: unknown citation bucketing 2022",
+    "icit2027.tex: unknown citation history 2021",
+    "icit2027.tex: unknown citation kwapisz 2010",
+    "icit2027.tex: unknown citation fedccea 2021",
+    "icit2027.tex: unknown citation angelopoulos 2022",
+    "supplement.tex: unknown citation angelopoulos 2022",
+    "supplement.tex: unknown citation shah 2022",
+    "supplement.tex: unknown citation geifman 2017",
+    "supplement.tex: unknown citation fedccea 2021"
+  ],
+  "checked_existing_file_changes": [
+    "paper/references.bib",
+    "paper/supplement.tex",
+    "paper/README.md"
+  ],
+  "evidence_numeric_contracts": "pass",
+  "build_run": false,
+  "page_count_and_layout": "Unverified; user checks Overleaf",
+  "supplement_submission": "Not established by public CFP",
+  "readiness": "Source candidate only; not acceptance or final submission approval"
+}

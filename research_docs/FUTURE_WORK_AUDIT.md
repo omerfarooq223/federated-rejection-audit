@@ -1,0 +1,40 @@
+# Future-work leads, later literature and claim boundaries
+
+26 November 2026. This is a targeted primary-source review, not an exhaustive systematic review. Failure to find an exact match is not proof of novelty. A published future-work sentence supplies a research lead; the authors must still establish a useful, distinct and correct contribution. No current evidence gap is hidden by relabeling it future work.
+
+| Lead and inspected source | Later/source evidence checked | Status for this paper |
+|---|---|---|
+| Singh et al.2023, final section: extend fair poisoning detection beyond label flipping, including coordinated attacks. Source: doi10.1007/s10618-022-00912-6, complete local journal XML. | Anastasiadis & Refanidis2025 CBDF, doi10.3390/electronics14102011, Sections3/5/6, directly studies coordinated update similarity and false positives. History2021 and later adaptive-attack work also study coordination. | Broad coordinated-attack defense is already addressed. Do not claim it as untouched or add a generic collusion defense as this paper's novelty. This does not certify that every fairness/collusion combination is solved. |
+| Karimireddy et al.2022, Discussion: automatically select a robust clipping radius; larger evaluation. | Allouah et al., ICLR2025, Adaptive Gradient Clipping for Robust Federated Learning, Algorithm2/Theorem3.2: input-dependent clipping using an assumed Byzantine bound. Primary proceedings PDF and EPFL ByzFL documentation checked. | Adaptive clipping is already addressed in substantial form. No new threshold/mitigation is implemented here. Universal tuning-free robustness under every threat is not established by that observation. |
+| Fenoglio et al., NeurIPS2024 Federated Behavioural Planes, Discussion: additional descriptors/planes, clustered optimization, privacy integration. | Its own framework already combines predictive-error and input-counterfactual descriptors and develops a defense. FLUX (NeurIPS2025, Section4.2) already implements descriptor-based clustered models and unlabeled test-client assignment; Pérez-Corral et al.2026 adds activation-affinity monitoring. These are inspected prior methods, not claimed new. | Merely adding a client descriptor, plotting trajectories or saying “counterfactual FL” is insufficient novelty. Our new paired omission-by-continuation utility experiment evaluates training-trajectory interventions rather than input recourse. Exact priority remains unproven. |
+| ConTaFL2026, SectionVI: time-varying channels/link quality and dynamic digital-twin state beyond successful exchanges. | Ma et al.2026 availability-correction Algorithm1 addresses a different online-frequency threat, not physical fading. DeMoA2026 already addresses partial participation/cached momentum in another protocol. | Neither packet loss nor fresh-model age weighting closes physical delayed-upload/channel validity. Since this paper claims an implementation audit, physical channel/digital-twin integration remains a genuine different-protocol extension, not evidence we silently assume. No first-ever claim for asynchronous or wireless FL. |
+| Trivedi et al., Fairis arXiv2608.06469v1, Section7.2: honestly reported local fairness scores, secure computation, wider uncertainty/benchmarks. | Full HTML states authentication does not prove score computation and local fairness need not imply population fairness. PrivFairFL (arXiv2205.11584; source author poster and PMLR methods) already combines MPC/DP for protected-statistic aggregation and fairness processing. That does not automatically prove honestly computed local Fairis scores or true demographic data. | Honest computation/data verification remains a source-specific assumption; our study neither collects protected attributes nor implements Fairis. A promising lead, not a claim that the whole field lacks verification or that we solved fairness. |
+| Chang & Shokri, ICLR2023 Bias Propagation in Federated Learning, Section5: audit proxy-sensitive variables and develop bias-resistant FL. | Full primary PDF inspected, including the per-round leave-one-client-out fairness influence graph and future-work section. It already shows bias transmission through shared parameters and distinguishes fairness from accuracy. Fairis and privacy/fairness methods address adjacent pieces under different assumptions. | Neither shared-model bias propagation nor per-client leave-one-out harm is new. Our data have no demographic labels and do not resolve proxy-sensitive fairness. The specific crossed filtering/accuracy diagnostic is a bounded empirical addition, not a new bias-propagation framework. |
+| Fed-Influence, AAAI2021: earlier client removal and later model/utility effects. | Its full formulation already defines one-round-removal influence; FBP also links model behavior and predictive error. | Generic omission influence/utility is prior. The candidate added value is an inspected filtering implementation, exact equal-count controls and a crossed future-filter utility diagnostic, with all failures and source evidence retained. No new influence theory or defense claim. |
+
+Primary links:
+
+- Singh2023: https://doi.org/10.1007/s10618-022-00912-6
+- CBDF2025: https://www.mdpi.com/2079-9292/14/10/2011
+- ARC2025: https://proceedings.iclr.cc/paper_files/paper/2025/file/d1d3cdc9e28b0c67b9df90fca4d1c1b3-Paper-Conference.pdf
+- FBP2024: https://proceedings.neurips.cc/paper_files/paper/2024/file/cceb6b5d1781b6eb848f7e87bff5f74b-Paper-Conference.pdf
+- FLUX2025: https://papers.neurips.cc/paper_files/paper/2025/file/67496dfa96afddab795530cc7c69b57a-Paper-Conference.pdf
+- PrivFairFL: https://arxiv.org/abs/2205.11584
+- Representation monitoring: https://arxiv.org/html/2605.22266v1
+- Fairis2026: https://arxiv.org/html/2608.06469v1
+- Availability correction: https://www.mdpi.com/2079-9292/15/20/4746
+- ConTaFL: institutional full-text evidence recorded in evidence/literature/contafl2026_fulltext_review.json.
+- Bias propagation: https://arxiv.org/abs/2309.02160 (ICLR2023 full paper)
+- Fed-Influence: https://cdn.aaai.org/ojs/17263/17263-13-20757-1-2-20210518.pdf
+
+## What we execute now
+
+`GAP_CLOSURE_PLAN.md` registers a material new empirical question: after one equal-count honest omission, does continued filtering change the accuracy cost, and is later rejection direction an adequate proxy for that cost? The new external UCI-HAR collection, temporal CNN, independent development participants, all-client analysis and crossed continuation controls address concrete review objections. Development quality, source validity, leakage, every arm assignment and scientific interpretation must pass their own checks. No positive result is assumed.
+
+## Current limitations that must stay visible
+
+The completed fixed rejection-confirmation criteria failed; no interval replacement or added seed grid repairs them. Finite datasets and reused participant identities do not establish population prevalence. No protected-group inference follows from feature atypicality. Oracle full-cohort/inclusion/continuation controls do not propose a deployable defense. The new collection provides different participant data; it still uses known-person disjoint blocks for own-client utility, not unseen-person prediction. The official published preprocessing/windowing and our new split must both be disclosed. Any weak utility inference remains a present limitation, not decorative future work.
+
+## Genuine extensions beyond the supported audit
+
+Physical asynchronous arrivals with model-generation timestamps and communication delays; a deployable mitigation with a fresh attack/utility evaluation; privacy-preserving access to the individual updates needed by this diagnostic; and demographic/intersectional outcomes with suitable attributes and consent are separate protocols or data requirements. Related work already covers pieces of these areas. They are potential extensions, not a list of globally novel unsolved topics. Venue requirements and final author approval are administrative pending tasks, not scientific future work.

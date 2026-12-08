@@ -1,0 +1,26 @@
+pilot_v1 40 cases verified
+pilot_v2 60 cases verified
+pilot_v3 20 cases verified
+heldout_cpu_v1 120 cases verified
+long_horizon_cpu_v1 20 cases verified
+{
+  "status": "pass",
+  "cases": 260,
+  "client_event_rows": 146400,
+  "replays": [
+    {
+      "batch": "pilot_v1",
+      "scenario": "seed42_minority1_uniform_byz0_loss0",
+      "all_events_and_outcomes_exact": true,
+      "fork_parameters_bitwise": true
+    },
+    {
+      "batch": "pilot_v3",
+      "scenario": "seed42_minority2_staleness_byz0.2_loss0.2_labels0.6",
+      "all_events_and_outcomes_exact": true,
+      "fork_parameters_bitwise": true
+    }
+  ],
+  "deliberate_copy_corruption_detected": 1,
+  "scope": "P04 digits only; source/config/data/schedule provenance and recorded transitions, plus two same-environment replays. No statistical generalization or clean-environment claim."
+}

@@ -1,0 +1,84 @@
+{
+  "target": 0,
+  "trigger_round": 12,
+  "natural_kept": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "arms": {
+    "reject": {
+      "kept": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "omitted": null
+    },
+    "include": {
+      "kept": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        0
+      ],
+      "omitted": null
+    },
+    "swap_lowest": {
+      "kept": [
+        2,
+        3,
+        4,
+        5,
+        0
+      ],
+      "omitted": 1
+    },
+    "swap_highest": {
+      "kept": [
+        1,
+        2,
+        3,
+        4,
+        0
+      ],
+      "omitted": 5
+    },
+    "swap_random": {
+      "kept": [
+        1,
+        2,
+        3,
+        4,
+        0
+      ],
+      "omitted": 5
+    },
+    "random_exclude": {
+      "kept": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "omitted": 0
+    },
+    "sham": {
+      "kept": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "omitted": null
+    }
+  }
+}

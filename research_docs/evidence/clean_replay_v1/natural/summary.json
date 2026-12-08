@@ -1,0 +1,12 @@
+{
+  "status": "triggered",
+  "target": 0,
+  "trigger_round": 12,
+  "primary_horizon": 30,
+  "sham_exact": true,
+  "delta_include": 1,
+  "delta_swap_lowest": 1,
+  "delta_swap_highest": 1,
+  "delta_swap_random": 1,
+  "delta_random_exclude": 0
+}

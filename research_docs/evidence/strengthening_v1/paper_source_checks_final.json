@@ -1,0 +1,26 @@
+{
+  "status": "failed",
+  "files": [
+    "paper/figures/balanced_confirmation.pdf",
+    "paper/figures/unverified_mechanism.tex",
+    "paper/main.tex",
+    "paper/sections/abstract.tex",
+    "paper/sections/background.tex",
+    "paper/sections/conclusion.tex",
+    "paper/sections/evaluation_plan.tex",
+    "paper/sections/introduction.tex",
+    "paper/sections/limitations.tex",
+    "paper/sections/methodology.tex",
+    "paper/sections/pilot_results.tex",
+    "paper/sections/system_model.tex",
+    "paper/tables/balanced_confirmation.tex",
+    "paper/tables/comparators.tex"
+  ],
+  "citations": 16,
+  "labels": 4,
+  "issues": [
+    "Unknown citation maurer 2009"
+  ],
+  "build_run": false,
+  "rendering_and_page_count": "Unverified; user checks Overleaf"
+}

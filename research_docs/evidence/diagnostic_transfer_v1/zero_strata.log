@@ -1,0 +1,26 @@
+{
+  "status": "complete",
+  "scope": "Post-hoc descriptive strata on realized zero support, not causal groups or a new exclusion/primary analysis",
+  "source_hashes": {
+    "analysis/fltrust_transfer_v1/client_time_average.csv": "512a42db97d94aa64a48deab0467844139a73c1df5db8443c27c422ee3dd9026",
+    "analysis/fltrust_zero_support_v1/cases.csv": "60d8e01379f6f399b7c8bb69b005a69a985a767e01bf9875a1b5507dfdc5c041"
+  },
+  "strata": [
+    {
+      "any_native_zero_support": false,
+      "cases": 38,
+      "pairs": 228,
+      "T_positive_U_nonpositive": 43,
+      "U_at_least_0_02_T_nonpositive": 12,
+      "U_positive_G_nonpositive": 13
+    },
+    {
+      "any_native_zero_support": true,
+      "cases": 26,
+      "pairs": 156,
+      "T_positive_U_nonpositive": 36,
+      "U_at_least_0_02_T_nonpositive": 6,
+      "U_positive_G_nonpositive": 9
+    }
+  ]
+}

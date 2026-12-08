@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "cited_references": 17,
+  "author_blocks": 4,
+  "tables": 2,
+  "measured_figures": 1,
+  "source_words": 2672,
+  "single_file_equivalence": true,
+  "frozen_external_configs_sources_data_unchanged": true,
+  "structural_checks": true,
+  "numerical_headlines_checked": true,
+  "tex_compilation": false,
+  "rendered_page_count": "User Overleaf check pending"
+}

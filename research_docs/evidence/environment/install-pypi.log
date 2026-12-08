@@ -1,0 +1,28 @@
+Using Python 3.11.15 environment at: .venv-wp0
+Resolved 33 packages in 18.95s
+Downloading networkx (2.0MiB)
+Downloading torch (132.1MiB)
+Downloading pillow (4.6MiB)
+Downloading scikit-learn (7.9MiB)
+Downloading numpy (5.2MiB)
+Downloading pandas (10.6MiB)
+Downloading scipy (19.4MiB)
+Downloading fonttools (3.0MiB)
+Downloading matplotlib (8.9MiB)
+WARN Retry attempt #0. Sleeping 1.451076203s before the next attempt
+WARN Retry attempt #0. Sleeping 1.38143127s before the next attempt
+WARN Retry attempt #0. Sleeping 1.22792861s before the next attempt
+WARN Retry attempt #0. Sleeping 1.385361518s before the next attempt
+WARN Retry attempt #0. Sleeping 1.430550602s before the next attempt
+WARN Retry attempt #0. Sleeping 1.123209139s before the next attempt
+WARN Retry attempt #0. Sleeping 1.907052867s before the next attempt
+WARN Retry attempt #0. Sleeping 1.648154572s before the next attempt
+Downloading fonttools (3.0MiB)
+Downloading scipy (19.4MiB)
+Downloading matplotlib (8.9MiB)
+Downloading networkx (2.0MiB)
+Downloading scikit-learn (7.9MiB)
+Downloading pandas (10.6MiB)
+Downloading torch (132.1MiB)
+Downloading pillow (4.6MiB)
+Downloading numpy (5.2MiB)

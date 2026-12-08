@@ -1,0 +1,14 @@
+{
+  "maurer2009_colt.pdf": {
+    "sha256": "4b06ea7eb3a832347df493948deb06a7053aa36d22eba6793d2a4e48ab3935c1",
+    "bytes": 152160
+  },
+  "fedval2023.pdf": {
+    "sha256": "35b04cf65e5cdf61fbf0d04a08257fede3433665c2957127139d17c974e59054",
+    "bytes": 2101495
+  },
+  "review": {
+    "maurer2009": "Primary Theorem4, sample variance and unit-interval conditions inspected. Two-sided and family union bounds and affine scaling checked; six new mathematical/control tests passed.",
+    "fedval2023": "Primary Sections3.1-3.2, experimental setup and AppendixB Algorithm1 inspected. Label-wise server validation scoring and adaptive bias weight. Not numerically reproduced in this no-new-defense audit; no superiority claim."
+  }
+}

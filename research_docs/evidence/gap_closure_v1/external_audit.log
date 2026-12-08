@@ -1,0 +1,17 @@
+{
+  "status": "pass",
+  "cases": 128,
+  "seed_families": 32,
+  "external_participants": 24,
+  "disjoint_cohorts": 4,
+  "branch_event_rows": 118272,
+  "warmup_event_rows": 46080,
+  "first_seed_exact_replay_cohorts": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "age_only_model_invariance_first_seed": true,
+  "configuration_sha256": "0b851b49845cf3784a62c512f6bd0d56ecf17acdffd48c7da2be6e6b5bdf3a2d"
+}

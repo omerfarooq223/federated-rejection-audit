@@ -1,0 +1,699 @@
+                                      The Thirty-Fifth AAAI Conference on Artificial Intelligence (AAAI-21)
+
+
+
+
+ Towards Understanding the Influence of Individual Clients in Federated Learning
+                                   Yihao Xue 1 , Chaoyue Niu 1 , Zhenzhe Zheng 1 ,
+                            Shaojie Tang 2 , Chengfei Lyu 3 , Fan Wu 1 , and Guihai Chen 1
+                                                         1
+                                                 Shanghai Jiao Tong University,
+                                                     2
+                                               The University of Texas at Dallas,
+                                                       3
+                                                         Alibaba Group
+                            yh xue@outlook.com, rvince@sjtu.edu.cn, zhengzhenzhe@sjtu.edu.cn,
+              shaojie.tang@utdallas.edu, chengfei.lcf@alibaba-inc.com, fwu@cs.sjtu.edu.cn, gchen@cs.sjtu.edu.cn
+
+                            Abstract                                          a fair credit/reward allocation, and, more importantly, de-
+                                                                              bugging for federated learning. Thus, a fine-grained under-
+  Federated learning allows mobile clients to jointly train a                 standing of clients’ influence further facilitates the exclusion
+  global model without sending their private data to a central
+                                                                              of negative-influence clients or dynamically requires them
+  server. Extensive works have studied the performance guar-
+  antee of the global model, however, it is still unclear how                 to check their local data, thereby improving model perfor-
+  each individual client influences the collaborative training                mance. All of these are important to the explanation and ro-
+  process. In this work, we defined a new notion, called Fed-                 bustness of federated learning, and also help sustain long-
+  Influence, to quantify this influence over the model parame-                term user participation.
+  ters, and proposed an effective and efficient algorithm to es-                 There already exists a classical statistics notion of “influ-
+  timate this metric. In particular, our design satisfies several
+  desirable properties: (1) it requires neither retraining nor re-
+                                                                              ence” in centralized learning, which evaluates the effect that
+  tracing, adding only linear computational overhead to clients               the absence of an individual sample has on a model. To mea-
+  and the server; (2) it strictly maintains the tenets of federated           sure this influence, one should conduct a leave-one-out test
+  learning, without revealing any client’s local private data; and            (Cook 1977): retrain the model over the training set with one
+  (3) it works well on both convex and non-convex loss func-                  certain sample removed, and compare this model with that
+  tions, and does not require the final model to be optimal.                  trained on the full dataset. A notion from robust statistics,
+  Empirical results on a synthetic dataset and the FEMNIST                    called “influence function” (Jaeckel 1972; Hampel 1974;
+  dataset demonstrate that our estimation method can approxi-                 Cook and Weisberg 1980), was introduced to avoid retrain-
+  mate Fed-Influence with small bias. Further, we show an ap-                 ing by measuring the change in the model caused by slightly
+  plication of Fed-Influence in model debugging.                              changing the weight of one sample and using quadratic ap-
+                                                                              proximation combined with a Newton step (Cook and Weis-
+                        Introduction                                          berg 1982). Koh and Liang (2017) leveraged influence func-
+                                                                              tion in modern machine learning settings and developed an
+Federated learning ingeniously leverages a large amount of                    efficient and simple implementation using second-order op-
+valuable data in a distributed manner, while mitigating sys-                  timization techniques. Hara, Nitanda, and Maehara (2019)
+temic privacy risks (McMahan et al. 2017; Kairouz et al.                      went beyond convexity and optimality, which are two impor-
+2019). In such a setting, the training data are stored on multi-              tant assumptions in (Koh and Liang 2017). Koh et al. (2019)
+ple decentralized clients, who share a common global model                    studied the effects of removing a group of data points, which
+and train it collaboratively. There is a central server that                  is analogous to removing a client that holds a subset of train-
+orchestrates the whole training process. In each round, the                   ing data in federated learning, except that their study is still
+server collects local models from some eligible clients and                   in a centralized setting. Khanna et al. (2019) applied Fisher
+use them to update the global model.                                          kernels along with sequential Bayesian quadrature to iden-
+   In this paper, we consider a significantly important but                   tify a subset of training examples that are most responsible
+less considered problem in federated learning: how does                       for a given set of predictions and recovered (Koh and Liang
+each client influence the global model? Finding the answer                    2017) as a special case.
+to this question is meaningful in several aspects. On one
+hand, it helps us understand where the model comes from                          The existing works above focused on centralized learning,
+by explaining the prediction of the current global model                      and we are the first to consider a similar problem, the influ-
+in terms of clients. On the other hand, it provides quanti-                   ence of individual clients, under a brand new framework,
+tative insights into the roles of individual clients in feder-                namely federated learning. There are some essential differ-
+ated learning, and informs us whether the existence of a                      ences between centralized learning and federated learning
+certain client benefits the global model. This is critical to                 which raise several design challenges: (1) The server in cen-
+                                                                              tralized learning, as the influence evaluator, has the full con-
+Copyright © 2021, Association for the Advancement of Artificial               trol over the considered sampling data, while in federated
+Intelligence (www.aaai.org). All rights reserved.                             learning, the server would not be able to access clients’ raw
+
+
+                                                                      10560
+                                                                            P
+data because of the privacy requirement; (2) the clients in                    k∈C 0 nk to denote the total size of these clients’ datasets.
+federated learning may not always be available, due to the                  L(w, z) denotes the loss function overPa model w and a
+unreliable network connection. This implies that the server                 sample z. In addition, L(w, Dk ) = n1k z∈Dk L(w, z) de-
+cannot communicate with a certain client at any desired                     notes the empirical loss over a model w and a dataset Dk .
+time; and (3) the computing resources of mobile clients are                 Then, we consider the following optimization task of feder-
+limited, for which reason we should not bring too many ad-                  ated learning:
+ditional computational burdens to clients when measuring                                   (                                    )
+their influence.                                                                                          X nk
+                                                                                                                              k
+   Due to the first difference, sample-level influence in cen-                        min L(w, D) =                  L(w, D ) ,         (1)
+                                                                                     w∈Rp                      N (C)
+tralized learning cannot be applied to measuring the influ-                                               k∈C
+
+ence of individual clients in federated learning. In this work,             where the global loss function L(w, D) is the weighted av-
+we turn to client-level influence measurement by investigat-                erage of the local functions L(w, Dk ) with the weight pro-
+ing the effect of removing a client. In addition, works in cen-             portioning to the size of each client’s local dataset. In this
+tralized learning mainly focus on the influence on a model’s                work, we consider a standard algorithm, federated averaging
+testing loss, while we consider the influence on the parame-                (FedAvg) (McMahan et al. 2017), to solve the optimization
+ter of the global model for the following two reasons: (1) In               problem in (1). Although there are some other variants, such
+centralized learning, to cut down the time complexity, some                 as FedBoost (Hamer, Mohri, and Suresh 2020), FedNova
+techniques can be applied to obtain influence on loss without               (Wang et al. 2020), FetchSGD (Rothchild et al. 2020), Fed-
+computing that on parameter (Hara, Nitanda, and Maehara                     Prox (Li et al. 2020a), and SCAFFOLD (Karimireddy et al.
+2019). However, in federated learning, computing influence                  2019), FedAvg is the first and the most widely used one. As a
+on parameter is unavoidable because of the second and third                 result, we see FedAvg as our basic block, which executes as
+differences mentioned earlier. Please refer to the supplement               follows. In the initial stage, the server randomly initializes a
+1
+  for detailed reasoning; and (2) influence on parameter is                 global model w0 . Then, the training process is orchestrated
+more fundamental and powerful than that on loss. With the                   by repeating the following two steps within each communi-
+knowledge of influence on parameter, we can easily derive                   cation round t from 1 to T :
+the influence of individual clients in terms of various metrics             • Local training. The server selects a random set of clients
+for evaluating models, such as loss, accuracy, precision, etc.                 Ct as participants in this round. Each participant k ∈ Ct
+Our contributions. (1) To the best of our knowledge, we                        then downloads from the server the latest global model
+are the first to consider client-level influence in federated                  wt−1 , i.e., the output model from the previous round t−1.
+learning; (2) we propose a basic estimator for individual                      Then, the client k performs local updates for each local
+clients’ influence on model parameter by leveraging the re-                    iteration i from 1 to m:
+                                                                                            k       k                   k
+                                                                                                                           , Dk ,
+                                                                                                                                
+lationship between the global models in two consecutive                                  wt,i  ← wt,i−1  − η∇w L wt,i−1                  (2)
+communication rounds. Guided by the error analysis, we ex-                                                    k
+tend the basic design to support both convex and non-convex                   with the starting local model wt,0  initialized as wt−1 . In
+loss functions. We also develop an efficient implementation,                  addition, η denotes the learning rate.
+bringing only slight communication and computation over-                    • Model aggregation. Participants in round t upload their
+head to the server and the clients (in fact no extra compu-                   updated local models. The server aggregates (takes a
+tation overhead for the client); and (3) empirical studies on                 weighted average of) the local models to a new global
+a synthetic dataset and the FEMNIST dataset (Caldas et al.                    model wt :              X nk
+2018) demonstrate the effectiveness of our method. The esti-                                   wt ←               wk ,                 (3)
+mation error observed in experiments indicates both the ne-                                                N (Ct ) t,m
+                                                                                                       k∈Ct
+cessity and accuracy of our method. Based on the influence                    where the weight of client k is the size of her dataset nk .
+on parameter, we further derive the influence on model per-
+formance and observe that it was well estimated. In particu-                Fed-Influence
+lar, the Pearson correlation coefficient between the estimated
+                                                                            To express the client-level influence on federated learn-
+influence on loss and the ground truth achieves 0.62 in the
+                                                                            ing clearly, we introduce a new notation wt (C 0 → C 0 \{c}),
+most difficult setting. We also leverage influence on model
+                                                                            which represents the aggregated model in round t with
+performance for client valuation and client cleansing.
+                                                                            a client set C 0 replaced with C 0 \{c}, where C 0 ∈
+                                                                            {C1 , C2 , C3 , . . . , CT , C}. For example, w10 (C5 → C5 \{c})
+                 Problem Formulation                                        represents the resulting model we get at the end of round
+Federated Learning                                                          10 if we remove the client c in round 5. One special case is
+We first introduce some necessary notations. Let C denote                   that C 0 = Ct , i.e.,
+the set of all the clients, and Dk denote the S  local dataset of
+                                                                                                                X         nk
+                                                                                 wt (Ct → Ct \{c}) =                            wk .     (4)
+client k ∈ C with nk samples. The set D = k∈C Dk is the                                                              N (Ct \{c}) t,m
+                                                                                                        k∈Ct \{c}
+full training set. For any set of clients C 0 , we use N (C 0 ) =
+                                                                            Another special case is wt (C → C\{c}), where we perma-
+   1
+     The supplement is available from https://drive.google.com/file         nently remove the client c, i.e., replace Ct with Ct \{c} for all
+/d/1zFefHCAYiv5DPJ6nDVjgLUeO4yOoAFlV/view?usp=sharing.                      the rounds t ∈ [T ].
+
+
+                                                                    10561
+                                                                                                                                k                       k
+   With these notations, we next give the following definition                               behind the difference between wt,m    (C → C\{c}) and wt,m
+of Fed-Influence on Parameter (FIP).                                                         is that they are locally updated from different initial models,
+Definition 1. We refer to the change in model parameters                                     wt−1 (C → C\{c}) and wt−1 , respectively. We take a look
+due to removing a client c from C as Fed-Influence on Pa-                                    at the first local iteration at round t. we estimate the term
+rameter (FIP) of client c, denoted by −c,∗ :                                                by applying first-order Taylor approximation and the chain
+                                        t
+                                                                                             rule:
+                         def
+                    −c,∗
+                     t    = wt (C → C\{c}) − wt .                              (5)                            k
+                                                                                                             wt,m                k
+                                                                                                                  (C → C\{c}) − wt,m
+   Based on FIP, we can extend the notion to measure the                                                         k
+                                                                                                              ∂wt,m    k
+                                                                                                                     ∂wt,m−1       k
+                                                                                                                                 ∂wt,1   k
+influence on model performance, such as the metrics of ac-                                             ≈       k       k
+                                                                                                                             ...   k
+                                                                                                                                       ∆wt,0               (8)
+                                                                                                             ∂wt,m−1 ∂wt,m−2     ∂wt,0
+curacy, cross-entropy loss, precision, recall, mean squared
+error (MSE), and etc. We can derive the influence on any of                                  where ∆wt,0 k
+                                                                                                           = wt,0k
+                                                                                                                    (C → C\{c})−wt,0   k      −c,∗
+                                                                                                                                          = t−1   . Accord-
+these metrics from FIP. Suppose F is the loss function for a                                 ing to the update rule in Equation 2, with the assumption that
+certain metric over a test set Dtest , we can compute                                        L(w, Dk ) is twice differentiable, we obtain
+          F wt + −c,∗
+                                  
+                     t     , Dtest − F (wt , Dtest )     (6)                                                        k
+                                                                                                                  ∂wt,i
+as the Fed-Influence over the metric. In Sections and , we                                                         k
+                                                                                                                             = I − ηHkt,i−1 ,              (9)
+                                                                                                                 ∂wt,i−1
+will focus on two most widely used metrics, loss and accu-
+racy, which corresponds to Fed-Influence on Loss (FIL) and                                                 def
+                                                                                             where Hkt,i = ∇2w L(wt,ik
+                                                                                                                       , Dk ). By combining Equations 7,
+Fed-Influence on Accuracy (FIA), respectively.
+   The exact value of FIP for a client can only be obtained                                  8 and 9, we get an estimator of −c,∗
+                                                                                                                               t   , denoted by −c
+                                                                                                                                                 t
+by conducting leave-one-out test: retrain the model by re-                                            def
+                                                                                                  −c
+                                                                                                   t  = M−c −c
+                                                                                                         t t−1 + wt (Ct → Ct \{c}) − wt ,                (10)
+moving the client, and compare the retrained model with
+the model trained on the full client set. However, it is pro-                                where
+hibitively inefficient to rerun the whole federated learning                                                                         m−1
+process, especially when we intend to measure the influence                                            def
+                                                                                                                 X           nk      Y
+                                                                                                 M−c
+                                                                                                  t  =                                   (I − ηHkt,i ).   (11)
+of each client, implying the number of rerunning being the                                                               N (Ct \{c}) i=0
+                                                                                                             k∈Ct \{c}
+total number of clients.
+                                                                                             By recalling that the initial model w0 is randomly initialized
+                          Basic Estimator                                                    by the server, we have −c                             −c
+                                                                                                                       0 = 0. Then the estimator t can
+We now derive an estimator for FIP −c,∗
+                                     t    to avoid retraining.                               be computed iteratively using Equation 10.
+We start by rewriting the expression of −c,∗ as follows                                        We finally take a close look at the relation between the
+                                         t
+                                                                                             estimation error and the iteration t. We give a uniform bound
+      def
+−c,∗
+ t    = wt (C → C\{c}) − wt                                                                  on the error in both convex and non-convex cases under the
+                                                                                             following assumptions.
+      = wt (C → C\{c}) − wt (Ct → Ct \{c})
+                                                                                             Assumption 1. There exists λ and Λ such that λI 4 ∇2 L 4
+      + wt (Ct → Ct \{c}) − wt
+                                                                                             ΛI.
+          X          nk
+                              wk (C → C\{c}) − wt,m
+                                                k
+                                                    
+      =
+                 N (Ct \{c}) | t,m                                                           Assumption 2. The norm of −c,∗ t     is bounded by C, for t ∈
+        k∈C \{c}t
+                                       {z           }
+                                                  local sequential influence
+                                                                                             [T ] and c ∈ C.
+            |                                {z                                  }              Note that in Assumption 1, there is no constraint on the
+                                     sequential influence
+                                                                                             values of λ and Λ except λ ≤ Λ, which means the loss func-
+      + wt (Ct → Ct \{c}) − wt                                                 (7)           tion is not necessarily convex. Next we give Theorem 1, the
+                                                                                             proof of which is provided in the supplement.
+        |         {z         }
+                combinatorial influence
+                                                                                             Theorem 1. With Assumptions 1 and 2, the error of the es-
+Equation (7) shows that −c,∗
+                           t    comprises three parts: (1) Lo-
+                                                                                             timator is bounded by
+cal sequential influence: the influence that removing client c
+from the client set C on the local model of any other par-                                           def                       1 − γt
+ticipating client k ∈ Ct \{c} in round t. We regard it as                                       δt−c = kt−c,∗ − −c
+                                                                                                                  t k≤                o(C),     ∀t > 0,   (12)
+                                                         −c,∗
+                                                                                                                               1−γ
+“sequential” influence because it can be derived from t−1    ,
+the influence in the previous round; (2) Sequential influence:                               where o is the little-o notation, and γ = αm , α = max{|1 −
+the weighted average of local sequential influence; and (3)                                  ηλ|, |1 − ηΛ|}.
+Combinatorial influence: the influence of removing c merely                                     From (12), we can observe that the bound is in the format
+from Ct in the round t. The combinatorial influence is “com-                                 of the sum of geometric series. An intuitive explanation is
+binatorial” as it is independent of −c,∗
+                                     t−1 .                                                   that each time we use (10), the error in the previous round is
+   We next dissect how to compute local sequential influ-                                    scaled by M−c t , and added a newly introduced error in this
+ence and combinatorial influence. The combinatorial one                                      round, similar to summing a geometric series. Finally, there
+can be easily obtained using (3) and (4). The local sequen-                                  are three different cases depending on the relation between
+tial influence is more complicated. Given that the reasons                                   γ and 1:
+
+
+                                                                                     10562
+• Case 1 (γ < 1): In this case, λ > 0 and 0 < η < Λ2 ,
+
+
+
+
+                                                                                                                               Norm of layer-wise FIP
+                                                                                                                                                        0.3
+  where the loss function is strongly-convex and the learn-                                              layer 1
+                                                                                                                                                                      1e11
+
+
+
+
+                                                                           Layer-wise error
+                                                                                                         layer 2
+  ing rate is small enough. This is the most ideal case, where                                0.2        layer 3                                        0.2       2
+                                         1                                                               layer 4
+  the bound can be further scaled to 1−γ   o(C), which is in-                                            layer 5                                                  1
+                                                                                                         layer 6
+  dependent of t.                                                                             0.1
+                                                                                                         layer 7
+                                                                                                                                                        0.1       0
+                                                                                                                                                                        150           200
+• Case 2 (γ = 1): In this case, either λ = 0 and η ≤ Λ2 or                                    0.0
+                                                                                                         layer 8
+                                                                                                                                                        0.0
+  λ ≥ 0 and η = Λ2 . The former situation is more common,                                           0         50       100                                    0              50       100
+                                                                                                               Round                                                          Round
+  with a convex loss function and an appropriate learning
+  rate. Then the error is o(C)t, linear with t.                                                              (a)                                                         (b)
+• Case 3 (γ > 1): In this case, λ < 0 or η > Λ2 , where
+  either the loss function is non-convex or the learning rate            Figure 1: The experimental result on a toy model (setting 2
+  is too large. Then the error bound is exponential with t,              in Table 2), a CNN without activation function. (a) The error
+  making estimation ineffective.                                         and (b) the norm of estimated FIP both have a tendency to
+                                                                         increase exponentially on layer 5, the first fully-connected
+      Improving Robustness and Efficiency                                layer. Inset: the norm of estimated FIP from round 135 to
+                                                                         200.
+In this section, we improve the basic estimator from two as-
+pects: one is to improve the robustness of the method in non-
+convex case, and the other is to cut down the high cost due              w = [w(1)T      T
+                                                                                      , w(2)    T
+                                                                                             , w(3)    T
+                                                                                                    , w(4)    T
+                                                                                                           , w(5)    T
+                                                                                                                  , w(6)    T
+                                                                                                                         , w(7)    T T
+                                                                                                                                , w(8) ] . For
+to computing Hessian matrix.
+                                                                         each layer j, we see L(w) as function of w(j) denoted by
+Layer-Wise Examination and Truncation                                    L(j) (w(j) ). Rather than computing the entire Hessian matrix
+The analysis in Section reveals that the basic estimator can             H = ∇2w L(w), we only calculate H(j) = ∇2w(j) L(j) (w(j) )
+have a large error when the loss function is non-convex. The             for each j, some smaller matrices on the diagonal of H.
+non-convex case is quite common in federated learning for                Then the estimator in each layer j is updated independently:
+deep learning tasks (Yu, Yang, and Zhu 2019; Haddadpour
+                                                                          −c       −c −c
+                                                                           t,(j) ← Mt,(j) t−1,(j) + wt,(j) (Ct → Ct \{c}) − wt,(j) ,
+et al. 2019). We thus propose layer-wise examination and
+truncation (LWET for short).                                                                                       Qm−1
+                                                                         where M−c                         nk                  k
+                                                                                           P
+                                                                                  t,(j) =    k∈Ct \{c} N (Ct \{c})  i=0 (I−ηHt,i,(j) ).
+Truncation. Our primary goal is to avoid an exponen-                     We can examine separately the property of the loss function
+tial error in Case 3, which results from the estimation                  L(j) (w(j) ) in each layer j, and use a layer-wise truncated
+of sequential influence. We consider a counterpart, where                estimator shown below only for layers in Case 3:
+the sequential influence is completely omitted, i.e., −c
+                                                       t  =
+wt (Ct → Ct \{c}) − wt (we call it the truncated estimator                                              −c
+                                                                                                         t,(j) ← wt,(j) (Ct → Ct \{c}) − wt,(j) .                                           (13)
+for simplicity), and find that the error becomes independent
+of t, as shown in the following theorem.                                 Then we put together layer-wise FIPs to get the complete
+                                                                         FIP, i.e., −c     −c T        −c T           T
+                                                                                     t = [(t,(1) ) , (t,(2) ) . . . ] .
+Theorem 2. With the sequential influence omitted, we get
+the bound of error as follows:                                              Because the convexity and continuity of L(j) (w(j) ) vary
+                                                                         among different layers, there are layers in Case 1 or Case
+                    δt−c ≤ γC + o(C).                                    2 which still remain the sequential influence. Therefore the
+                                                                         complete FIP is non-zero and contains much information
+Layer-wise Operation. However, after truncation, a new                   even when c ∈  / Ct . In an experiment conducted on a toy
+problem arises: the truncated estimator will always be 0                 model (CNN 2 in Table 2), we found the exponential error
+at round t as long as c is not one of the participants. For              only exists in the first fully-connected layer, which is the
+example, in a setting where 5 clients are selected each                  only layer where we need to apply a layer-wise truncated
+round with 100 clients in total, there will be 95 clients                estimator, as shown in Fig. 1(a).
+with FIP being 0 each round, which does not make sense.
+                                                                         Examination. The next problem is how we can examine
+To ensure accuracy while retaining as much information as
+                                                                         the property of loss function in each layer? We propose a
+possible, it is necessary to find a happy medium between
+                                                                         mechanism which does not require any prior knowledge: in
+the basic estimator and the truncated estimator, which in-
+                                                                         particular, we compare kM−c           −c               −c
+                                                                                                        t,(j) t−1,(j) k with kt−1,(j) k. If
+stead partially omits the sequential influence. To achieve                   −c −c
+this, we first introduce layer-wise operation. We calculate              kMt,(j) t−1,(j) k is larger at a certain round r, then, in all of
+only parts of the Hessian matrix, with the interaction be-               the following rounds, i.e., for all t ≥ r, a layer-wise trun-
+tween different layers ignored. We take a convolutional neu-             cated estimator in Equation 13 will be used in layer j.
+ral network (CNN) for example. Supposing that the pa-                       This mechanism is aimed at examining a sufficient (but
+rameter w is composed of w(j) , j = 1, 2, . . . , 8, corre-              not necessary) condition for γ > 1. Please refer to the sup-
+sponding to conv-layer 1, bias of conv-layer 1, conv-layer               plement for the reason. In addition, this examination also
+2, bias of conv-layer 2, dense-layer 1, bias of dense-layer              avoids the overflow of the estimator itself. The upper bound
+1, dense-layer 2, bias of dense-layer 2, respectively, i.e.,             of −c
+                                                                             t−1 is also exponential with t in Case 3, which means
+
+
+
+                                                                 10563
+there is always a risk for it to overflow as t increases. This                                    Server          Client       Comm.
+phenomenon can be observed in the experiment with the                                                2 2            2      3
+aforementioned toy model. As shown in Fig. 1(b), the norm                        Naive 1         K p          m(np + p )         p2
+of estimated FIP on the first fully-connected layer increases                    Naive 2        K 2 mp2         mnp2            mp2
+sharply around the 125-th round, and then achieves an order                     Our method      K 2 mNs p         0             mNs p
+of 1011 at round 200, indicating the failure of the algorithm.
+    Combining the three strategies, we get LWET. Because                    Table 1: Extra time complexity for the server, extra time
+real-world applications rarely satisfy the Identically and In-              complexity for each client, and extra communication com-
+dependently Distributed (IID) assumption and are likely                     plexity for each client. n is the size of the local dataset and
+to be non-IID in many ways (Zhao et al. 2018; Li et al.                     K = |C|. In a naive implementation, operations where the
+2020a,b; Yan et al. 2020), where clients vary in the data                   Hessian matrix is involved, can be taken either on the clients
+distribution and the property of the local loss function,                   or the server, corresponding to naive implementations 1 and
+a more fine-grained version of LWET is recommended                          2, respectively. For naive implementation 1, each client k has
+                                                                                         Qm−1
+inthese cases. We can    examine the relationship between                 to compute i=0 (I−ηHkt,i ) locally, which requires matrix-
+    Qm−1            k         −c           −c
+k      i=0 (I − ηHt,i,(j) ) t,(j) k and kt,(j) k. If the former
+                                                                            matrix multiplications, and upload the result to the server.
+is larger at one round, then we drop the local sequential influ-            For naive implementation 2, each client k uploads Hkt,i for
+ence on k from that round on. Please refer to this algorithm                all i, and then the server computes M−c      −c
+                                                                                                                     t t−1 , which can be
+in the supplement.                                                          implemented with only matrix-vector multiplications.
+
+Low-Cost Hessian Approximation
+Fisher information. Because the cross entropy loss is                       Instead of first calculating the cumprod on the left and then
+a negative log-likelihood, it is not difficult to obtain                  multiplying it by −ct−1,(j) , the linear-cost method is based
+that Ez∈D0 ∇w L(w∗ , z)∇w L(w∗ , z)T , where w∗ is the                      on a recursive computation: we initialize a vector σ(j)   k
+                                                                                                                                          by
+true parameter (i.e., the model distribution under w∗                         k      −c                               k
+equals to the underlying distribution), is at the form of                   σ(j) ← t−1,(j) , and then we update σ(j)    using Equation 15
+Fisher information. And according to one of the alter-                      repeatedly for i from 0 to m − 1:
+native definition of Fisher information (Friedman, Hastie,                                                                               
+and Tibshirani 2001; Ly et al. 2017), it can also be                          k      k       η X            k              k         T k
+                                                                            σ(j) ← σ(j) −             g(wt,i,(j) , z) g(wt,i,(j) , z) σ(j) .
+written as Ez∈D0 [∇2w L(w∗ , z)]. This means we can use                                    Ns      k
+                                                                                               z∈St,i
+∇w L(w, z)∇w L(w, z)T as an asymptotically unbiased es-                                                                               (15)
+timation of ∇2w L(w, z), since w gradually converges to w∗                    k
+                                                                            σ(j)  produced in the final iteration is the value of Equa-
+during the training.
+   Leveraging the fact that clients holds their own datasets,               tion 14. Note that this method requires the computation to
+we let each client randomly select a given number, denoted                  take place on the server, because only the server has −c
+                                                                                                                                   t−1,(j) ,
+by Ns , of gradients and use the empirical expectation of the               and the clients need to do nothing other than randomly select
+outer product as an approximation to the Hessian, denoted                   and upload a certain number of local gradients. We show the
+by H̃kt,i,(j) :                                                             efficiency of our method by comparing it with naive imple-
+                                                                            mentations in Table 1.
+                     def   1 X
+Hkt,i,(j) ≈ H̃kt,i,(j) =           k
+                                g(wt,i,(j)        k
+                                           , z)g(wt,i,(j) , z)T
+                           Ns k                                                          Fundamental Experiments
+                              z∈St,i
+
+where St,ik
+              is the set of Ns samples randomly selected                   In this section, we demonstrate two properties of our
+by client k at the i-th local iteration in round t, and                    method: (1) LWET plays a vital role; and (2) Hessian ap-
+   k
+g(wt,i,(j)                     k
+           , z) = ∇w(j) L(j) (wt,i,(j) , z).                               proximation causes only a slight drop in the accuracy. Ex-
+                                                                           periments are conducted on 64bit Ubuntu 18.04 LTS with
+Recursive computation. Simply introducing Fisher infor-                    four Intel i9-9900K CPUs and two NVIDIA RTX-2080TI
+mation cannot help cut down the cost, because the outer                    GPUs, 200GB storage. We take “Leaf” (Caldas et al. 2018),
+product is O(p2 ), and the O(p2 ) matrix-vector or O(p3 )                  a benchmarking framework for federated learning based on
+matrix-matrix multiplication still exists, where p is the                  tensorflow. We evaluated our method on three settings, as
+size of the model. However, we can actually circumvent                     shown in Table 2. We used the softmax function at the out-
+these needless calculations. With Hkt,i,(j) approximated by                put layer and adopted the cross entropy as the loss function.
+   k                                                                       In setting 1, the loss function is convex but not strongly con-
+H̃t,i,(j) , the estimator of local sequential influence is                 vex, and therefore it is in Case 2 (γ = 1). In setting 2,
+                                                                       although the toy model has no activation function, which
+  m−1
+   Y
+        I − η      1   X
+                                 k              k           T     −c       makes it equivalent to a single-layer perceptron with convex
+                             g(wt,i,(j) , z)g(wt,i,(j) , z)  t−1,(j) . loss function, results show that it is still in Case 3 (γ > 1)
+   i=0
+                   N s    k
+                       z∈St,i                                              because the learning rate is too large. And in setting 3, the
+                                                                (14)       loss function is non-convex and is therefore in Case 3, too.
+
+
+                                                                    10564
+                                Model        Dataset           Distribution             η        |C|     |Ct |   m      T      Ns
+                Setting 1       LogReg     Synthetic       Non-IID, Unbalanced        0.003     1000     10      5    1000     50
+                Setting 2       CNN 1      FEMNIST            IID, Balanced            0.03      50       5      2     500     50
+                Setting 3       CNN 2      FEMNIST         Non-IID, Unbalanced         0.02      100     10      2    2000     50
+
+Table 2: Detailed configuration of the three different settings. The two datasets are described in Caldas et al. (2018). The logistic
+regression model is the original one in “Leaf”. We made a little adjustment to the original CNN to create models with certain
+properties and scales; see details in the supplement.
+
+
+                                         LWET & H.A.
+                                                                              Influence on Loss
+                      0.8
+                                         Basic estimator                      In this section, we give a more intuitive demonstration of the
+
+
+           Distance
+                      0.6                Only LWET                            experimental results by mapping the high-dimensional FIP
+                                                                              to a scalar, FIL. The exact FIL is obtained from the result of
+                      0.4                                                     leave-one-out test.
+                                                                                 By adding estimated FIP to the original global model, we
+                      0.2                                                     get a estimation of the model trained with one client re-
+                                                                              moved wt + −c  t . Then we test it on Dtest and subtract from
+                      0.0
+                            0     200           400                           the result the loss of the original model to get the estimated
+                                   Round                                      FIL, i.e., L(wt + −ct , Dtest ) − L(wt , Dtest ).
+                                                                                 We compare the estimated FIL with the exact FIL and
+Figure 2: The distance between exact and estimated FIP in                     show the results in Fig. 3. The correlation between the es-
+setting 2.                                                                    timated and exact FIL is measured by Pearson’s correlation
+                                                                              coefficient, and we plot its variation with time in Figs 3(a),
+                                                                              3(b), and 3(c). We also visualize the correlation in the last
+Influence on Parameter                                                        round in Figs 3(d), 3(e), and 3(f). In particular, the proposed
+                                                                              method achieves a Pearson correlation coefficient of 0.6200
+We use four different methods to obtain −c                                   at the last round in setting 3, the most difficult setting; in set-
+                                            t : (1) the basic
+estimator, (2) the estimator with only LWET, (3) the esti-                    ting 1 Pearson correlation coefficient is 0.9857 and in setting
+mator with only Hessian approximation, and (4) the estima-                    2 it is 0.7957.
+tor with both LWET and Hessian approximation. We do not
+demonstrate results of all methods in each setting. In set-                                    Extended Experiments
+ting 1, we had tested all of the four methods, but found that                 In this section, we use FIL and FIA for client valuation and
+the result produced with LWET is completely the same with                     client cleansing, despite that we believe there are more po-
+that produced without LWET, which further validates that                      tential applications based on other types of influence given
+setting 1 is in Case 2. Therefore we only show two different                  by FIP, for example, the client-level influence on the predic-
+results, the result based on exact Hessian and that based on                  tion results.
+approximated Hessian. In setting 2, we do not demonstrate                        Influence on model performance can be used as a reason-
+the method with only Hessian approximation, because the                       able metric to determine a client’s value. We conduct the
+basic estimator has already caused a terrible error, and the                  following experiment: we make an observation at clients’
+introduction of Hessian approximation will, no doubt, cre-                    influence at a certain round, remove some of the clients with
+ate an even larger error. In setting 3, we can only test the                  highest/lowest influence, from the training set, and then con-
+two methods that contain a Hessian approximation because                      tinue the learning process. The experiment is repeated with
+the large model size and the limited resources on our device                  different fractions of clients removed and the performance
+do not allow us to compute the exact Hessian.                                 of the final global model is recorded each time. As can be
+   We examine the error of the proposed method k−c,∗  t     −                seen from Fig. 4, removing valuable clients (those with high
+−c
+ t k, which is the distance between exact FIP and estimated                   FIL or low FIA) greatly degrades the model performance,
+FIP under L2 norm. The exact FIP is obtained by conducting                    which indicates the importance of these clients. In contrast,
+leave-one-out tests. We track the error of one randomly se-                   removing least valuable clients (those with low FIL or high
+lected client’s FIP and show the result in setting 2 in figure                FIA) improves the model performance. And the curve of
+2; results in the other two settings are provided as supple-                  randomly removing falls between the other two curves.
+mentary materials. Here we can see the necessity of LWET:                        The results of removing least valuable clients elicits an
+without LWET there will be a sharp increase in the error at                   application, which we call client cleansing. It is a little dif-
+about the 120-th round (the error is caused by the first fully-               ferent from the data cleansing in Hara, Nitanda, and Mae-
+connected layer as mentioned earlier in Fig. 1). Further tak-                 hara (2019). Data cleansing is conducted by retraining the
+ing a Hessian approximation only causes a slight increase in                  model with a subset of data removed. In the setting of fed-
+the error.                                                                    erated learning, as we mentioned before, it does not make
+
+
+                                                                    10565
+                                      1.00                                                                                1.00                                                                              LWET & H.A.
+                                                                                                                                                                                        0.8                 Only H.A.
+
+
+
+
+                                                                                                                                                                        Pearson's R
+                                                                                                                          0.75
+
+
+
+
+                      Pearson's R
+                                      0.98
+
+
+
+
+                                                                                                         Pearson's R
+                                                                                                                                                                                        0.6
+                                                                                                                          0.50
+                                      0.96                                                                                                                                              0.4
+                                                                                                                          0.25
+                                      0.94                                                                                                                                              0.2
+                                                                                                                                                      LWET & H.A.
+                                                                                                                          0.00
+                                                                                        H.A.                                                          Only LWET                         0.0
+                                      0.92                                              No H.A.                                                       Basic estimator
+                                                                                                                         −0.25
+                                             0        250          500            750       1000                                  0           200           400                               0     500     1000    1500      2000
+                                                              Round                                                                            Round                                                      Round
+                                                             (a)                                                                             (b)                                                          (c)
+
+                                             1e−3
+                                       2.0
+                                                                                                                          0.04                                                           0.02
+
+
+
+
+                                                                                                         Estimated FIL                                                  Estimated FIL
+                                       1.5
+
+
+
+
+                      Estimated FIL
+                                       1.0
+                                                                                                                          0.02                                                           0.01                      0.5
+                                       0.5
+
+                                       0.0                                                                                0.00
+                                                                                                                                                                                         0.00
+                                                                                                                                                                                                                   0.0
+                                      −0.5                                                                                                                                                                          −0.01 0.00 0.01
+
+                                                                                                                         −0.02
+                                      −1.0                                                                                                                                              −0.01
+                                       −0.001             0.000          0.001              0.002                                −0.02      0.00     0.02      0.04                        −0.01     0.00        0.01      0.02
+                                                           Actual FIL                                                                        Actual FIL                                                   Actual FIL
+                                                             (d)                                                                             (e)                                                          (f)
+
+Figure 3: (a)(b)(c) The change of Pearson coefficient over rounds in setting 1, 2 and 3. (d)(e)(f) Estimated FIL vs. actual FIL in
+settings 1, 2 and 3. The inset in (f) shows the results with a wider y-axis range. In setting 1, we counted 200 clients that were
+randomly selected from the 1000 clients. In settings 2 and 3, we counted all the clients (50 and 100 clients, respectively).
+
+
+                                                                                                                                                    sense to retrain the model in most real-world scenarios.
+                                                                                                                                                    Therefore, we conduct client cleansing by removing a subset
+                                                                                                                                                    of clients at a certain round and then continue the training.
+       1.38
+                    Removing low
+                    Removing high
+                                                                                                                                                    By properly selecting the clients to be removed we can ef-
+                                                                               0.55
+       1.37
+                    Random
+                                                                                                                                                    fectively improve the final model. In setting 1, the accuracy
+
+                                                                    Accuracy
+                                                                               0.54                                                                 is increased from 53.86% to 55.66% by removing 30% of
+Loss
+       1.36                                                                    0.53                                                                 the clients from the client set at round 700. In setting 3, the
+                                                                                                                                                    accuracy is increased from 76.10% to 76.50% by removing
+       1.35                                                                    0.52
+                                                                                                                                                    5% of the clients from the client set at round 1500.
+              0.0     0.1                0.2        0.3      0.4                      0.0    0.1         0.2               0.3        0.4
+              Fraction of clients removed                                             Fraction of clients removed
+       1.05
+                                                                               0.76
+                                                                                                                                                                                                  Conclusion
+       1.00
+
+
+
+                                                                    Accuracy
+Loss                                                                                                                                                In this paper, we proposed Fed-Influence as a new metric of
+       0.95                                                                    0.75
+
+                                                                                                                                                    clients’ influence on the global model in federated learning,
+       0.90                                                                    0.74
+                                                                                                                                                    inspired by the classical statistics notion of influence in cen-
+       0.85
+              0.0     0.1                0.2        0.3      0.4                      0.0    0.1         0.2               0.3        0.4
+                                                                                                                                                    tralized learning. The differences between the centralized
+              Fraction of clients removed                                             Fraction of clients removed                                   learning and federated learning create challenges in com-
+                                  (a)                                                              (b)                                              puting this new metric. To develop an efficient implementa-
+                                                                                                                                                    tion, we first proposed a basic estimator of individual client’s
+Figure 4: We remove clients from the client set at a certain                                                                                        influence on parameter, then further revised the estimator
+round x in three different ways: from those with lowest in-                                                                                         and established an algorithm with both robustness and linear
+fluence, from those with highest influence, randomly. (a) We                                                                                        cost. It is worth noting that the proposed method is accurate
+use influence on loss and record the corresponding change                                                                                           without assumption on convexity or data identity, which is
+in loss. (b) We use influence on accuracy and record the                                                                                            validated by the empirical results on different settings. We
+corresponding change in accuracy. Top: The results in set-                                                                                          also demonstrated how Fed-Influence helps evaluate clients
+ting 1 with x = 700. Bottom: The results in setting 3 with                                                                                          and improve the model performance through client cleans-
+x = 1500.                                                                                                                                           ing. Our work provides a quantitative insight into the rela-
+                                                                                                                                                    tionship between individual clients and the global model, we
+                                                                                                                                                    envision which further enhancing the accountability of fed-
+                                                                                                                                                    erated learning.
+
+
+                                                                                                                                            10566
+                 Acknowledgements                                       Koh, P. W.; Ang, K.; Teo, H. H. K.; and Liang, P. 2019. On
+This work was supported in part by National Key R&D Pro-                the Accuracy of Influence Functions for Measuring Group
+gram of China No. 2019YFB2102200, in part by China NSF                  Effects. In Proc. of NeurIPS, 5255–5265.
+grant No. 62025204, 61972252, 61972254, 61672348, and                   Koh, P. W.; and Liang, P. 2017. Understanding Black-box
+61672353, in part by Joint Scientific Research Foundation               Predictions via Influence Functions. In Proc. of ICML,
+of the State Education Ministry No. 6141A02033702, and in               1885–1894.
+part by Alibaba Group through Alibaba Innovation Research               Li, T.; Sahu, A. K.; Zaheer, M.; Sanjabi, M.; Talwalkar, A.;
+Program. The opinions, findings, conclusions, and recom-                and Smith, V. 2020a. Federated Optimization in Heteroge-
+mendations expressed in this paper are those of the authors             neous Networks. In Proc. of MLSys.
+and do not necessarily reflect the views of the funding agen-
+cies or the government. Z. Zheng is the corresponding au-               Li, X.; Huang, K.; Yang, W.; Wang, S.; and Zhang, Z. 2020b.
+thor.                                                                   On the Convergence of FedAvg on Non-IID Data. In Proc.
+                                                                        of ICLR.
+                       References                                       Ly, A.; Marsman, M.; Verhagen, J.; Grasman, R. P.; and Wa-
+                                                                        genmakers, E.-J. 2017. A tutorial on Fisher information.
+Caldas, S.; Wu, P.; Li, T.; Konecný, J.; McMahan, H. B.;
+                                                                        Journal of Mathematical Psychology 40–55.
+Smith, V.; and Talwalkar, A. 2018. LEAF: A Benchmark for
+Federated Settings. arXiv preprint arXiv:1812.01097 .                   McMahan, B.; Moore, E.; Ramage, D.; Hampson, S.; and
+                                                                        y Arcas, B. A. 2017. Communication-Efficient Learning of
+Cook, R.; and Weisberg, S. 1980. Characterizations of an                Deep Networks from Decentralized Data. In Proc. of AIS-
+empirical influence function for detecting influential cases            TATS, 1273–1282.
+in regression. Technometrics 495–508.
+                                                                        Rothchild, D.; Panda, A.; Ullah, E.; Ivkin, N.; Stoica, I.;
+Cook, R. D. 1977. Detection of influential observation in               Braverman, V.; Gonzalez, J.; and Arora, R. 2020. Fetchsgd:
+linear regression. Technometrics 15–18.                                 Communication-efficient federated learning with sketching.
+Cook, R. D.; and Weisberg, S. 1982. Residuals and influence             In Proc. of ICML, 8253–8265.
+in regression. New York: Chapman and Hall.                              Wang, J.; Liu, Q.; Liang, H.; Joshi, G.; and Poor, H. V. 2020.
+Friedman, J.; Hastie, T.; and Tibshirani, R. 2001. The el-              Tackling the objective inconsistency problem in heteroge-
+ements of statistical learning. Springer series in statistics           neous federated optimization. Proc. of NeurIPS .
+New York.                                                               Yan, Y.; Niu, C.; Ding, Y.; Zheng, Z.; Wu, F.; Chen, G.;
+Haddadpour, F.; Kamani, M. M.; Mahdavi, M.; and                         Tang, S.; and Wu, Z. 2020. Distributed Non-Convex Op-
+Cadambe, V. R. 2019. Local SGD with Periodic Averaging:                 timization with Sublinear Speedup under Intermittent Client
+Tighter Analysis and Adaptive Synchronization. In Proc. of              Availability. arXiv preprint arXiv:2002.07399 .
+NeurIPS, 11080–11092.                                                   Yu, H.; Yang, S.; and Zhu, S. 2019. Parallel Restarted SGD
+Hamer, J.; Mohri, M.; and Suresh, A. T. 2020. FedBoost:                 with Faster Convergence and Less Communication: Demys-
+A Communication-Efficient Algorithm for Federated Learn-                tifying Why Model Averaging Works for Deep Learning. In
+ing. In Proc. of ICML, 3973–3983.                                       Proc. of AAAI, 5693–5700.
+Hampel, F. R. 1974. The influence curve and its role in ro-             Zhao, Y.; Li, M.; Lai, L.; Suda, N.; Civin, D.; and Chan-
+bust estimation. Journal of the american statistical associa-           dra, V. 2018. Federated Learning with Non-IID Data. arXiv
+tion 383–393.                                                           preprint arXiv:1806.00582 .
+
+Hara, S.; Nitanda, A.; and Maehara, T. 2019. Data Cleansing
+for Models Trained with SGD. In Proc. of NeurIPS, 4215–
+4224.
+Jaeckel, L. 1972. The infinitesimal jackknife. Unpublished
+memorandum, Bell Telephone Laboratories.
+Kairouz, P.; McMahan, H. B.; Avent, B.; Bellet, A.; Bennis,
+M.; Bhagoji, A. N.; Bonawitz, K.; Charles, Z.; Cormode, G.;
+Cummings, R.; et al. 2019. Advances and open problems in
+federated learning. arXiv preprint arXiv:1912.04977 .
+Karimireddy, S. P.; Kale, S.; Mohri, M.; Reddi, S. J.; Stich,
+S. U.; and Suresh, A. T. 2019. Scaffold: Stochastic con-
+trolled averaging for on-device federated learning. arXiv
+preprint arXiv:1910.06378 .
+Khanna, R.; Kim, B.; Ghosh, J.; and Koyejo, S. 2019. In-
+terpreting Black Box Predictions using Fisher Kernels. In
+Proc. of AISTATS, 3382–3390.
+
+
+                                                                10567
+

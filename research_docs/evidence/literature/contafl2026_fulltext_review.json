@@ -1,0 +1,18 @@
+{
+  "source_url": "https://research-management.mq.edu.au/ws/portalfiles/portal/551514414/550933692.pdf",
+  "doi": "10.1109/OJCOMS.2026.3733565",
+  "sha256": "33d2854c28fcaff9164cc8e89b97eeeb95246d2b97f4dc648f6cc090ad2cb881",
+  "pages": 27,
+  "reviewed_sections": [
+    "IV A-E, equations1-14 and Algorithm1",
+    "V A-C auxiliary-data, label-noise and evaluation setup"
+  ],
+  "findings": [
+    "Server-held unlabeled auxiliary DU",
+    "Monte Carlo dropout uncertainty combined with representation divergence",
+    "Instantaneous reliability threshold and persistent rehabilitation score with pseudo-label loss condition",
+    "Reliable-model average followed by contrastive/negative/self-supervised distillation"
+  ],
+  "comparator_decision": "Related work only: full defense needs auxiliary data, persistent rehabilitation and distillation outside no-trust/no-mitigation scope. No superiority claim.",
+  "review_utc": "2026-11-25T17:04:27.965715+00:00"
+}
