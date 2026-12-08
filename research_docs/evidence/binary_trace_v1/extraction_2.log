@@ -1,0 +1,14 @@
+{
+  "reference_cases": 64,
+  "reference_observations": 384,
+  "mixed_classes": 4,
+  "unavoidable_reference_errors": 12,
+  "fresh_cases": 24,
+  "fresh_observations": 144,
+  "matched_observations": 78,
+  "matched_cases": 13,
+  "opposite_label_observations": 15,
+  "opposite_label_cases": 10,
+  "opposite_label_families": 6
+}
+Strongest archive witness: {"low": {"case": "family_01_cohort_2", "seed": 1086238726, "family": 1, "cohort": 2, "participant": 21, "client": 4, "test_count": 39, "U": 0.012307692307692242, "label": false, "trace_sha256": "5e13793a7c429a0f8cb359d2192fb12d62f94034a06382e012e954b517b658cb"}, "high": {"case": "family_02_cohort_2", "seed": 1329875480, "family": 2, "cohort": 2, "participant": 21, "client": 4, "test_count": 39, "U": 0.21641025641025652, "label": true, "trace_sha256": "5e13793a7c429a0f8cb359d2192fb12d62f94034a06382e012e954b517b658cb"}, "group_size": 3, "positive": 2, "unavoidable_errors": 1, "pair_minimax_abs_error": 0.10205128205128214}

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/audit_digit_cases.py", line 142, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/audit_digit_cases.py", line 102, in main
+    events=read(folder/'branch_events.csv');validate_events(events,cfg,fork,case.weight_mode,summary)
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/audit_digit_cases.py", line 61, in validate_events
+    assert np.allclose(g.shadow_cutoff,cutoff,rtol=1e-12,atol=1e-12)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

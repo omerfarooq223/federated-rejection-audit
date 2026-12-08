@@ -1,0 +1,40 @@
+{
+  "status": "complete",
+  "results": {
+    "brae": {
+      "families": 16,
+      "cases": 64,
+      "event_families": 11,
+      "proportion": 0.6875,
+      "one_sided_97_5_lower": 0.41337936354864135,
+      "recurrence_target": 0.1,
+      "criterion_pass": true,
+      "counterexample_pairs": 15,
+      "client_seed_pairs": 384,
+      "distinct_people_with_counterexample": 5,
+      "mean_U": 0.004517154457989662,
+      "mean_G": 0.003526371810058686,
+      "scope": "Seed-family event conditional on known24people, fixed four cohorts and protocol; not population harm or unseen-person validation"
+    },
+    "fltrust": {
+      "families": 16,
+      "cases": 64,
+      "event_families": 9,
+      "proportion": 0.5625,
+      "one_sided_97_5_lower": 0.2987768990831778,
+      "recurrence_target": 0.1,
+      "criterion_pass": true,
+      "counterexample_pairs": 15,
+      "client_seed_pairs": 384,
+      "distinct_people_with_counterexample": 12,
+      "mean_U": 0.0018681612236986333,
+      "mean_G": 0.0009500157616980388,
+      "scope": "Seed-family event conditional on known24people, fixed four cohorts and protocol; not population harm or unseen-person validation"
+    }
+  },
+  "both_frozen_recurrence_criteria_pass": true,
+  "joint_lower_bound_coverage": 0.95,
+  "config_sha256": "71e3ce031c4c220d82be2655b317c5ad2a3ea43fd57eff08847cb93009de2167",
+  "no_pooling_with_old_data": true,
+  "no_new_people": true
+}

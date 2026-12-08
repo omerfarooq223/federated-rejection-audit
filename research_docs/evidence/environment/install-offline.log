@@ -1,0 +1,100 @@
+Using Python 3.12.13 environment at: .venv-wp0-py312
+WARN scipy==1.18.1 needs to be downloaded from a registry
+WARN pandas==3.1.1 needs to be downloaded from a registry
+WARN scikit-learn==1.9.1 needs to be downloaded from a registry
+WARN matplotlib==3.11.2 needs to be downloaded from a registry
+WARN numpy==2.5.5 needs to be downloaded from a registry
+WARN numpy needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==3.1.0 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==3.0.6 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==3.0.5 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==3.0.3 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==3.0.2 needs to be downloaded from a registry
+WARN pandas==3.0.1 needs to be downloaded from a registry
+WARN pandas==3.0.0 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.3.3 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.3.2 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.3.1 needs to be downloaded from a registry
+WARN pandas==2.3.0 needs to be downloaded from a registry
+WARN pandas==2.2.3 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.2.2 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.2.1 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.2.0 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.1.4 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.1.3 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.1.2 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.1.1 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.1.0 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.0.3 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.0.2 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.0.1 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+WARN pandas==2.0.0 needs to be downloaded from a registry
+WARN pandas needs to be downloaded from a registry
+  × No solution found when resolving dependencies:
+  ╰─▶ Because only the following versions of pandas are available:
+          pandas<=2.0.0
+          pandas==2.0.1
+          pandas==2.0.2
+          pandas==2.0.3
+          pandas==2.1.0
+          pandas==2.1.1
+          pandas==2.1.2
+          pandas==2.1.3
+          pandas==2.1.4
+          pandas==2.2.0
+          pandas==2.2.1
+          pandas==2.2.2
+          pandas==2.2.3
+          pandas==2.3.0
+          pandas==2.3.1
+          pandas==2.3.2
+          pandas==2.3.3
+          pandas==3.0.0
+          pandas==3.0.1
+          pandas==3.0.2
+          pandas==3.0.3
+          pandas==3.0.4
+          pandas==3.0.5
+          pandas==3.0.6
+          pandas==3.1.0
+          pandas==3.1.1
+      and pandas>=2.0.0,<=3.0.3 needs to be downloaded from a registry, we can
+      conclude that pandas>=2.0.0,<=3.0.3 cannot be used.
+      And because pandas==3.0.4 was yanked (reason: Reported segfaults
+      with datetime-related functionality), we can conclude that
+      pandas>=2.0.0,<3.0.5 cannot be used.
+      And because pandas>=3.0.5 needs to be downloaded from a registry and
+      you require pandas>=2.0.0, we can conclude that your requirements are
+      unsatisfiable.
+
+      hint: Pre-releases are available for `pandas` in the requested
+      range (e.g., 3.1.0rc0), but pre-releases weren't enabled (try:
+      `--prerelease=allow`)
+
+      hint: Packages were unavailable because the network was disabled. When
+      the network is disabled, registry packages may only be read from the
+      cache.

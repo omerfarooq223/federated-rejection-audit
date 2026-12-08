@@ -1,0 +1,11 @@
+{
+  "status": "pass",
+  "counts": {
+    "warmup_native_round_records": 166,
+    "continuation_native_round_records": 226,
+    "mean_continuation_shadow_round_records": 0,
+    "forced_fork_shadow_round_records": 42
+  },
+  "cases_with_native_zero_support": 26,
+  "interpretation": "Round records, not independent units. Native zero-support rounds are no-ops under author-code guards. Mean controls/forced fork can have all-zero shadow scores while still aggregating; do not count those as actual exclusion or no-op. All retained, no replacement."
+}

@@ -1,0 +1,10 @@
+{
+  "accepted.bundle": {
+    "bytes": 1324567,
+    "sha256": "d14954349390a5803ce8c3a37fb64ff3377dc99f7785ec6936ce73fc859613bb"
+  },
+  "accepted.tar.gz": {
+    "bytes": 1159415,
+    "sha256": "596444718ca656cb242991bacd4dd71273ed34c1326ef1af023ca2bd6251d7c1"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "status": "pass",
+  "baseline_sha": "98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563",
+  "tracked_files": 60,
+  "current_nonbaseline_paths": [
+    ".gitignore"
+  ],
+  "bundle_and_tar_hashes_verified": true,
+  "tar_all_tracked_payloads_verified": true,
+  "bundle_recovery_all_tracked_payloads_verified": true,
+  "git_fsck_passed": true,
+  "original_results_unchanged": true
+}

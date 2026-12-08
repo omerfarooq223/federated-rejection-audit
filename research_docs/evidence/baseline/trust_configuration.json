@@ -1,0 +1,25 @@
+{
+  "entrypoint": "ASFL-IoT-Research/scripts/run_experiments.py --experiment trust",
+  "seeds": [
+    1,
+    7,
+    21,
+    42,
+    100
+  ],
+  "device": "cpu",
+  "nodes": 1000,
+  "trust_simulation_rounds": 50,
+  "cli_rounds_argument": 20,
+  "cli_rounds_argument_ignored_by_trust_simulation": true,
+  "adversarial_fraction": 0.2,
+  "cv": [
+    0.1,
+    0.3,
+    0.5
+  ],
+  "static_threshold": 0.55,
+  "adversary_anomaly_distribution": "Beta(6,2)*0.70+0.20",
+  "summary_window": "all 50 rounds",
+  "code_sha": "98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563"
+}

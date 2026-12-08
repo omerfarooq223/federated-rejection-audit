@@ -1,0 +1,26 @@
+{"lr": 0.05, "rounds": 120, "policy": "fltrust", "mean_client_validation_accuracy": 0.5699328449328449, "client_validation_accuracy": [0.43333333333333335, 0.7307692307692307, 0.5357142857142857, 0.5, 0.5769230769230769, 0.6428571428571429], "final_hash": "aa7b1caf7315983cd535a00d9a3ded5cbf90d088eaffec2a2221693508078c72"}
+{"lr": 0.05, "rounds": 120, "policy": "all", "mean_client_validation_accuracy": 0.6539072039072038, "client_validation_accuracy": [0.5333333333333333, 0.8461538461538461, 0.6785714285714286, 0.5384615384615384, 0.5769230769230769, 0.75], "final_hash": "bb12410ed281a216cac0c06453ddf03fb7b6bd7ce81c948204d02126808be47a"}
+{"lr": 0.05, "rounds": 240, "policy": "fltrust", "mean_client_validation_accuracy": 0.752014652014652, "client_validation_accuracy": [0.6, 0.8846153846153846, 0.75, 0.7307692307692307, 0.6538461538461539, 0.8928571428571429], "final_hash": "d0fb45ed70ebb754421f9c9516d602044b121c946d94aa1bf216ba0090a83085"}
+{"lr": 0.05, "rounds": 240, "policy": "all", "mean_client_validation_accuracy": 0.8966727716727717, "client_validation_accuracy": [0.8333333333333334, 0.9615384615384616, 0.9285714285714286, 0.9230769230769231, 0.7692307692307693, 0.9642857142857143], "final_hash": "561982132d53e67dc820e769161da6b6a773a10f64924ebe4224dae1c4ed3242"}
+{"lr": 0.1, "rounds": 120, "policy": "fltrust", "mean_client_validation_accuracy": 0.7456043956043956, "client_validation_accuracy": [0.6, 0.8846153846153846, 0.75, 0.7307692307692307, 0.6153846153846154, 0.8928571428571429], "final_hash": "f95d8439f5f4f2c3e0908bcc58b4b1334ef842721703ae5d308d71960f7b04af"}
+{"lr": 0.1, "rounds": 120, "policy": "all", "mean_client_validation_accuracy": 0.8335470085470087, "client_validation_accuracy": [0.8666666666666667, 0.8846153846153846, 0.8571428571428571, 0.8076923076923077, 0.6923076923076923, 0.8928571428571429], "final_hash": "123b957e303a31c26fad7bd01ea992981f49d9d2c416b3f04f0488a27af1aadb"}
+{"lr": 0.1, "rounds": 240, "policy": "fltrust", "mean_client_validation_accuracy": 0.9055860805860806, "client_validation_accuracy": [0.7, 0.9615384615384616, 0.9642857142857143, 1.0, 0.8076923076923077, 1.0], "final_hash": "67f990fa5c9c9c2ccc9e6c874e0ca4cf3b793a8d9acea4da0bf424619c8c4954"}
+{"lr": 0.1, "rounds": 240, "policy": "all", "mean_client_validation_accuracy": 0.9372100122100123, "client_validation_accuracy": [0.9666666666666667, 0.9615384615384616, 0.9642857142857143, 0.9615384615384616, 0.7692307692307693, 1.0], "final_hash": "94d86fd792b8271a794dacd59c8047a6d58436d2304ec3159251c13e85aa479c"}
+       43.53 real        50.92 user        27.58 sys
+           371113984  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               66727  page reclaims
+                5592  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2186  voluntary context switches
+             8169986  involuntary context switches
+        452828382480  instructions retired
+        220250628778  cycles elapsed
+           314410040  peak memory footprint

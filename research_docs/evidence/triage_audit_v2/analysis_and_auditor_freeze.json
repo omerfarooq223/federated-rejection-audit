@@ -1,0 +1,9 @@
+{
+  "utc": "2026-11-26T00:53:44.026669+00:00",
+  "files": {
+    "analysis/analyze_triage_audit.py": "0c65cac71898378d5003e7a78f772308f99bb8af5e48ea13d954c31e4e9de567",
+    "experiments/verification/audit_triage_audit.py": "b7ec00976490c4084e83e6996ee16e0523f086bde2104e71259294d37a904329"
+  },
+  "selection": "First calibration query; first forecast evaluation query; first exact evaluation query per rule, using mode metadata rather than outcomes",
+  "scope": "Primary gate/profile/source unchanged; retrospective comparator descriptions never tune the live method"
+}

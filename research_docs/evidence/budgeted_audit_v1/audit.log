@@ -1,0 +1,10 @@
+{
+  "status": "pass",
+  "cases": 192,
+  "case_budget_method_rows": 2880,
+  "paired_point_and_interval_reconstructions": 21888,
+  "independent_uncoupled_variance_identities": 960,
+  "all_input_hashes_match": true,
+  "frozen_gate_not_rescued": true,
+  "scope": "Independent raw matrix and finite-design reconstruction; not external replication"
+}

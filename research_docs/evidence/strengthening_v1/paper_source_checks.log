@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/experiments/verification/check_paper_source.py", line 30, in <module>
+    assert '.1494' in s and '[.0629, .2254]' in s
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

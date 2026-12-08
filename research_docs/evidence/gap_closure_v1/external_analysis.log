@@ -1,0 +1,58 @@
+Traceback (most recent call last):
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/ops/array_ops.py", line 218, in _na_arithmetic_op
+    result = func(left, right)
+             ^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/computation/expressions.py", line 242, in evaluate
+    return _evaluate(op, op_str, a, b)  # type: ignore[misc]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/computation/expressions.py", line 73, in _evaluate_standard
+    return op(a, b)
+           ^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/roperator.py", line 27, in rtruediv
+    return right / left
+           ~~~~~~^~~~~~
+TypeError: unsupported operand type(s) for /: 'int' and 'str'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/analysis/analyze_har_utility.py", line 37, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/analysis/analyze_har_utility.py", line 30, in main
+    primary=interval(family.G,q);paired_end=endpoint.groupby('seed').G.mean();end_summary=interval(paired_end,q)
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/analysis/analyze_har_utility.py", line 9, in interval
+    x=np.asarray(x,dtype=float);n=len(x);mean=float(x.mean());var=float(x.var(ddof=1));L=float(np.log(80/q));half=float(np.sqrt(2*var*L/n)+28*L/(3*(n-1)))
+                                                                                                      ~~^~
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/ops/common.py", line 76, in new_method
+    return method(self, other)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/arraylike.py", line 214, in __rtruediv__
+    return self._arith_method(other, roperator.rtruediv)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/frame.py", line 7913, in _arith_method
+    new_data = self._dispatch_frame_op(other, op, axis=axis)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/frame.py", line 7945, in _dispatch_frame_op
+    bm = self._mgr.apply(array_op, right=right)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/internals/managers.py", line 361, in apply
+    applied = b.apply(f, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/internals/blocks.py", line 393, in apply
+    result = func(self.values, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/ops/array_ops.py", line 283, in arithmetic_op
+    res_values = _na_arithmetic_op(left, right, op)  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/ops/array_ops.py", line 227, in _na_arithmetic_op
+    result = _masked_arith_op(left, right, op)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/ops/array_ops.py", line 182, in _masked_arith_op
+    result[mask] = op(xrav[mask], y)
+                   ^^^^^^^^^^^^^^^^^
+  File "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/lib/python3.12/site-packages/pandas/core/roperator.py", line 27, in rtruediv
+    return right / left
+           ~~~~~~^~~~~~
+TypeError: unsupported operand type(s) for /: 'int' and 'str'

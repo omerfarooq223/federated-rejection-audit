@@ -1,0 +1,1 @@
+.venv-research-clean-py312/bin/python -B ASFL-IoT-Research/experiments/verification/audit_journal_development.py --run ASFL-IoT-Research/experiments/results/journal_motionsense_dev_v1_retry1 --dataset ASFL-IoT-Research/data/vfast_motionsense/signals_v1 --out research_docs/evidence/vfast_journal_v1/independent_development_audit.json 

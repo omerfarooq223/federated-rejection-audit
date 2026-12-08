@@ -1,0 +1,115 @@
+[
+  {
+    "label": "head",
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "branch",
+    "command": [
+      "git",
+      "branch",
+      "--show-current"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "main",
+    "command": [
+      "git",
+      "rev-parse",
+      "main"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "git_fsck",
+    "command": [
+      "git",
+      "fsck",
+      "--full"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "bundle_verify",
+    "command": [
+      "git",
+      "bundle",
+      "verify",
+      "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/research_docs/evidence/provenance/accepted.bundle"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "recover_clone",
+    "command": [
+      "git",
+      "clone",
+      "--quiet",
+      "--no-hardlinks",
+      "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/research_docs/evidence/provenance/accepted.bundle",
+      "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/research_docs/evidence/p00_p04_reaudit_v1/recovered_source"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "recovered_head",
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/research_docs/evidence/p00_p04_reaudit_v1/recovered_source",
+    "exit_code": 0
+  },
+  {
+    "label": "cpu",
+    "command": [
+      "sysctl",
+      "-n",
+      "machdep.cpu.brand_string"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "ram",
+    "command": [
+      "sysctl",
+      "-n",
+      "hw.memsize"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "os",
+    "command": [
+      "sw_vers"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 0
+  },
+  {
+    "label": "dependency_check",
+    "command": [
+      "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research/.venv/bin/python",
+      "-m",
+      "pip",
+      "check"
+    ],
+    "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+    "exit_code": 1
+  }
+]

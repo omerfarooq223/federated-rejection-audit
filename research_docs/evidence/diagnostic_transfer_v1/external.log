@@ -1,0 +1,82 @@
+{"seed": 42744356, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed42744356_cohort0"}
+{"seed": 42744356, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed42744356_cohort1"}
+{"seed": 42744356, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed42744356_cohort2"}
+{"seed": 42744356, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed42744356_cohort3"}
+{"seed": 402587111, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed402587111_cohort0"}
+{"seed": 402587111, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed402587111_cohort1"}
+{"seed": 402587111, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed402587111_cohort2"}
+{"seed": 402587111, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed402587111_cohort3"}
+{"seed": 848845775, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed848845775_cohort0"}
+{"seed": 848845775, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed848845775_cohort1"}
+{"seed": 848845775, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed848845775_cohort2"}
+{"seed": 848845775, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed848845775_cohort3"}
+{"seed": 15064529, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed15064529_cohort0"}
+{"seed": 15064529, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed15064529_cohort1"}
+{"seed": 15064529, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed15064529_cohort2"}
+{"seed": 15064529, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed15064529_cohort3"}
+{"seed": 1307399158, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed1307399158_cohort0"}
+{"seed": 1307399158, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed1307399158_cohort1"}
+{"seed": 1307399158, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed1307399158_cohort2"}
+{"seed": 1307399158, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed1307399158_cohort3"}
+{"seed": 1268576625, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed1268576625_cohort0"}
+{"seed": 1268576625, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed1268576625_cohort1"}
+{"seed": 1268576625, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed1268576625_cohort2"}
+{"seed": 1268576625, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed1268576625_cohort3"}
+{"seed": 292479842, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed292479842_cohort0"}
+{"seed": 292479842, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed292479842_cohort1"}
+{"seed": 292479842, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed292479842_cohort2"}
+{"seed": 292479842, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed292479842_cohort3"}
+{"seed": 852409990, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed852409990_cohort0"}
+{"seed": 852409990, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed852409990_cohort1"}
+{"seed": 852409990, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed852409990_cohort2"}
+{"seed": 852409990, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed852409990_cohort3"}
+{"seed": 158907362, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed158907362_cohort0"}
+{"seed": 158907362, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed158907362_cohort1"}
+{"seed": 158907362, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed158907362_cohort2"}
+{"seed": 158907362, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed158907362_cohort3"}
+{"seed": 905406042, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed905406042_cohort0"}
+{"seed": 905406042, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed905406042_cohort1"}
+{"seed": 905406042, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed905406042_cohort2"}
+{"seed": 905406042, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed905406042_cohort3"}
+{"seed": 1574951597, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed1574951597_cohort0"}
+{"seed": 1574951597, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed1574951597_cohort1"}
+{"seed": 1574951597, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed1574951597_cohort2"}
+{"seed": 1574951597, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed1574951597_cohort3"}
+{"seed": 675177560, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed675177560_cohort0"}
+{"seed": 675177560, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed675177560_cohort1"}
+{"seed": 675177560, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed675177560_cohort2"}
+{"seed": 675177560, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed675177560_cohort3"}
+{"seed": 822953563, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed822953563_cohort0"}
+{"seed": 822953563, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed822953563_cohort1"}
+{"seed": 822953563, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed822953563_cohort2"}
+{"seed": 822953563, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed822953563_cohort3"}
+{"seed": 1834021892, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed1834021892_cohort0"}
+{"seed": 1834021892, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed1834021892_cohort1"}
+{"seed": 1834021892, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed1834021892_cohort2"}
+{"seed": 1834021892, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed1834021892_cohort3"}
+{"seed": 614507241, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed614507241_cohort0"}
+{"seed": 614507241, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed614507241_cohort1"}
+{"seed": 614507241, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed614507241_cohort2"}
+{"seed": 614507241, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed614507241_cohort3"}
+{"seed": 576288661, "subjects": [10, 12, 14, 17, 24, 25], "status": "complete", "cohort": 0, "scenario": "seed576288661_cohort0"}
+{"seed": 576288661, "subjects": [11, 18, 20, 22, 27, 30], "status": "complete", "cohort": 1, "scenario": "seed576288661_cohort1"}
+{"seed": 576288661, "subjects": [9, 15, 19, 21, 23, 26], "status": "complete", "cohort": 2, "scenario": "seed576288661_cohort2"}
+{"seed": 576288661, "subjects": [7, 8, 13, 16, 28, 29], "status": "complete", "cohort": 3, "scenario": "seed576288661_cohort3"}
+      739.59 real       956.42 user       531.40 sys
+           382910464  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              105590  page reclaims
+                6175  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                2452  voluntary context switches
+           162918804  involuntary context switches
+       8318256961762  instructions retired
+       4143895832820  cycles elapsed
+           338543696  peak memory footprint

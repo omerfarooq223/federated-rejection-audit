@@ -1,0 +1,13 @@
+{
+  "utc": "2026-11-26T00:17:33.069098+00:00",
+  "files": {
+    "ASFL-IoT-Research/experiments/configs/triage_audit_v2.json": "e46cb16cf6d9db63da0fb51a2633ab4d7e4f934f6dc7eb00eeb4d55dd6268973",
+    "ASFL-IoT-Research/experiments/pilot/triage_audit.py": "2c89739787b9178d724630fbfd1632eced0bddf6b5e68a6e0bcf1b4f3cd29618",
+    "ASFL-IoT-Research/analysis/triage_profile_v2/profiles.json": "38b3120afe4138bd02bb1ea4e664f67d61051250f989c0133369ccdd9dec023e",
+    "ASFL-IoT-Research/analysis/build_audit_triage_profile.py": "957cfb9cd8abcb744ed3d5e65271c99e98725ab9b42f3253cc607cbe18cc38ab",
+    "research_docs/TRIAGE_AUDIT_PROTOCOL_V2.md": "f33b3cde123fbe9b27800cfb77f33d45631df190b85abbde04ffd6b10c167406"
+  },
+  "fresh_queries": 238,
+  "old_v1_outputs_not_overwritten": true,
+  "gate_unchanged_from_predictive_v1": true
+}

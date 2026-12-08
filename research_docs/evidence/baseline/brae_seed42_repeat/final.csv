@@ -1,0 +1,2 @@
+accuracy,macro_f1,round,seed,dataset,method,online_clients,used_clients,detected,packet_loss,byz_frac,alpha,skipped,elapsed_sec
+0.92,0.9183967673377659,20,42,digits,brae_sign_flip,10,7,3,0.0,0.3,0.5,0,1.824723243713379

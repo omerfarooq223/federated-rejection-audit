@@ -1,0 +1,32 @@
+{
+  "status": "pass",
+  "cases": 128,
+  "all_client_horizon_accuracy_and_rejection_contrasts_reconstructed": true,
+  "seed_means_and_conditional_bound_independently_recomputed": true,
+  "nonrescue_seed_amendment_only_widens": true,
+  "additional_exact_witness_replays": 2,
+  "witnesses": [
+    {
+      "kind": "rejection_without_accuracy_cost",
+      "selection": "Smallest(seed,cohort,participant) satisfying sign rule after full fixed-panel analysis; existence illustration,not independent confirmation",
+      "seed": 75695454,
+      "cohort": 1,
+      "participant": 11,
+      "T_brae": 0.08,
+      "U_brae": 0.0,
+      "G": 0.0,
+      "full_case_replay_exact": true
+    },
+    {
+      "kind": "accuracy_cost_without_rejection_sensitivity",
+      "selection": "Smallest(seed,cohort,participant) satisfying sign rule after full fixed-panel analysis; existence illustration,not independent confirmation",
+      "seed": 75695454,
+      "cohort": 0,
+      "participant": 14,
+      "T_brae": 0.0,
+      "U_brae": 0.0006666666666666598,
+      "G": -0.0026666666666666726,
+      "full_case_replay_exact": true
+    }
+  ]
+}

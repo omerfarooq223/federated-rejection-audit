@@ -1,0 +1,29 @@
+{
+  "client_date": "2026-11-27",
+  "status": "Exploratory analysis of already-inspected outcomes; not preregistration of independent confirmation",
+  "question": "Does rejection sensitivity miss accuracy cost, including nonzero margins and descriptive learning-quality strata?",
+  "accuracy_margins": [
+    0.005,
+    0.01,
+    0.02,
+    0.05
+  ],
+  "rejection_tolerances": [
+    0,
+    0.005,
+    0.01
+  ],
+  "quality_strata": [
+    "all",
+    0.6,
+    0.8
+  ],
+  "original_primary_endpoint": "All clients, mean horizons1\u201310; .02 accuracy reference and zero T tolerance",
+  "files": {
+    "analysis/proxy_robustness.py": "edb406c30dd27a1e98dbdcd6fe4eb417638edcd06578becdcae9580791207d2a",
+    "analysis/har_utility_external_v2/client_horizon_contrasts.csv": "3b50b5b09481a642e2e80a92b9bb6a9af8bb6729a84959b31636f6bff3bdc4c3",
+    "analysis/fltrust_transfer_v1/client_horizon_contrasts.csv": "5ffca9e120cc7170d553a62ce027078f3874a4fda30499b53357b3c9a749b22a",
+    "paper/icit2027.tex": "71bc5882c13940948e4a2051b718530f105470bb36d3289cd1cb77434377950e",
+    "paper/sections/icit2027_body.tex": "1380403faf82decbd598f06a3a5eb69a50292e09651bff896e9c5f9ae75efa4f"
+  }
+}

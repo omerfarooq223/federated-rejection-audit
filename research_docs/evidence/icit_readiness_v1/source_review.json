@@ -1,0 +1,22 @@
+{
+  "inspected_on_client_date": "2026-11-27",
+  "sources": [
+    {
+      "url": "https://arxiv.org/html/2106.02310v1",
+      "inspected": "Sections3\u20134 and abstract; learned accuracy approximation from sampled data sizes for client contribution evaluation; no method replication."
+    },
+    {
+      "url": "https://proceedings.mlr.press/v162/shah22a/shah22a.pdf",
+      "inspected": "Abstract/introduction and selective regression definition; pooled performance does not ensure subgroup performance."
+    },
+    {
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2017/file/4a8423d5e91fda00bb7e46540e2b0cf1-Paper.pdf",
+      "inspected": "Sections2\u20133; selective classification risk conditioned on acceptance, not our mixture coverage."
+    },
+    {
+      "url": "https://arxiv.org/html/2107.07511v6",
+      "inspected": "Scalar calibration and marginal versus conditional coverage discussion."
+    }
+  ],
+  "search_limit": "Targeted review, not proof of absence of closer work. Search also returned unverified sources; none was promoted to a substantive claim."
+}

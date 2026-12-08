@@ -1,0 +1,1011 @@
+    FedVal: Different good or different bad
+             in federated learning
+Viktor Valadi, AI Sweden; Xinchi Qiu, Pedro Porto Buarque de Gusmão,
+     and Nicholas D. Lane, University of Cambridge; Mina Alibeigi,
+                University of Cambridge and Zenseact AB
+    https://www.usenix.org/conference/usenixsecurity23/presentation/valadi
+
+
+
+
+    This paper is included in the Proceedings of the
+          32nd USENIX Security Symposium.
+                 August 9–11, 2023 • Anaheim, CA, USA
+                              978-1-939133-37-3
+
+
+
+
+                                     Open access to the Proceedings of the
+                                      32nd USENIX Security Symposium
+                                           is sponsored by USENIX.
+                 FedVal: Different good or different bad in federated learning
+
+    Viktor Valadi1 , Xinchi Qiu2 , Pedro Porto Buarque de Gusmão2 , Nicholas D. Lane2 , Mina Alibeigi2,3
+                               1 AI Sweden       2 University of Cambridge        3 Zenseact AB
+
+
+
+
+                         Abstract                                  gather data while preserving privacy has become increasingly
+                                                                   important [36]. FL offers a promising approach to address
+Federated learning (FL) systems are susceptible to attacks
+                                                                   these challenges, and it has been applied in a range of in-
+from malicious actors who might attempt to corrupt the train-
+                                                                   dustries, including mobile internet, healthcare, finance, and
+ing model through various poisoning attacks. FL also poses
+                                                                   insurance [25, 35, 10].
+new challenges in addressing group bias, such as ensuring
+fair performance for different demographic groups. Tradi-             Essentially, FL allows multiple participating devices or sys-
+tional methods used to address such biases require centralized     tems to collaboratively train an ML model while keeping their
+access to the data, which FL systems do not have. In this          data on their own devices rather than gathering it in a single
+paper, we present a novel approach FedVal for both robust-         location, helping protect the privacy of the individuals or or-
+ness and fairness that does not require any additional infor-      ganizations. In FL, only the model parameters are shared and
+mation from clients that could raise privacy concerns and          transmitted back to a server, where they are typically aggre-
+consequently compromise the integrity of the FL system. To         gated using a weighted averaging function [30, 17]. However,
+this end, we propose an innovative score function based on a       this simple approach may not be sufficient in many situations
+server-side validation method that assesses client updates and     due to the decentralized nature of FL, which introduces chal-
+determines the optimal aggregation balance between locally-        lenges such as byzantine failures [27], data heterogeneity [28,
+trained models. Our research shows that this approach not          19, 34, 47], security and privacy preservation of participants’
+only provides solid protection against poisoning attacks but       data [18, 4, 1].
+can also be used to reduce group bias and subsequently pro-           Firstly, machine learning models trained using FL are vul-
+mote fairness while maintaining the system’s capability for        nerable to byzantine failures such as faulty sensors, commu-
+differential privacy. Extensive experiments on the CIFAR-          nication noise, and poisoning attacks [24]. These failures can
+10, FEMNIST, and PUMS ACSIncome datasets in different              be caused by compromised clients contributing malicious or
+configurations demonstrate the effectiveness of our method,        faulty global model updates [38]. For example, in the context
+resulting in state-of-the-art performances. We have proven         of training an ML model for autonomous cars, faulty sensors,
+robustness in situations where 80% of participating clients are    inconsistent connection, or malicious attacks attempting to
+malicious. Additionally, we have shown a significant increase      manipulate the model to gain an advantage could pose a threat.
+in accuracy for underrepresented labels from 32% to 53%,           FL models are also vulnerable to attacks on the databases used
+and increase in recall rate for underrepresented features from     for training [33], as the central server cannot access the data
+19% to 50%.                                                        to verify its integrity. Protecting the ML model against these
+                                                                   types of failures is important in FL, particularly because of
+1    Introduction                                                  its decentralized nature, which allows for the inclusion of
+                                                                   potentially malicious clients in the training process.
+Federated Learning (FL) is a novel privacy-preserving ma-             In addition, when working with FL systems, it is typical for
+chine learning paradigm that collaboratively trains a model        the data distributions between clients not to be independent
+across many devices, each using its own local data. As the         and identically distributed (non-IID), which can pose chal-
+popularity of machine learning (ML) has exploded in recent         lenges for the model to effectively and fairly learn from the
+years, one of the most significant bottlenecks for ML projects     data [23, 12]. Consider the scenario of using FL to train an
+has been the collection of, and access to large, high-quality      ML model on data collected from cars. The data distributions
+datasets [36]. However, with the growing concerns around           gathered by different cars will likely vary significantly due
+privacy and data regulations [42, 41], finding effective ways to   to differences in driving conditions such as location (e.g.,
+
+
+
+USENIX Association                                                                   32nd USENIX Security Symposium          6365
+rural areas versus cities) and climate. As a direct result of         FedVal is able to handle the fairness challenges posed by non-
+data heterogeneity, the performance of a model trained using          IID data effectively, for example by completely salvaging
+FL might degrade when compared to its centralized counter-            quantity distribution skew situations where other solutions
+part [23, 12, 28, 19, 32].                                            struggle. We have also demonstrated that FedVal exhibits com-
+   Furthermore, one of the main benefits of FL is the ability         putational efficiency with the potential to deliver substantial
+to train ML models on large amounts of data without having            robustness using only 10 validation elements per class.
+to access or handle sensitive information directly. This is par-         Overall, our results highlight the importance of considering
+ticularly important in the context of data privacy regulations        the interplay between poisoning attacks, data heterogeneity,
+such as the General Data Protection Regulation (GDPR) [41],           and privacy-preserving techniques in the design of FL sys-
+which require organizations to protect the personal data of           tems. We believe our work will inspire further research in this
+individuals from unauthorized access or use. However, it is im-       direction and contribute to the development of more robust
+portant to note that even with federated learning, there is still a   and secure FL systems.
+risk that sensitive information could be inadvertently revealed
+or reconstructed from the model’s parameters or gradients [4,         2     Background & Related work
+48, 46]. Since federated learning operates by communicating
+                                                                      In this Section, we provide an overview of the federated learn-
+the gradients and the model parameter updates between the
+                                                                      ing paradigm (Section 2.1), poisoning attacks (Section 2.2),
+central server and the participating clients during each com-
+                                                                      heterogeneity issues (Section 2.3), and differential privacy
+munication round, it is possible to learn sensitive and private
+                                                                      (Section 2.4). Possible solutions to poisoning attacks are
+information about the underlying data through these gradients
+                                                                      presented in Sections 2.5 and 2.6, while solutions to data
+and model updates. To address this concern, researchers have
+                                                                      heterogeneity issues are found in Section 2.7.
+developed techniques for ensuring the privacy and security of
+FL systems, such as differential privacy [1] and secure multi-
+party computation [4], which make it possible to prove that           2.1    Federated learning
+the sensitive data can not be reconstructed or compromised
+                                                                      FL uses a decentralized paradigm that operates over commu-
+during the training process. It is important that the methods
+                                                                      nication rounds, as illustrated in Figure 1. At the beginning
+provided to handle non-IID issues and poisoning attacks are
+                                                                      of each communication round t, a fraction r of N clients is
+compatible with such privacy-preserving techniques so we
+                                                                      selected by the central server to participate in training. The
+can achieve the highest performance while securing access
+                                                                      server sends the current model’s parameters θtg to the selected
+to private data. In this paper, we examine the overarching
+                                                                      clients St , which will then apply a training function f on their
+threat model posed by various issues, focusing on realistic
+                                                                      local data Dd to update their local models to θt+1        t
+                                                                                                                      d = f (θg , Dd ).
+Federated Learning settings that address privacy concerns and                                          t+1
+account for heterogeneity issues. Our primary emphasis is             Finally, the updated models θd are sent back to the server,
+on mitigating large-scale byzantine failures and poisoning            which aggregates them into the next global model θt+1   g .
+attacks, which can have significant consequences.                        There are several common methods to aggregate the local
+                                                                      model updates received from clients. The most commonly
+   We examine state-of-the-art solutions to these open prob-
+                                                                      applied approach is to perform a weighted averaging of the
+lems in federated learning. We also evaluate the effectiveness
+                                                                      models according to the number of local data samples used
+of these solutions when applied in combination with differ-
+                                                                      for training [2, 23, 34, 32]:
+ential privacy techniques such as norm clipping and noise
+injection [1]. Our objective is to uncover potential avenues                                        St
+                                                                                                       θt+1
+                                                                                                        d |Dd |
+for enhancing the interrelated aspects of security, robustness,                             θt+1
+                                                                                             g =∑                                   (1)
+and fairness in FL systems and present innovative solutions                                          d ∑ d |Dd |
+to address these challenges simultaneously.                             Once the global model has been updated, the central server
+   Contributions To this end, we propose FedVal, a novel              can start a new communication round.
+adaptive server-side validation solution to address the chal-
+lenges of both poisoning attacks and data heterogeneity. Fed-
+                                                                      2.2    Poisoning attacks
+Val involves scaling the impact of client updates based on their
+performance to the extent that they have learned from the data.       FL is vulnerable to poisoning attacks, in which a malicious
+We argue that this approach is more effective than other ex-          client attempts to corrupt the global model by returning an
+isting methods that have been proposed, and we demonstrate            altered model. Poisoning attacks can occur in a number of
+its efficacy through comprehensive experiments conducted in           ways, such as data poisoning or model poisoning [38]. In ad-
+different FL settings. Our experiments show that our method           dition, these attacks can be classified as targeted or untargeted,
+can provide strong protection against poisoning attacks, even         depending on whether the adversary aims to compromise the
+under conditions where 80% of clients are malicious and in            model on a specific function, such as a label or writing style,
+the presence of differential privacy techniques. Additionally,        or seeks to cause general harm.
+
+
+
+6366    32nd USENIX Security Symposium                                                                             USENIX Association
+                                                                      2.3    Data Statistical Heterogeneity
+                                                                      Statistical heterogeneity in federated learning refers to the fact
+                                                                      that individual clients might have different data distributions,
+                                                                      which can make decentralized training more challenging. This
+                                                                      work focuses on one of the most challenging tasks derived
+                                                                      from data heterogeneity, i.e., ensuring group fairness. Group
+                                                                      fairness refers to not biasing the global model toward any
+                                                                      specific demographic group having a common data distribu-
+Figure 1: Illustration of FL in centralized setting: model pa-        tion, such as race or gender [12]. Traditional ML methods for
+rameters are sent back and forth between a server and clients.        handling fairness, such as re-sampling [7] and re-weighting
+                                                                      [21], require the data to be centralized, which is not possible
+                                                                      in a federated setting [18]. Therefore, new approaches must
+                                                                      be developed to ensure that the model is fair and unbiased
+                                                                      concerning different groups of users, such as those defined by
+   Regarding poisoning attacks in FL, it is common for a              demographic characteristics or geographic locations.
+subset of clients to be compromised and collaborate in an
+attempt to corrupt the global model while avoiding detection.
+For example, if an adversary has full access to both the model        2.4    Differential privacy
+and the data between training rounds, they will likely perform        Recent studies in the field of ML have demonstrated the poten-
+a model poisoning attack. These attacks are particularly potent       tial for extracting information or reconstructing the training
+as they enable the attacker to manipulate the model in a way          data from the model updates in FL [1, 40, 4]. This presents a
+that causes maximum damage after aggregation while still              significant challenge when working with sensitive data that is
+evading detection [38, 37]. In contrast, if the adversary only        intended to be private. One of the key use cases for FL is the
+has access to the data, such as by breaching a database, this         ability to analyze sensitive data without violating data privacy
+limits the type of attacks they can perform. In most research,        regulations. To ensure the security of these private data, it
+data poisoning attacks are usually made by label flipping [25,        is crucial to implement mechanisms to protect it from unau-
+31, 39, 24]. Notably, for data poisoning attacks, the percentage      thorized access. One way to achieve this is by incorporating
+of malicious clients is likely to be higher as it is easier to only   differential privacy (DP) techniques into the FL framework.
+gain access to the data.                                              These methods typically involve working with the norms
+                                                                      ∥∆θt+1 ∥ = ∥θt − θt+1 ∥ of client updates, by methods such as
+   In addition to the distinction between data and model poi-         clipping and adding noise [1, 43], to prevent the extraction
+soning, attacks can also be targeted or untargeted. Targeted          of important information from the clients. There is always
+attacks aim to compromise a specific function of the model,           a trade-off between model performance and model security,
+while untargeted attacks aim to harm the model in any possi-          and carefully tuning the hyper-parameter of DP is required to
+ble way [38]. Research has demonstrated that even a single            ensure that the training model is effectively protected while
+compromised client is sufficient to completely compromise             maintaining a reasonable model performance. To find this
+the global model if no protection is in place [13, 38, 44]. As        tuning is a topic under ongoing research [18].
+such, it is crucial to develop techniques for detecting and de-
+fending against poisoning attacks in FL systems to ensure the
+                                                                      2.5    Defenses preliminary
+integrity and robustness of the global model.
+                                                                      Defenses against poisoning attacks in FL follow a common
+   In this work, we employ two state-of-the-art poisoning at-         theme of removing a set number of outlier weights or outlier
+tacks based on the methods proposed by Sun et al. [39] and            clients [37, 38, 31, 3, 13, 44, 26, 25]. We make the argument
+Shejwalkar et al. [38]. Sun et al. introduced a backdoor at-          that this approach is not feasible since the number of malicious
+tack using label-swapping techniques, in which attackers aim          clients cannot be known and will likely lead to issues where
+to cause the model to misclassify a specific label with dis-          vital information is lost. Methods for estimating a possible
+tinct features as another label. Shejwalkar et al. proposed a         percentage of malicious clients can be found in literature [31,
+data-dependent model poisoning attack using projected gradi-          38], but these are limited to specific cases and provide no
+ent ascent to manipulate weights in the most harmful direc-           tangible guarantees.
+tion. Their attack leverages knowledge of benign gradients to            In Section A, we conducted a mathematical investigation
+specifically target the multi-Krum defense. Our approach is a         of how high the ceiling is for a potential number of malicious
+more generalized variant of this type of attack, which instead        clients present in a round for certain situations. We conclude
+statically scales the norms of the attacking clients by a factor      that even with the knowledge of how many malicious actors
+that inflicts the most damage to the model.                           might be present, we must still ensure robustness for many
+
+
+
+USENIX Association                                                                       32nd USENIX Security Symposium           6367
+more clients than there are present due to the randomness of        and FoolsGold [14], which do not assume knowledge of the
+client selection. By this argument and the argument that the        number of malicious clients. FLTrust proposes a defense that
+number of malicious clients can not be known, we assume             shares many similarities with the one we propose in our work;
+that the threshold for how many potentially malicious clients       similar to our approach, they utilize a small server-side dataset,
+or weights must be removed will need to be a relatively high        but instead of calculating the loss, they compare the direction
+percentage. Firstly, because we do not know the number of           of gradients with those observed during server-side training
+potentially malicious clients, and secondly, because the thresh-    on that dataset. FLTrust also scores each client, but based
+old must be quite a bit higher than the potential number of         on similarity instead of loss. They then weigh client updates
+malicious clients.                                                  by that score in the aggregation. Despite the initial promise
+   The main problem with this is that using specific criteria to    of these cosine-similarity-based defenses, even under attacks
+remove a high number of clients each round will cause issues.       with a large percentage of malicious clients, recent research
+For example, this can lead to underrepresented clients with         has demonstrated that they are susceptible to model poisoning
+unique data never being allowed participation in the making         attacks that focus on specific key weights within the model,
+of the model, which could potentially lead to a less accurate       such as the attacks presented in the work of Kasyap et al. [20].
+and fair model. Therefore, it is crucial to find a more effective      Other researchers have proposed using auto-encoders
+approach to defending against poisoning attacks in FL.              trained on validation data for anomaly detection as a de-
+                                                                    fense mechanism against adversarial attacks, such as those
+                                                                    described in Li et al. [25] and Li et al. [26]. These defenses
+2.6    Existing defenses                                            also involve removing a set number of outliers, which likely
+In FL, several defenses have been proposed to protect against       will cause issues as discussed previously. We also believe that
+poisoning attacks. These defenses can be broadly grouped            these defenses are susceptible to state-of-the-art model poi-
+into three categories: loss function-based rejection defenses,      soning attacks, similar to other anomaly detection methods.
+outlier-based defenses, and norm-bounding defenses.                    Another category of outlier-based defenses capitalizes on
+   Loss Function-based Rejection (LFR) [13] is one such             singular-value decomposition techniques, exemplified by the
+defense, which validates each client by using a server-side         approach presented by Shejwalkar et al. [37]. Despite demon-
+validation dataset. Clients that have the most amount of loss       strating potential, a primary disadvantage of singular-value
+are removed from the aggregation process. LFR has been              decomposition resides in its cubic time complexity, which
+shown to be one of the stronger defenses against poisoning          constrains the complete examination of the model. As a result,
+attacks, however, it suffers from the issue of needing prior        investigators often resort to tactics such as random sampling
+knowledge of the potential number of malicious clients. This        of model dimensions, as illustrated by Shejwalkar et al.[37].
+can be a significant drawback as mentioned earlier in this          Considering the evolution of new attacks capable of signif-
+section. It can also be noted that extensively validating each      icantly impairing model performance by merely targeting a
+client update may be computationally heavy.                         few weights [20], we argue that singular-value decomposition
+   Another group of defenses are outlier-based defenses, some       defenses, like the one advanced by Shejwalkar et al. [37], may
+euclidean-distance-based outlier detection defenses are multi-      be nearing obsolescence.
+Krum [3] and trimmed mean [44]. These defenses remove a                Norm-bounding [39] is another popular defense mecha-
+set number of outliers either in weights or updates. The re-        nism, which involves binding the norms for weights in client
+moval is based on the euclidean distance between all client up-     updates. The theory behind this defense is that for an attack
+dates norms. While, in theory, these approaches look promis-        to be successful, the attacker would need to have larger norms
+ing, they run into problems when the data is non-IID and            to move the model into an undesirable position. Binding the
+has issues against model poisoning attacks that are scaled          norms is a widespread practice that is often used in differ-
+to make the malicious client as close as possible to being          ential privacy [1] and has also been adopted by more recent
+flagged as an outlier. A recent review has shown that the           poisoning defenses such as SparseFed [31], another type of
+theoretically guaranteed protection claimed by these papers         outlier-based defense, that argues that all defenses should also
+does not hold under state-of-the-art model poisoning attacks        add norm bounding as a measure to strengthen their defense.
+and the model is vulnerable with only 10% malicious clients         While binding the norms is effective at reducing the impact of
+[38]. In addition, these defenses would likely be even less         a poisoning attack, the impact of an attack on a system that has
+effective in FL settings that use differential privacy, as adding   only norm-binding as the defense measure is still relatively
+noise to the weights would increase the variance between            large [38, 39]. Additionally, we believe SparseFed might be
+benign clients even more. This would make it more difficult         susceptible to state-of-the-art model poisoning attacks, similar
+to identify outliers and increases the chances of mistakenly        to other anomaly detection methods.
+identifying benign clients as malicious.                               In conclusion, while several defenses have been proposed
+   Researchers have also proposed cosine-similarity-based           to protect against poisoning attacks in FL, each has its weak-
+defenses against poisoning attacks, such as with FLTrust [6]        nesses and limitations. Outlier-based defenses may struggle
+
+
+
+6368    32nd USENIX Security Symposium                                                                         USENIX Association
+against state-of-the-art model poisoning attacks, and norm-
+bounding defenses may not provide a strong enough defense.
+On the other hand, previous loss function-based defenses,
+while providing a strong defense, still assume knowledge of
+the number of malicious clients.
+
+
+
+2.7    Heterogeneity solutions
+
+For issues related to data heterogeneity, a significant amount
+of research has been conducted on preventing client drift, such
+as using techniques like SCAFFOLD [19] and FedProx [28].           Figure 2: Toy example of a federated learning situation
+While these methods have proven effective in creating models       with four clients being aggregated, two majority clients with
+that are more representative of the majority of clients, they      skewed data, one client with information that is missing in
+might make it difficult in systems where de-biasing and fair-      the majority of clients, and one malicious client.
+ness considerations are necessary, which we have investigated
+in section 5.5.                                                       While the primary goal of FedVal is to protect the global
+   Handling group fairness, which is commonly caused by            model from malicious client updates, we have also incorpo-
+uneven underlying data distributions [18], is an area in FL that   rated a bias reducer term for further improvement from the
+has not been widely explored. Recent works such as FairFed         average clients’ model. The term aims to decrease the po-
+[12] and the work of Du et al. [11] have begun to address          tential negative effects caused by the defense mechanism to
+this issue. Prior research on fairness in FL often employs         improve the fairness of the FL system and model performance
+re-weighting schemes similar to the one presented in our           in the non-IID data distribution situation.
+work. FairFed [12] proposes a solution where clients analyze          FedVal aims to give a secure solution to the interplay be-
+their data and send back information to the central server         tween fairness and robustness in FL as illustrated in an exam-
+for aggregation. However, sending additional information by        ple in Figure 2. In this example, there is a total of 3 classes in
+clients to the central server can create risks for privacy [18].   the classification task, and 4 clients are selected in an FL com-
+                                                                   munication round. 3 of the clients have updated the model
+                                                                   in similar directions, but they are missing one of the three
+3     Methodology                                                  classes. One of the client models is slightly worse than the
+                                                                   first two but has information on the class that they are missing.
+                                                                   The last client is malicious and has sent back a completely
+In this section, we present our innovative method FedVal.
+                                                                   ruined model. Figure 2 highlights the advantage of FedVal as
+FedVal attaches a weight based on bias reduction and relative
+                                                                   the algorithm that is able to notice the extra contribution from
+performance of each client model to the aggregation of their
+                                                                   the third client as it has updated the model with new infor-
+updates, which allows a more dynamic and nuanced approach
+                                                                   mation that other clients are missing, hence giving it higher
+to protecting the global model. In Section 3.1 we motivate the
+                                                                   aggregation weight. FedVal can also identify the malicious
+advantages of using FedVal and in Section 3.2 we delve into
+                                                                   client and give it zero weight for aggregation.
+the design of FedVal.
+                                                                      On the other hand, other robust aggregators would typically
+                                                                   favor the two most similar clients and use them for the ag-
+                                                                   gregation. If a standard averaging method such as FedAvg is
+3.1    Motivations for FedVal                                      used, the new model would be completely deteriorated by the
+                                                                   malicious update. But even in a situation with no malicious
+FedVal is an innovative method that aims to protect the global     updates, the new information from client 3 is, in most cases,
+model from malicious client attacks while maintaining the          lost since the norms with the specific information for class
+robustness and fairness of FL training.                            3 get under-valued compared to those of the majority client
+   One key advantage of score-based methods like FedVal is         update models.
+that they never discard good model parameters. Other solu-
+tions that commonly remove a set number of clients’ updates        3.2    FedVal
+or norms in each round [37, 31, 3, 13, 44, 26, 25] can compli-
+cate dealing with data heterogeneity issues since the outliers     In this section we give a comprehensive explanation of the
+that are removed each round might contain vital information        FedVal algorithm, its scoring function, and its various imple-
+for the model.                                                     mentation methods.
+
+
+
+USENIX Association                                                                    32nd USENIX Security Symposium           6369
+   The core of FedVal is the score function, which is used to          theory help balance the model to make the global model focus
+score each client based on their performance, as determined            more on the label that is performing worse than other labels.
+by a server-side validation dataset. Let S(θtd ) be the score for         An illustration of how a slope behaves in the FedVal equa-
+client d at round t. The main purpose of the score function            tion for a specific label can be seen in Figure 3.
+is to extract relevant features for the model and eliminate
+unwanted or redundant features.
+   We consider a K class classification problem defined over
+a label space Y = [K], where [K] = {1, ..., K}. Conceptually
+the score function can be represented as a summation over
+different labels with a bias reducer term multiplied by a slope
+term. let L̄ k be mean validation loss for validation data with
+label k, L̄ avg be the average validation loss over the whole val-
+idation set, and MAD mean absolute deviation as explained
+in Equation 4. divk,d , loss diversion term, is defined to be the
+difference between loss on the validation set with only label k
+using the local model from client d and the average loss from
+all clients on the validation set with only label k. Apart from        Figure 3: Example of how the score is set for a specific label.
+the dynamic parts, there is a term (Cs1 ) that gets summed at          The slope of the graph gets steeper exponentially by how
+the end, which gives an average client some baseline score,            much this label is behind other labels. The effect of larger or
+ensuring that none of the clients’ contributions will be un-           smaller deviations between client loss for the label increases
+necessarily missed. We use C = 3 in our experiments, but it            or decreases the slope.
+is worth noting that this hyper-parameter can be improved
+based on each case. The full formula of the score function                The two dynamic terms in Equation 2 is paired with two
+can be found below in Equation 2, this score is later used for         hyper-parameters s1 and s2 . The s1 parameter - which is paired
+aggregation as demonstrated in Equation 5.                             with the slope term - is a booster that steepens the slope. On
+                                                                       the other hand, the s2 parameter - which is paired with the bias
+               K
+                                   !s2                                 reducer term - increases how important it is for a dimension
+                          L̄ k             s1 ∗ divk,d
+   S(θtd ) =   ∑ (max(1, L̄              )∗             +Cs1 )   (2)   to not underperform compared to other model functionality.
+               k=1          avg              MADk                      Something to note is that the bias reducer term has polyno-
+                                           |   {z     }
+                                                                       mial growth, which makes further underperformances matter
+                   |    {z               } slope term
+                     bias reducer term
+                                                                       more severely. This nuanced approach gives a potential im-
+                       divk,d = L̄ k −L k,d                      (3)   plementer of FedVal possibilities to decide which labels or
+                                                                       dimensions should be prioritized and promote a more bal-
+   In Equation 2, the score function is summed over the label          anced model.
+space. However, it can also be extended with other dimensions             The s2 parameter is designed to be adaptive, which is
+that matter, such as overall loss and demographic groups. Note         achieved by evaluating various s2 values on the validation
+that the hyper-parameters s1 and s2 can be different and thus          data set and selecting the value that results in the minimum
+need to be altered if other dimensions are chosen. Alterations         loss. To obtain a fair global model, which performs equally
+within the label space may also be desirable if fairness for           well for each class, we created a balanced validation set repre-
+certain important labels is essential.                                 sentative of the model’s end goal. By choosing s2 that achieves
+   The slope term is determined by the loss diversion term             the minimum loss, we can push the global model towards a
+and the MAD (mean absolute deviation) term. The MAD is                 more balanced and fairer performance. In our experiment,
+defined as Equation 4. Assume there are M total validation             we initialize s2 to be 3, and in each round, check the set
+samples. Then, MAD is the loss deviation of each validation            [s2 , s2 + 0.5, s2 − 0.5, s2 − 5, s2 + 5] for the optimal s2 .
+sample from the average loss.                                             The FL training implementing FedVal will follow the stan-
+                                                                       dard communication round. At the start of each communica-
+                              ∑M           M
+                               m=1 |L m − ∑i=1 L i |                   tion round, a subset of clients is selected, and current global
+                   MAD =                                      (4)
+                                      rN                               weight parameters will be broadcast to these selected clients.
+   Regarding the bias reducer term in Equation 2, it divides           Then, these selected clients will perform local training and
+the average loss on the label k by the average loss on all labels.     return their updated models to the server. The server validates
+If the updated model performs worse for label k, hence higher          all clients over a validation dataset and scores them as demon-
+average loss L̄ k , the bias reducer term would be above 1. Thus,      strated in Equation 2. Lastly, the model parameters will be
+the term scales the whole score higher if label k is performing        aggregated using the scores of each client as weight according
+worse than average. Therefore, the bias reducer term can in            to Equation 5. The complete FedVal algorithm can be seen in
+
+
+
+6370    32nd USENIX Security Symposium                                                                          USENIX Association
+Algorithm 1 in Appendix B.                                          4.1    Datasets and Partitions
+                                                                    In our research, we employ three widely used datasets of di-
+                              St
+                                   S(θt+1  t+1
+                                      d )∆θd                        verse size and complexity, namely CIFAR-10 [22], FEMNIST
+                θt+1  t
+                 g = θg + ∑                                  (5)
+                                     S
+                                   ∑dt S(θt+1                       [5], and PUMS ACSIncome [9].
+                              d           d )
+                                                                       CIFAR-10 is a renowned benchmark dataset in computer
+   The salient dependency of FedVal on mean values for              vision and machine learning, consisting of 60,000 32x32 color
+client updates is worth noting, as it could theoretically be        images equally divided among 10 distinct categories.
+prone to colluding attacks by multiple malicious clients as            On the other hand, FEMNIST is an expanded version of
+outlined in [31, 38]. Under such circumstances, one client          the EMNIST dataset [8], partitioned among 3597 authors
+could manipulate the mean, enabling other clients to sub-           of the handwritten characters and digits. With over 800,000
+tly introduce smaller attacks. However, in the classification       28x28 grayscale images, FEMNIST is specifically designed
+problem-focused experimental setting of this study, this poten-     to simulate a realistic federated setting where each author is
+tial vulnerability is mostly irrelevant due to the inherent limit   represented by a client. In the FEMNIST dataset, there is a
+on classification loss functions. The potential vulnerability of    quite noticeable quantity skew across classes. Specifically,
+FedVals in regression problems remains unexplored, which            considering the division between numbers, capital letters, and
+constitutes an area for future work. A viable approach to this      lowercase letters, where lowercase letters and capital letters
+issue might involve constraining the loss function within a         are underrepresented. Each number has approximately 4 times
+reasonable range of values.                                         more elements than the letters, and capital letters are more
+                                                                    common than lowercase letters, as reported in [8].
+   Time complexity is a crucial factor when considering de-
+fenses that validate clients on server-side validation data. It        Additionally, the PUMS ACSIncome dataset [9] was also
+has been previously noted that exhaustively testing each client     utilized. The ACSIncome dataset, based on the Public Use
+on a validation dataset can be computationally intensive [26].      Microdata Sample (PUMS) from the American Community
+However, it is important to note that the actual time complex-      Survey (ACS), provides income-related data on individuals,
+ity of validating each client can be reduced by utilizing paral-    making it an excellent resource for studying aspects such as
+lel processing techniques, which results in a time complexity       demographic bias and fairness in ML applications [12, 15].
+of O(wv) in parallel, where w represents the dimensions of             This work has employed several general federated settings
+the model and v represents the number of validation samples.        for evaluations. The first setting utilized 40 clients for the
+A direct comparison for time complexity between FedVal and          CIFAR-10, with each client having a dataset of 1250 images.
+other aggregation methods is difficult, as these other methods      The experiment was conducted over 60 rounds, and 10 clients
+mainly depend on number of clients and model dimensions.            were selected at random in each round, using a fixed set seed
+However, an estimate is that FedVal is on the upper middle end      to ensure a consistent selection of data across experiments.
+of computational load for robust aggregators. In Section 5.4,       This pseudo-random selection of clients ensured that the same
+we will further investigate the time complexity by examining        data was used for comparison purposes in each experiment.
+the number of validation samples required for FedVal and               The second setting is on the FEMNIST experiments, which
+show that FedVal only requires a limited number of validation       were performed using the 3597 authors as clients. Each client
+samples to be effective.                                            has a varying number of samples, with an average of around
+   In conclusion, the design of FedVal will provide a rela-         225 samples per client. The FEMNIST experiment was run
+tively light-weight and flexible defense that is prepared for       over 200 rounds, and in each round, 30 clients were randomly
+any potential scenario, while promoting fairness among labels       selected in the same pseudo-random fashion as before to
+and continuously striving to reduce the loss on the validation      ensure consistent data selection for comparisons. For experi-
+dataset during each training iteration, which can be shown in       ments displayed in bar graphs with FEMNIST, average result
+more detail from our experiments in Section 5.                      over five rounds are displayed.
+                                                                       The third setting involves experiments with the ACSIncome
+                                                                    dataset. Here, we specifically investigated the recall rate for
+                                                                    minority groups as a measure of fairness. We utilized 40
+4   Experimental Setup                                              clients for these experiments, which were conducted over
+                                                                    30 rounds with 15 clients selected for each round. Client
+This section will discuss the general setups we have used in        selection was done in similar pseudo-random fashion as for
+our experimental study. Federated learning is simulated with        previous settings and average result over multiple rounds were
+the Virtual Client Engine (VCE) of the comprehensive Flower         presented.
+framework [2] enabling us to scale to a large number of clients        In all experimental conditions, we conduct a series of tests,
+within a single machine. Datasets and hyper-parameters are          opting to feature the results with the lowest performance for
+detailed below.                                                     each respective algorithm in our study, unless otherwise stated.
+
+
+
+USENIX Association                                                                    32nd USENIX Security Symposium          6371
+Our intent behind this approach is to portray precisely the in-
+fluence of heterogeneity issues and poisoning attacks on a                  K
+                                                                                           L̄ k s2 s1,k ∗ divk,d
+federated training system. By focusing on these results, we’re    S(θtd ) = ∑ (max(1, (          ) )∗            +Cs1,k )+     (6)
+able to highlight potential instabilities that would remain un-            k=1            L̄ avg      MADk
+detected if we merely displayed averages.                                  s1,avg ∗ divavg,d
+                                                                                             +Cs1,avg
+   To study the impact of heterogeneity, a range of techniques                 MADavg
+have been utilized to manipulate client distribution in the         In addition to this, in our experiments with ACSIncome, the
+CIFAR-10 dataset. We follow the latent Dirichlet distribu-        scoring dimensions were additionally extended to consider
+tion (LDA) implemented by [23, 45, 16] where both label           recall rates across certain groups. For this dimension, the s2
+distribution and quantity distribution is determined by input     hyperparameter was statically set to 30.
+parameter α. The level of heterogeneity is governed by the pa-
+rameter α. As α → ∞, partitions become more uniform (IID),
+and as α → 0, partitions tend to be more heterogeneous. Our
+                                                                  4.3    Poisoning Attacks Methods
+experimental evaluation considers both α = 0.4 and α = 1000       We employ two separate poisoning attacks to comprehen-
+for the non-IID and IID cases.                                    sively cover the possible types of attacks that might occur
+   Additionally, this paper introduces a new method to exam-      in FL systems. The first attack is a targeted data poisoning
+ine fairness in the federated setting. This method artificially   attack, adapted from the method presented by Sun et al. [39],
+creates a situation where a less common type of client con-       which introduces small changes to the model that affect only a
+tains some vital data for the model.                              limited subset of its tasks. The second attack is an untargeted
+                                                                  model poisoning attack, adapted from the gradient ascent at-
+  On the other hand, in the FEMNIST dataset, heterogeneity
+                                                                  tack presented by Shejwalkar et al. [38], which seeks to reduce
+occurs naturally due to the unique writing styles of each
+                                                                  the global accuracy of the model while avoiding detection
+author, as well as differences in label distribution and sample
+                                                                  by the defense mechanisms in place. These types of attacks
+quantity between authors.
+                                                                  have been widely studied in the field of poisoning attacks, as
+                                                                  documented in recent research works[38, 37, 25, 19, 39].
+                                                                     The underlying principle of the targeted data poisoning
+4.2    Model Architecture and Training Details                    attack is to manipulate a small subset of the model, making it
+                                                                  challenging for defenses to detect the attack. This increases
+This work employs a similar model for both CIFAR-10 and           the potential impact on the targeted functionality while mini-
+FEMNIST. We implement a widely adopted CNN neural                 mizing the risk of detection. As a data poisoning attack, it also
+network for the image classification tasks for both datasets.     expands the adversary’s reach, allowing for more malicious
+The model used for both datasets is a convolutional neural        actors to participate.
+network with 6 convolutional layers, and the kernel size used        On the other hand, the untargeted model poisoning attack
+is 3x3 pixels. For both datasets, the models are trained with     is designed to cause damage to the model without targeting
+SGD, and the number of local client epochs is set to 10. Both     a specific area of its functionality. With full access to the
+models employ a learning rate of 0.005.                           model during training rounds, the adversary can launch a more
+                                                                  powerful attack by finding the optimal malicious direction
+   In addition to employing a similar model for CIFAR-10
+                                                                  that the defense will not identify as malicious. This attack
+and FEMNIST, a different model architecture was utilized
+                                                                  is an untargeted projected gradient ascent attack (PGA) and
+for the PUMS ACSIncome dataset. The model consists of a
+                                                                  aims to impact the model wherever it is feasible.
+sequential neural network with four dense layers. It was com-
+piled using the Adam optimizer with a learning rate of 0.0001
+and trained with the binary cross-entropy loss function.          4.4    Differential Privacy Methods
+   Also, we set the FedVal specific hyper-parameters s1 to be     The impact of adding differential privacy on defenses against
+3 for all datasets. Since s2 is an adaptive hyper-parameter, it   poisoning attacks in federated learning systems has been the
+starts from the 3 and is chosen adaptively in each round as       subject of extensive research and discussions [18, 39]. In this
+explained in Section 3.2. As previously mentioned, the sum-       work, we contribute to this body of research by incorporating
+mation in Equation 2 can be extended with other dimensions        differential privacy techniques into the federated learning
+that matter. Our implementation adds overall accumulated          system. We adopt the approach proposed by Andrew et al. [1]
+average loss to the summation where s1,avg is set to 5 while      by adaptively binding norms and adding noise to each update
+s2 is redundant since the bias reducer term will always be 1      vector.
+due to dividing overall loss by itself. For all experiments in       Our aim is to investigate the behavior of various defenses
+the paper, the C hyper-parameter is set to 3. The implemented     under these conditions and assess the reduction in the im-
+score function is demonstrated in Equation 6.                     pact of many poisoning attacks [39, 31]. Our work expands
+
+
+
+6372   32nd USENIX Security Symposium                                                                       USENIX Association
+upon previous research by exploring the interplay between           in complications. In contrast, FedVal diverges in its approach
+differential privacy and defenses against poisoning attacks in      by not needing prior knowledge of number of malicious nodes.
+federated learning systems.                                         FedVal leverages analyses performed on the server-side vali-
+   Due to the adaptive nature of the approach proposed by An-       dation set to maintain model balance and identify oscillations
+drew et al., a quantitative evaluation of privacy is not feasible   across specific labels or dimensions. Unlike norm-bounding,
+and has been left out of this paper.                                which merely aims to minimize the fallout of an attack, FedVal
+                                                                    seeks to eradicate malicious client updates altogether. Further-
+                                                                    more, for heterogeneity issues, it stands apart from FedProx
+4.5    Baselines and comparison                                     by striving to craft a model that excels by its very design,
+We implement various state-of-the-art solutions as baselines        rather than simply aligning it with the majority client model.
+from a wide range of prospective in our experiments for com-
+prehensive comparisons.                                             5     Experiments
+   LFR [13] is a poisoning defense that removes a specified
+number of clients in each round based on their accumulated          In this section, we will present the results of our experiments
+loss on a server-side validation dataset. In our experiments,       and compare them with the chosen baseline solutions. We
+40% of clients were removed each round, as determined by            will also discuss the significance of the results and provide an
+the mathematical experiment in Section A and the number of          extensive analysis of the performance of different algorithms.
+malicious clients used. LFR serves as a benchmark algorithm         To begin with, we will present the results of the baselines
+for validation-loss-based defenses. It is worth mentioning that     with different algorithms in Section 5.1. We will then move
+following the original paper, the FEMNIST dataset experi-           on to the results from poisoning attacks in Section 5.2. Ad-
+ments with LFR use a heterogeneous validation dataset with          ditionally, we will showcase an analysis of the limitations
+the same label distribution as the training dataset.                and potentials of different algorithms in Section A. Finally,
+   Multi-Krum [3], an outlier-based defense method, is a            we will demonstrate some results regarding fairness in the
+defense that removes a specified number of client updates           non-IID settings in Section 5.5.
+deemed as outliers, based on the Euclidean distance between
+updates. As Multi-Krum (and other outlier-based defenses)           5.1    Baselines Results
+struggle to detect model poisoning attacks [20, 38], the num-
+ber of clients to remove for multi-Krum is chosen to be 50%.        Figure 4 demonstrates the baseline results for all the algo-
+   We also used norm-bounding [39] as a benchmark defense           rithms we use. Figure 4a illustrates the IID test accuracy on
+to mitigate the effects of poisoning attacks. This defense is       CIFAR-10, and the results are what one would expect. Solu-
+integrated into our differential privacy solution [1] and was       tions that remove a set number of clients each round, such
+evaluated both in combination with other defenses and as            as LFR and multi-Krum have a very slight decrease in ac-
+a standalone measure against the attacks. We use a target           curacy, while all other methods perform similarly. However,
+quantile of 50% of norms to be bound as in [1].                     the results on the naturally heterogeneous dataset FEMNIST
+   Lastly, we implement FedProx [28]. FedProx is a widely-          show more diverse results. All robust aggregators converge a
+adopted method targeting to solve the data heterogeneity prob-      bit slower than FedAvg and FedProx, which are methods not
+lem by preventing model drift from client updates. FedProx is       targeting for defense, but we can see that FedVal converges to
+implemented to investigate shortcomings and potential issues        higher accuracy than other solutions, while multi-Krum and
+with such solutions. Experiments with FedProx follow the            LFR converge to lower accuracy. It is worth noting that the
+same protocol suggested in the original paper, which tests the      results from FEMNIST are from IID test data, which means
+hyper-parameter µ from the range of [1, 5].                         that, as opposed to the train data, the test data has the same
+   As mentioned before, fairness and reducing group bias in         amount of elements for each label.
+federated learning is a field not well researched, and existing
+solutions often use methods that might not be feasible due to       5.2    Poisoning attacks
+privacy and security issues [18]. This makes it difficult to find
+baseline solutions targeted at promoting fairness.                  This section aims to evaluate the resilience of FedVal against
+   FedVal distinguishes itself from other existing methodolo-       other baseline algorithms with the presence of various forms
+gies in several crucial aspects. While multi-Krum utilizes out-     of poisoning attacks in diverse settings, including systems
+lier detection, FedVal uncovers malicious clients by analysing      with differential privacy and different types of heterogeneity.
+accumulated loss on a server-side validation dataset, a strategy       To begin with, in Figure 5, we illustrate the accuracy of
+similar to that employed by LFR. Despite these similarities,        different baseline algorithms when the system is under a static
+FedVal and LFR differ significantly in their operations. LFR        PGA model poisoning attack by 10% of the present clients
+relies heavily on pre-existing knowledge of the quantity of         in the FEMNIST dataset. In our experiments, we have con-
+malicious nodes, as discussed in Sections 2.5 and A, can result     sidered two different scenarios - one where noise is added
+
+
+
+USENIX Association                                                                    32nd USENIX Security Symposium          6373
+              (a)                             (b)                                 (a)                            (b)
+
+Figure 4: Baseline test accuracy for CIFAR-10 and FEMNIST           Figure 6: Comparison of accuracy for various aggregation
+for different baseline methods. (a) accuracy for CIFAR-10           methods applied to the CIFAR-10 dataset, targeted under PGA
+with IID distribution; (b) accuracy for the naturally heteroge-     attack conditions, with simulated heterogeneity in client data
+neous FEMNIST dataset.                                              distribution using LDA (α = 0.4). (a) PGA attack scenario
+                                                                    with differential privacy techniques (binding norms and noise
+                                                                    addition), (b) PGA attack scenario without differential privacy
+                                                                    techniques.
+
+
+                                                                    artificial heterogeneity by utilizing the LDA with α = 0.4 as
+                                                                    explained in Section 4.1. Similar to the previous experiment,
+                                                                    we compare different baseline algorithms and FedVal under
+                                                                    the condition where 10% of present clients are malicious,
+              (a)                             (b)                   with the noise and norm-bounding setting on Figure 6a, and
+Figure 5: Comparison of accuracy for various aggregation            without noise and norm-bounding Figure 6b. From these ex-
+methods applied to the naturally heterogeneous FEMNIST              periments, we can see that FedVal and LFR perform similarly
+dataset under PGA attack conditions, with and without the           under the noise and norm-bounding conditions, while FedVal
+application of the differential privacy techniques of binding       slightly outperforms LFR without noise and binding norms.
+norms and noise addition. (a) PGA attack scenario with dif-            It is important to note that FedVal is designed with fair-
+ferential privacy techniques, (b) PGA attack scenario without       ness across labels as a goal, with the aim of improving the
+differential privacy techniques.                                    accuracy of underrepresented labels. This feature increases
+                                                                    the accuracy of the test dataset performed with the FEMNIST
+                                                                    dataset since there are underrepresented labels present, such
+and norms are cut by the value approximating 50% of norms           that some labels are present in less quantity. However, with
+being cut, illustrated in Figure 5a, and another where there is     the use of the LDA on CIFAR-10, the underlying data distri-
+no noise or norm-bounding, illustrated in Figure 5b.                bution remains homogeneous, but the client data distribution
+    Results demonstrate that FedVal performs the best in both       is skewed. This is likely the reason for the difference in re-
+cases. This can be attributed to its natural ability to handle      sults between Figure 5 and 6. On the other hand, we can
+heterogeneous data and the ability not to ignore any good           observe the same trends for CIFAR-10 in Figure 6 as we did
+client models due to any set limit on the potential number          for FEMNIST in Figure 5. The results presented in both fig-
+of malicious clients. The results indicate that both FedVal         ures demonstrate the effectiveness of FedVal in improving the
+and LFR are able to remove all malicious updates that would         performance of FL under various conditions, including label
+have any noticeable impact, but LFR differs in that it also         distribution skew and with the presence of poisoning attacks.
+removes a significant number of benign updates, since 40%              Furthermore, we conduct experiments with backdoor poi-
+of clients in an LFR update are always removed. Interestingly,      soning attacks on the CIFAR-10 dataset as shown in Figure
+in the norm-bounding scenario depicted in Figure 5a, multi-         7. In the experiment, we manipulate the label of the data by
+Krum performs worse than simply averaging (FedAvg). This            changing the labels of ‘horse’ images to ‘deer’. Specifically,
+is likely due to the fact that the norms of the malicious updates   in Figure 7a, we change 10% of the clients’ data, and in Figure
+are scaled in such a way that they are not deemed malicious         7b, we change 20% of the clients’ data. The accuracy of the
+by the aggregator. As a result, since half of all clients are       backdoor attack in this experiment is measured by how often
+removed in our multi-Krum implementation, this leads to a           the model incorrectly predicts a ‘horse’ image as a ‘deer’,
+larger percentage of remaining clients being malicious.             so the lower accuracy indicates less successful attacks. By
+    In addition, in Figure 6, we present results from experi-       investigating the results, we can see that the LFR and FedVal
+ments that are similar to those shown in Figure 5, using the        aggregation methods outperform other methods in protecting
+CIFAR-10 dataset. In this experiment, we have introduced            the model against the backdoor attack. Also, the results show
+
+
+
+6374    32nd USENIX Security Symposium                                                                       USENIX Association
+                                                                                (a)                             (b)
+             (a)                             (b)
+
+Figure 7: Backdoor performance over rounds for the backdoor       Figure 8: Performance of various defenses under stress test
+task of miss-predicting horses into being deer. Malicious         conditions with a large number of malicious clients conduct-
+clients perform data poisoning attacks by swapping the labels     ing poisoning attacks. (a) accuracy with 40% of clients being
+of ‘horses’ into ‘deer’. The backdoor accuracy is measured        malicious, (b) accuracy with 80% of clients being malicious.
+by how often the model incorrectly predicts a ‘horse’ image
+as a ‘deer’. (a) attack accuracy with 10% malicious clients;
+(b) attack accuracy with 20% malicious clients.
+
+
+that both LFR and FedVal are able to provide almost full pro-
+tection for the model, as compared with the no-attack case.
+This highlights the effectiveness of our method in mitigat-
+ing the impact of malicious actors attempting to manipulate
+                                                                                (a)                             (b)
+machine learning models using backdoor attacks.
+                                                                  Figure 9: Performance of FedVal under poisoning attacks
+5.3    Number of malicious clients
+                                                                  with different numbers of validation elements used for the
+To ensure robustness, it is important to consider the potential   analysis on CIFAR-10. (a) accuracy for the backdoor task of
+presence of a percentage of malicious clients in a round over     the malicious clients, (b) overall accuracy.
+a large number of rounds. More details regarding the theo-
+retical scenarios are explained in Appendix A. Following the
+discussion in Section 2.5 and Appendix A, we decided to in-       FedVal is an effective and reliable method for defending
+vestigate the situation where the number of malicious clients     against poisoning attacks in federated learning systems, even
+exceeds the limit set by robust aggregators in order to under-    in situations where the number of malicious clients is higher
+stand the capabilities of our method FedVal fully. For other      than what we may expect there to be.
+aggregators, as one might expect, the model’s performance         5.4    Time complexity
+deteriorates significantly in scenarios where the number of
+malicious clients exceeds the limit set by a robust aggregator.   We discussed the time complexity and computational load of
+   We conducted experiments with both 40% and 80% of total        running FedVal previously in Section 5.4. To further inves-
+clients as malicious, illustrated in Figure 8, and the results    tigate this issue, we have conducted an experimental study
+were quite striking. Despite the high percentage of malicious     to determine the minimum number of validation elements
+clients, FedVal was able to converge without any major dif-       required for the algorithm to maintain robustness. We present
+ficulties as opposed to other methods. This highlights the        the experiment results in Figure 9, which are conducted using
+strength of FedVal as both a robust but also adaptive poison-     the CIFAR-10 dataset and various attacks. We varied the num-
+ing defense that is prepared for any type of situation that may   ber of validation elements used in the defense and evaluated
+occur in a federated learning system.                             the effectiveness of the system under these conditions.
+   Furthermore, the results of these experiments also demon-         The experiment shows that a relatively small number of
+strate the robustness of FedVal in the face of a high number of   validation elements is sufficient to ensure robustness. For the
+malicious clients. In the standard federated learning system      untargeted attack illustrated in Figure 9b, we obtained the
+using aggregation methods such as FedAvg, the presence of         unexpected result that checking the loss on a single element
+even a small number of malicious clients can cause serious        for each class is enough to achieve robustness. For the targeted
+issues with the convergence and accuracy of the model, as         backdoor attack, illustrated in Figure 9a, 75 total validation
+we can see from Figures 5, 6, and 7. However, our method          elements are required to achieve robustness, which is 7.5
+can mitigate the impact of malicious clients and ensure the       elements per class.
+integrity of the model in various scenarios.                         Based on these findings, it can be inferred that using 10
+   Overall, the experimentation in Figure 8 has shown that        validation elements per class provides a considerable degree
+
+
+
+USENIX Association                                                                    32nd USENIX Security Symposium        6375
+                                                                                                 (a)
+Figure 10: Test on CIFAR-10 non-IID. Two labels are missing
+in a majority of the clients. The clients who have the missing
+labels are IID.
+
+
+of robustness, given the experimental conditions we’ve ex-
+plored. We recommend maintaining a validation dataset that
+is minimalistic yet comprehensive in scope. This provides
+important information, as it suggests that the FedVal algo-
+rithm is computationally efficient and can be implemented                                        (b)
+with minimal computational resources.
+
+5.5    Fairness
+Continuing our experimental study, we will now focus on
+investigating the impact of heterogeneous data in federated
+learning. Specifically, we will demonstrate the importance of
+handling fairness in federated learning, especially in scenarios
+where certain classes are underrepresented in some clients.                                      (c)
+   To illustrate this point, we have designed a simple scenario
+using the CIFAR-10 dataset, where 2 of the 10 classes are          Figure 11: Fairness experiment on the naturally heterogenous
+missing in the 70% of the participating clients. Figure 10         FEMNIST and PUMS ACSIncoms dataset. (a) average accu-
+presents the results of this scenario, where classes ‘4’ and       racy for the final 5 rounds on each class group on FEMNIST,
+‘5’ are the missing classes. The results indicate that in this     (b) mean absolute deviation across all labels on FEMNIST,
+scenario, the accuracy for classes ‘4’ and ‘5’ hover around        (c) average recall for final 10 rounds on different groups in
+zero for a majority of the tested solutions. Solutions managing    ACSIncome.
+to handle the scenario are our proposed solution, FedVal and
+interestingly also to a certain degree with LFR. This is likely
+attributed to the fact that LFR would favor the clients with the   penalty term, which prevents the clients from moving the
+complete label distribution and remove a few skewed clients        model too much, resulting in all clients having more similar
+each round. This is not sufficient to handle the setting as the    models as the ones with missing labels. On the other hand, by
+clients with the missing labels aggregation needs to be scaled     utilizing re-weighting schemes, FedVal is able to salvage this.
+up for the missing labels to be properly addressed, as we can         These results demonstrate the importance and significance
+see happening with FedVal.                                         of fairness in the federated learning system, especially when
+   We have also implemented FedProx for this scenario, which       many clients have underrepresented or missing classes. The
+is a widely-adopted solution for non-IID data distribution         results also highlight the catastrophic forgetting in the feder-
+in federated learning to prevent client drift. As mentioned,       ated setting [29, 17], which can be a crucial issue to consider,
+preventing client drift is beneficial in situations where the      especially in practical and real-life scenarios, where some la-
+optimized global model is close to the type of model that a        bels likely will be less common and not present in all clients.
+majority of the clients would have. However, in scenarios             Relating to the experiment in Figure 10, we also investigate
+where some labels are only present in a small subset of all        the accuracy of the model thoroughly across all labels in the
+clients, solutions like FedProx falls short, as we can see from    FEMNIST dataset. As mentioned in Section 4.1, there is a
+the results presented in Figure 10. The results where FedProx      quite noticeable quantity skew across classes. Specifically,
+is evaluated in combination with FedVal even indicate that         considering the division between numbers, capital letters, and
+FedProx increases the difficulty of extracting the information     lowercase letters, each class of Numbers has approximately
+that is missing in the majority of clients, likely due to the      4 times more elements than the Letters, and Capital Letters
+
+
+
+6376    32nd USENIX Security Symposium                                                                      USENIX Association
+are more common than Lowercase Letters. With this type of          ple, FedVal manages to converge even with 80% of clients
+distribution, we can expect the model to quickly learn how         performing model poisoning attacks. This is a significant im-
+to correctly classify Numbers, and struggle with correctly         provement over methods like multi-Krum and LFR, which fail
+classifying capital and lowercase letters in comparison.           to converge when faced with merely 40% malicious clients.
+   In Figure 11, we illustrate the performance of different        Furthermore, when faced with 20% of clients deploying back-
+aggregation methods on different label classes. Figure 11a il-     door data poisoning attacks, both FedVal and LFR maintain
+lustrates the accuracy division across label groups, and Figure    their performance levels. In the same scenario, multi-Krum’s
+11b illustrates the mean absolute deviation across all labels.     performance drops drastically, even falling behind the no-
+From Figure 11a, we can see that by simply averaging through       defense FedAvg aggregator. In addressing data distribution
+FedAvg or using methods that prevent client drift, such as Fed-    skews, FedVal outshines other methods, salvaging problematic
+Prox, a large bias is created toward the more common groups.       situations where others struggle, as illustrated in the CIFAR-
+The models created by these methods tend to bias toward the        10 experiment in Figure 10. Moreover, our fairness experi-
+more common groups (the Numbers group in our case) and             ment using the ACSIncome dataset showed that FedVal signif-
+neglect the less common groups, which are the Lowercase            icantly improves the recall of underrepresented groups from
+Letters. However, most of the robust aggregators happen to         19% with FedAvg to 50%, an increase of over 30%. Fed-
+create less bias in the model. The most noticeable difference      Prox, which is specifically designed to handle heterogeneity,
+is with FedVal, which manages to almost double the accuracy        performed similarly to FedAvg’s simple averaging. Other ro-
+of the less common Lowercase Letters, more exact from 32%          bust aggregators showed some promise, but still fell short in
+with FedAvg to 53% with FedVal, while still managing to            performance compared to FedVal.
+provide similar accuracy for the more common classes. On              In conclusion, FedVal consistently outperforms existing
+the other hand, other methods struggle with creating a model       methods in terms of robustness to attacks, promoting fairness,
+that predicts the Lowercase Letters correctly.                     and adapting to data distribution skews. Our work highlights
+   In Figure 11c, we have conducted an analysis utilizing          the necessity of considering multiple aspects of Federated
+the PUMS ACSIncome dataset [9]. This particular dataset            Learning, from security to fairness, to ensure the robustness
+is frequently employed to examine fairness issues [12, 15].        and reliability of the learning system.
+The focus of our study was to scrutinize the recall rate (true
+positive) for minority groups. Historically, ML models have
+                                                                   6   Conclusion
+demonstrated a bias towards groups with fewer data points,
+resulting in a lower rate of accurate positive predictions.        In this work, we provide a robust solution, FedVal, which
+   In our experiment, we extended the dimensions of FedVal to      aims to solve multiple problems by analyzing and utilizing
+encompass discrepancies in recall rates, aiming to equalize re-    the clients’ learning. We propose to do this by using a small
+call across all classes. This experiment’s findings underscore     server-side validation dataset to asses client updates and de-
+FedVal’s dynamic capacity to adjust a model where necessary.       termine the optimal aggregation weights considering both
+By extending the algorithm to include recall analysis, we ob-      robustness and fairness. This technique involves comparing
+served a significant improvement in recall rates between the       average client performance with client performance over a
+"Indigenous of North America" and "Other" groups. Notably,         range of dimensions.
+these are groups where other methods have previously strug-           The preceding sections of this paper have underscored the
+gled to generate accurate positive predictions based on true       potential of the FedVal algorithm in the realm of FL. However,
+labels.                                                            we acknowledge the necessity of extending our investigation
+   In conclusion, to improve the accuracy of the model across      to assess its applicability on more general regression problems.
+all labels and ensuring we have a balanced model, we can           The breadth of unexplored challenges within FL suggests
+consider using more advanced aggregation methods such as           a wealth of potential benefits from utilizing client analysis
+FedVal. Overall, it is important to consider the dataset distri-   through server-side validation data. It is therefore interesting
+bution and potential biases when training and evaluating FL        to delve deeper into these areas, as they could provide strong
+models to ensure that the model is accurate and fair across all    justification for the broader adoption of FedVal and similar
+classes and demographic groups.                                    algorithms.
+5.6    Summary                                                        Moreover, we also perceive the potential of exploring more
+                                                                   sophisticated aggregation methods, exploiting the data ac-
+Many existing solutions tend to overlook other critical prob-      quired through validation. The development of such methods
+lems in Federated Learning, often exacerbating these issues or     could push the boundaries of what is currently achievable,
+introducing new security and privacy challenges. In contrast,      thereby offering a new dimension of innovation. As we strive
+our proposed method, FedVal, has shown resilience against          for continual improvement in FL, our future research endeav-
+both model and data poisoning attacks. It even thrives when        ors will focus on unearthing and maximizing the potential
+a substantial majority of clients are malicious. For exam-         inherent in these investigative avenues.
+
+
+
+USENIX Association                                                                   32nd USENIX Security Symposium          6377
+Availability                                                    [14] Clement Fung, Chris JM Yoon, and Ivan Beschastnikh.
+                                                                     “Mitigating sybils in federated learning poisoning”. In:
+Code available at: https://github.com/viktorvaladi/FedVal            arXiv preprint arXiv:1808.04866 (2018).
+                                                                [15] Ira Globus-Harris, Michael Kearns, and Aaron Roth.
+References                                                           “An algorithmic framework for bias bounties”. In:
+                                                                     2022 ACM Conference on Fairness, Accountability,
+ [1]   Galen Andrew et al. “Differentially private learning          and Transparency. 2022, pp. 1106–1124.
+       with adaptive clipping”. In: Advances in Neural In-
+                                                                [16] Tzu-Ming Harry Hsu, Hang Qi, and Matthew Brown.
+       formation Processing Systems 34 (2021), pp. 17455–
+                                                                     “Measuring the effects of non-identical data distribution
+       17466.
+                                                                     for federated visual classification”. In: arXiv preprint
+ [2]   Daniel J Beutel et al. “Flower: A friendly feder-             arXiv:1909.06335 (2019).
+       ated learning research framework”. In: arXiv preprint
+       arXiv:2007.14390 (2020).                                 [17] Wenke Huang, Mang Ye, and Bo Du. “Learn From Oth-
+                                                                     ers and Be Yourself in Heterogeneous Federated Learn-
+ [3]   Peva Blanchard et al. “Machine learning with adver-           ing”. In: Proceedings of the IEEE/CVF Conference
+       saries: Byzantine tolerant gradient descent”. In: Ad-         on Computer Vision and Pattern Recognition. 2022,
+       vances in Neural Information Processing Systems 30            pp. 10143–10153.
+       (2017).
+                                                                [18] Peter Kairouz et al. “Advances and open problems in
+ [4]   Keith Bonawitz et al. “Practical secure aggregation           federated learning”. In: Foundations and Trends® in
+       for federated learning on user-held data”. In: arXiv          Machine Learning 14.1–2 (2021), pp. 1–210.
+       preprint arXiv:1611.04482 (2016).
+                                                                [19] Sai Praneeth Karimireddy et al. “Scaffold: Stochastic
+ [5]   Sebastian Caldas et al. “Leaf: A benchmark for fed-
+                                                                     controlled averaging for federated learning”. In: In-
+       erated settings”. In: arXiv preprint arXiv:1812.01097
+                                                                     ternational Conference on Machine Learning. PMLR.
+       (2018).
+                                                                     2020, pp. 5132–5143.
+ [6]   Xiaoyu Cao et al. “Fltrust: Byzantine-robust federated
+                                                                [20] Harsh Kasyap and Somanath Tripathy. “Hidden Vul-
+       learning via trust bootstrapping”. In: arXiv preprint
+                                                                     nerabilities in Cosine Similarity based Poisoning De-
+       arXiv:2012.13995 (2020).
+                                                                     fense”. In: 2022 56th Annual Conference on Infor-
+ [7]   Simon Caton and Christian Haas. “Fairness in                  mation Sciences and Systems (CISS). IEEE. 2022,
+       machine learning: A survey”. In: arXiv preprint               pp. 263–268.
+       arXiv:2010.04053 (2020).
+                                                                [21] Emmanouil Krasanakis et al. “Adaptive sensitive
+ [8]   Gregory Cohen et al. “EMNIST: Extending MNIST                 reweighting to mitigate bias in fairness-aware clas-
+       to handwritten letters”. In: 2017 international joint         sification”. In: Proceedings of the 2018 world wide
+       conference on neural networks (IJCNN). IEEE. 2017,            web conference. 2018, pp. 853–862.
+       pp. 2921–2926.
+                                                                [22] Alex Krizhevsky, Geoffrey Hinton, et al. “Learning
+ [9]   Frances Ding et al. “Retiring adult: New datasets for         multiple layers of features from tiny images”. In:
+       fair machine learning”. In: Advances in neural infor-         (2009).
+       mation processing systems 34 (2021), pp. 6478–6490.
+                                                                [23] Qinbin Li et al. “Federated learning on non-iid data
+[10] Qi Dou et al. “Federated deep learning for detect-
+                                                                     silos: An experimental study”. In: 2022 IEEE 38th
+     ing COVID-19 lung abnormalities in CT: a privacy-
+                                                                     International Conference on Data Engineering (ICDE).
+     preserving multinational validation study”. In: NPJ
+                                                                     IEEE. 2022, pp. 965–978.
+     digital medicine 4.1 (2021), pp. 1–11.
+                                                                [24] Shenghui Li, Edith Ngai, and Thiemo Voigt.
+[11] Wei Du et al. “Fairness-aware agnostic federated learn-
+                                                                     “Byzantine-Robust Aggregation in Federated Learning
+     ing”. In: Proceedings of the 2021 SIAM International
+                                                                     Empowered Industrial IoT”. In: IEEE Transactions on
+     Conference on Data Mining (SDM). SIAM. 2021,
+                                                                     Industrial Informatics (2021).
+     pp. 181–189.
+                                                                [25] Suyi Li et al. “Abnormal client behavior detec-
+[12] Yahya H Ezzeldin et al. “Fairfed: Enabling group
+                                                                     tion in federated learning”. In: arXiv preprint
+     fairness in federated learning”. In: arXiv preprint
+                                                                     arXiv:1910.09933 (2019).
+     arXiv:2110.00857 (2021).
+[13] Minghong Fang et al. “Local model poisoning attacks        [26] Suyi Li et al. “Learning to detect malicious clients
+     to {Byzantine-Robust} federated learning”. In: 29th             for robust federated learning”. In: arXiv preprint
+     USENIX Security Symposium (USENIX Security 20).                 arXiv:2002.00211 (2020).
+     2020, pp. 1605–1622.
+
+
+
+6378    32nd USENIX Security Symposium                                                                  USENIX Association
+[27] Tian Li et al. “Federated learning: Challenges, meth-       [40] Aleksei Triastcyn and Boi Faltings. “Federated learn-
+     ods, and future directions”. In: IEEE signal processing          ing with bayesian differential privacy”. In: 2019 IEEE
+     magazine 37.3 (2020), pp. 50–60.                                 International Conference on Big Data (Big Data).
+[28] Tian Li et al. “Federated optimization in heterogeneous          IEEE. 2019, pp. 2587–2596.
+     networks”. In: Proceedings of Machine Learning and          [41] Nguyen Truong et al. “Privacy preservation in feder-
+     Systems 2 (2020), pp. 429–450.                                   ated learning: An insightful survey from the GDPR per-
+[29]   Michael McCloskey and Neal J Cohen. “Catastrophic              spective”. In: Computers & Security (2021), p. 102402.
+       interference in connectionist networks: The sequential    [42] Paul Voigt and Axel Von dem Bussche. “The eu gen-
+       learning problem”. In: Psychology of learning and              eral data protection regulation (gdpr)”. In: A Practical
+       motivation. Vol. 24. Elsevier, 1989, pp. 109–165.              Guide, 1st Ed., Cham: Springer International Publish-
+                                                                      ing 10.3152676 (2017), pp. 10–5555.
+[30] Brendan McMahan and Daniel Ramage. “Federated
+     learning: Collaborative machine learning without cen-       [43] Kang Wei et al. “Federated learning with differential
+     tralized training data”. In: Google Research Blog 3              privacy: Algorithms and performance analysis”. In:
+     (2017).                                                          IEEE Transactions on Information Forensics and Se-
+                                                                      curity 15 (2020), pp. 3454–3469.
+[31] Ashwinee Panda et al. “SparseFed: Mitigating Model
+     Poisoning Attacks in Federated Learning with Spar-          [44] Dong Yin et al. “Byzantine-robust distributed learn-
+     sification”. In: International Conference on Artificial          ing: Towards optimal statistical rates”. In: Interna-
+     Intelligence and Statistics. PMLR. 2022, pp. 7587–               tional Conference on Machine Learning. PMLR. 2018,
+     7624.                                                            pp. 5650–5659.
+[32] Titouan Parcollet et al. “ZeroFL: Efficient on-device       [45] Mikhail Yurochkin et al. “Bayesian nonparametric
+     training for federated learning with local sparsity”. In:        federated learning of neural networks”. In: Interna-
+     International Conference on Learning Representations             tional Conference on Machine Learning. PMLR. 2019,
+     (ICLR). 2022.                                                    pp. 7252–7261.
+[33] Dawid Połap and Marcin Woźniak. “Meta-heuristic as         [46] Bo Zhao, Konda Reddy Mopuri, and Hakan Bilen.
+     manager in federated learning approaches for image               “idlg: Improved deep leakage from gradients”. In: arXiv
+     processing purposes”. In: Applied Soft Computing 113             preprint arXiv:2001.02610 (2020).
+     (2021), p. 107872.                                          [47] Yue Zhao et al. “Federated learning with non-iid data”.
+[34] Xinchi Qiu et al. “A first look into the carbon                  In: arXiv preprint arXiv:1806.00582 (2018).
+     footprint of federated learning”. In: arXiv preprint        [48] Ligeng Zhu, Zhijian Liu, and Song Han. “Deep leakage
+     arXiv:2102.07627 (2021).                                         from gradients”. In: Advances in neural information
+[35] Nicola Rieke et al. “The future of digital health with           processing systems 32 (2019).
+     federated learning”. In: NPJ digital medicine 3.1
+     (2020), pp. 1–7.                                            A    Number of malicious clients
+[36] Yuji Roh, Geon Heo, and Steven Euijong Whang. “A
+                                                                 As mentioned in Section , in order to ensure robustness, it is
+     survey on data collection for machine learning: a big
+                                                                 important to consider the potential presence of a percentage
+     data-ai integration perspective”. In: IEEE Transac-
+                                                                 of malicious clients in a round over a large number of rounds.
+     tions on Knowledge and Data Engineering 33.4 (2019),
+                                                                 Figure 12 demonstrates a theoretical scenario in which the
+     pp. 1328–1347.
+                                                                 number of malicious clients present in the system is 10%
+[37] Virat Shejwalkar and Amir Houmansadr. “Manipulat-           of the total clients. To counteract this, we have theoretically
+     ing the byzantine: Optimizing model poisoning attacks       implemented protection measures that guarantee robustness
+     and defenses for federated learning”. In: NDSS. 2021.       when up to 40% of the clients selected for a round are ma-
+[38] Virat Shejwalkar et al. “Back to the drawing board:         licious. The figure shows the probability that in at least one
+     A critical evaluation of poisoning attacks on produc-       round, there will be more than 40% of malicious clients out
+     tion federated learning”. In: 2022 IEEE Symposium           of selected clients when 30 clients are selected in each round.
+     on Security and Privacy (SP). IEEE. 2022, pp. 1354–         The probability was calculated using the binomial distribu-
+     1371.                                                       tion B (n, k, p) with values n = 30, k = x, p = 0.1. To get the
+                                                                 probability of the event that 9 or more malicious clients are
+[39] Ziteng Sun et al. “Can you really backdoor feder-
+                                                                 present, we sum the probabilities of k >= 9 up to 30
+     ated learning?” In: arXiv preprint arXiv:1911.07963
+     (2019).                                                                                30
+                                                                                   P(X) = ∑ B (30, k, 0.1)                  (7)
+                                                                                            k=9
+
+
+
+
+USENIX Association                                                                 32nd USENIX Security Symposium         6379
+                                                                  Algorithm 1 FedVal: N is total number of clients. r is the
+                                                                  ratio of selecting clients each round. Dd is the set of client
+                                                                  data in client d. θtg is the global model parameter at round t
+                                                                  and θtd is the local model parameter at client d. L be the loss
+                                                                  function and η be the learning rate.
+                                                                   1: procedure F EDVAL(s1, s2,ValidationData)
+                                                                   2:    Initialize model θ0g
+                                                                   3:    for t = 0, 1, .., T − 1 do
+                                                                   4:        Randomly select set of rN devices {St }
+                                                                   5:        θtd = L OCALT RAINING(θtg , St )
+                                                                   6:        θt+1                           t
+                                                                               g , s2 = S CORE C LIENTS ({θd : d ∈ St }, s1, s2)
+Figure 12: Probability to exceed 40% malicious clients se-
+                                                                   7:     end for
+lected in a round at least once when there are 10% total mali-
+                                                                   8:     function L OCALT RAINING(θtg , St )
+cious clients in the system.
+                                                                   9:        for d ∈ St in parallel do
+                                                                  10:            Update model with client data Dd
+  To get the probability that this event would happen at least    11:            θtd ← θtg − η∇L(θtg ; Dd )
+once in x number of rounds, we inverse the probability of the     12:        end for
+event not happening for x consecutive rounds                      13:        return {θtd : d ∈ St }
+                                                                  14:     end function
+                       1 − (1 − P(X))x                     (8)
+                                                                  15:     function S CORE C LIENTS({θtd : d ∈ St }, s1, s2)
+   which is the plot given in Figure 12 over communication        16:        for d ∈ St do
+rounds x. As we can see, after 25, 000 rounds, we are very        17:            Calculate losses Ld = L(θtd , validationData)
+likely to have a "successful attack" where the bound is broken.   18:            Calculate diversions from mean per dimen-
+                                                                      sion
+B    Algorithm                                                    19:            div k,d = L̄ K −L k,d , for k = 1, ..., K
+                                                                  20:        end for
+                                                                  21:        Calculate mean      absolute deviation
+                                                                                         ∑M |L −∑M L |
+                                                                  22:        MAD k = m=1 m,krN i=1 i,k
+                                                                  23:        for s2 , s2 + 0.5, s2 − 0.5, s2 + 5, s2 − 5 in parallel
+                                                                      do
+                                                                  24:            for d ∈ St do
+                                                                  25:                  S(θtd ) = Equation 2
+                                                                  26:            end for
+                                                                  27:            Aggregate by current s2 value
+                                                                                                      max(0,S(θtd )∗θtd )
+                                                                  28:            θt+1        t+1
+                                                                                  s2 = θg + ∑d ∑d max(0,S(θtd ))
+                                                                  29:            Evaluate loss for s2 by loss function L
+                                                                  30:            L θt = L (θts2 ,ValidationData)
+                                                                                    s2
+                                                                  31:        end for
+                                                                  32:        Choose s2 and model with min validation loss
+                                                                  33:        θt+1
+                                                                               g , s2 ∼ min(L θts2 )
+                                                                  34:        return θt+1g , s2
+                                                                  35:     end function
+                                                                  36: end procedure
+
+
+
+
+6380   32nd USENIX Security Symposium                                                                       USENIX Association
+

@@ -1,0 +1,16 @@
+{
+  "research_artifact_rc1.zip": {
+    "bytes": 95296855,
+    "sha256": "94d4dae350114c98fd3c682d188772421b58e43feab17815f83908c02d00d7bc",
+    "entries": 5519,
+    "crc_verified": true,
+    "all_manifest_hashes_verified": true
+  },
+  "overleaf_rc1.zip": {
+    "bytes": 30041,
+    "sha256": "d1768f515e595ef5ad1da41d87755186cf1e59a0fe6634120c96de4124e1e15f",
+    "entries": 16,
+    "crc_verified": true,
+    "all_manifest_hashes_verified": false
+  }
+}

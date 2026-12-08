@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "source_sha256": "9ac64cd8610f2f5ad13988fe4d181757996ce6cea89bd485a79658b1c90d1f48",
+  "pairs": 768,
+  "positive_U": 286,
+  "positive_U_G_nonpositive": 61,
+  "U_at_least_0_02": 57,
+  "U_at_least_0_02_G_nonpositive": 6,
+  "U_at_least_0_02_G_below_0_02": 18,
+  "T_positive_U_nonpositive": 26,
+  "U_positive_T_nonpositive": 241,
+  "U_at_least_0_02_T_nonpositive": 35,
+  "status_of_analysis": "Post-hoc descriptive interpretation; no published-study error/prevalence inference; no primary endpoint change"
+}

@@ -1,0 +1,6 @@
+{
+  "utc": "2026-11-26T00:55:14.989782+00:00",
+  "proof_sha256": "85fdfdde143ac3174f1ad7be948163060b9ad3fb20524f981f8d009ac3e509dd",
+  "no_protocol_or_gate_changed": true,
+  "scope": "Clarifies the existing overall-query promise; forecast-mode-only coverage is explicitly weaker and must be reported."
+}

@@ -1,0 +1,4 @@
+{
+  "source_sha256": "aef6cd90f58259cde98dbe30df7a3c99c4c958c3b4edd0415e402bef40f85b12",
+  "note": "Preexecution review corrected pandas .T transpose attribute to explicit T column access. No outcome inspected or endpoint changed."
+}

@@ -1,0 +1,29 @@
+{
+  "reviewed_utc": "2026-11-25T23:14:15.407993+00:00",
+  "sources": [
+    {
+      "title": "Concentration inequalities for sampling without replacement",
+      "url": "https://arxiv.org/pdf/1309.4029",
+      "doi": "10.3150/14-BEJ605",
+      "inspected": "Primary full text: Theorems2.4/4.3 and variance definition. Theorem4.3 failure5delta, kappa7/3+3/sqrt2, sample variance divisor k; two-sided allocationdelta=.005."
+    },
+    {
+      "title": "Jackknifing U-Statistics",
+      "url": "https://statistics.stanford.edu/technical-reports/jackknifing-u-statistics",
+      "inspected": "Primary institutional metadata, Aug1968 report byJ.Arvesen. Full journal DOI route inaccessible; no full-method reproduction/finite-case theorem claimed."
+    },
+    {
+      "title": "A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification",
+      "url": "https://arxiv.org/html/2107.07511v6",
+      "inspected": "Primary text Section1 corrected rank; Section3.1 marginal versus conditional coverage. Rank not clamped; eight seed groups, not32 independent cases."
+    },
+    {
+      "title": "Conformalized matrix completion",
+      "url": "https://congma1028.github.io/Publication/CMC/cmc.pdf",
+      "authors": "Yu Gui,Rina Foygel Barber,Cong Ma",
+      "inspected": "Primary full text Sections2\u20133/Algorithm1 and coverage contract. Entry-sampling/average missing-entry coverage not block-column G confidence. No faithful numerical reproduction or general guarantee transfer claimed."
+    }
+  ],
+  "new_proof_scope": "Own explicitly derived queried-column bounded-matrix coupling argument plus optimistic finite-submodel LP. Standard proof technique, priority unestablished; no native-CNN realizability theorem.",
+  "third_party_fulltexts_saved": false
+}

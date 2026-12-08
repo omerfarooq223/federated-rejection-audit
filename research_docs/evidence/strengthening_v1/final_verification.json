@@ -1,0 +1,139 @@
+{
+  "status": "pass",
+  "accepted_code_tests_archives_unchanged": true,
+  "branch": "codex/model-mediated-exclusion",
+  "baseline_sha": "98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563",
+  "configs_and_learning_sources_match_registration": true,
+  "confirmation_cases": 1024,
+  "seed_families": 512,
+  "fully_audited_confirmation_rows": 1142784,
+  "primary_decisions": {
+    "status": "complete",
+    "seed_families": 512,
+    "configurations": 1024,
+    "family_alpha": 0.05,
+    "results": {
+      "fsdd": {
+        "dataset": "fsdd",
+        "primary": {
+          "n": 512,
+          "mean": 0.12484374999999999,
+          "sample_variance": 0.09542541585127202,
+          "halfwidth": 0.13619342931526734,
+          "lower": -0.011349679315267355,
+          "upper": 0.2610371793152673,
+          "alpha": 0.024998477147378656,
+          "known_range": [
+            -2.0,
+            2.0
+          ],
+          "method": "Maurer-Pontil2009 Thm4, two-sided union bound",
+          "conditional_domain_alpha_target": 0.025
+        },
+        "registered_nominal_iid_interval": {
+          "n": 512,
+          "mean": 0.12484374999999999,
+          "sample_variance": 0.09542541585127202,
+          "halfwidth": 0.13619205566741827,
+          "lower": -0.011348305667418276,
+          "upper": 0.26103580566741824,
+          "alpha": 0.025,
+          "known_range": [
+            -2.0,
+            2.0
+          ],
+          "method": "Maurer-Pontil2009 Thm4, two-sided union bound"
+        },
+        "seed_uniqueness_correction": 0.9999390858951461,
+        "positive": 130,
+        "zero": 326,
+        "negative": 56,
+        "mean_absolute_Z": 0.1509375,
+        "focal_T_mean": 0.13828125,
+        "other_T_mean": 0.013437499999999998,
+        "focal_accuracy_own_omission_mean": -0.0869140625,
+        "other_accuracy_own_omission_mean": -0.005050000000000018,
+        "config_sha256": "06cfebc4bced8938604df2f0cb98ee73b42ad9c424fb90b6973e96aad544ab29",
+        "scope": "Seed/cohort distribution conditional on fixed data; no new-person population inference"
+      },
+      "wisdm": {
+        "dataset": "wisdm",
+        "primary": {
+          "n": 512,
+          "mean": 0.0140625,
+          "sample_variance": 0.020060176125244623,
+          "halfwidth": 0.11264066088074229,
+          "lower": -0.09857816088074228,
+          "upper": 0.1267031608807423,
+          "alpha": 0.024998477147378656,
+          "known_range": [
+            -2.0,
+            2.0
+          ],
+          "method": "Maurer-Pontil2009 Thm4, two-sided union bound",
+          "conditional_domain_alpha_target": 0.025
+        },
+        "registered_nominal_iid_interval": {
+          "n": 512,
+          "mean": 0.0140625,
+          "sample_variance": 0.020060176125244623,
+          "halfwidth": 0.11263942858042546,
+          "lower": -0.09857692858042545,
+          "upper": 0.12670192858042545,
+          "alpha": 0.025,
+          "known_range": [
+            -2.0,
+            2.0
+          ],
+          "method": "Maurer-Pontil2009 Thm4, two-sided union bound"
+        },
+        "seed_uniqueness_correction": 0.9999390858951461,
+        "positive": 28,
+        "zero": 441,
+        "negative": 43,
+        "mean_absolute_Z": 0.03640625,
+        "focal_T_mean": 0.024218749999999997,
+        "other_T_mean": 0.01015625,
+        "focal_accuracy_own_omission_mean": -0.008090239160341852,
+        "other_accuracy_own_omission_mean": -0.0035123673518501104,
+        "config_sha256": "6e49880f55c83e807d3f35560713b0d4d8efb07ecd542a044e6a09304dfa88d0",
+        "scope": "Seed/cohort distribution conditional on fixed data; no new-person population inference"
+      }
+    },
+    "speaker_positive_conditional_mean_supported": false,
+    "phone_mean_equivalence_within_0_10_supported": false,
+    "cross_domain_mean_difference_interval": [
+      -0.13805284019600966,
+      0.3596153401960096
+    ],
+    "no_optional_extension": true,
+    "old_protocols_unchanged": true
+  },
+  "paper_source": {
+    "status": "pass",
+    "files": [
+      "paper/figures/balanced_confirmation.pdf",
+      "paper/figures/unverified_mechanism.tex",
+      "paper/main.tex",
+      "paper/sections/abstract.tex",
+      "paper/sections/background.tex",
+      "paper/sections/conclusion.tex",
+      "paper/sections/evaluation_plan.tex",
+      "paper/sections/introduction.tex",
+      "paper/sections/limitations.tex",
+      "paper/sections/methodology.tex",
+      "paper/sections/pilot_results.tex",
+      "paper/sections/system_model.tex",
+      "paper/tables/balanced_confirmation.tex",
+      "paper/tables/comparators.tex"
+    ],
+    "citations": 17,
+    "labels": 4,
+    "issues": [],
+    "build_run": false,
+    "rendering_and_page_count": "Unverified; user checks Overleaf"
+  },
+  "publication_ready": false,
+  "tex_compiled": false,
+  "pushed": false
+}

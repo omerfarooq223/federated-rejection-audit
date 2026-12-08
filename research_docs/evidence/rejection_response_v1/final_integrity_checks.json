@@ -1,0 +1,142 @@
+{
+  "client_date": "2026-11-29",
+  "old_payloads_checked": 18632,
+  "old_payload_differences": [],
+  "archive_hashes": {
+    "research_docs/submission_review_rc1/research_artifact_rc1.zip": true,
+    "research_docs/submission_review_rc1/overleaf_rc1.zip": true,
+    "research_docs/submission_review_rc2/research_artifact_rc2.zip": true,
+    "research_docs/submission_review_rc2/overleaf_rc2.zip": true,
+    "research_docs/submission_review_rc3/research_artifact_rc3.zip": true,
+    "research_docs/submission_review_rc3/overleaf_rc3.zip": true,
+    "research_docs/submission_review_rc4/research_artifact_rc4.zip": true,
+    "research_docs/submission_review_rc4/overleaf_rc4.zip": true,
+    "research_docs/submission_review_rc5/research_artifact_rc5.zip": true,
+    "research_docs/submission_review_rc5/overleaf_rc5.zip": true,
+    "research_docs/submission_review_rc6/research_artifact_rc6.zip": true,
+    "research_docs/submission_review_rc6/overleaf_rc6.zip": true
+  },
+  "accepted_tracked_differences": [
+    ".gitignore"
+  ],
+  "new_experiment_exits": {
+    "metrics.exit": "0",
+    "wisdm_audit.exit": "0",
+    "example.exit": "0",
+    "wisdm.exit": "0",
+    "package.exit": "0",
+    "fsdd.exit": "0",
+    "fsdd_audit.exit": "0",
+    "metrics_audit.exit": "0"
+  },
+  "source_checks": {
+    "status": "pass",
+    "cited_references": 17,
+    "author_blocks": 4,
+    "tables": 2,
+    "measured_figures": 1,
+    "source_words": 2672,
+    "single_file_equivalence": true,
+    "frozen_external_configs_sources_data_unchanged": true,
+    "structural_checks": true,
+    "numerical_headlines_checked": true,
+    "tex_compilation": false,
+    "rendered_page_count": "User Overleaf check pending"
+  },
+  "artifact_extraction_check": {
+    "status": "pass",
+    "commands": [
+      {
+        "name": "verify",
+        "command": [
+          "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/bin/python",
+          "-B",
+          "verify_artifact.py"
+        ],
+        "exit_code": 0
+      },
+      {
+        "name": "metrics",
+        "command": [
+          "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/bin/python",
+          "-B",
+          "analysis/reviewer_response_metrics.py",
+          "--out",
+          "analysis/extraction_check_metrics"
+        ],
+        "exit_code": 0
+      },
+      {
+        "name": "fsdd_replay",
+        "command": [
+          "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/.venv-research-clean-py312/bin/python",
+          "-B",
+          "experiments/verification/audit_omission.py",
+          "--batch",
+          "experiments/results/proxy_external_fsdd_v1",
+          "--out",
+          "analysis/extraction_check_fsdd"
+        ],
+        "exit_code": 0
+      }
+    ],
+    "all_primary_metrics_match_after_extraction": true,
+    "external_case_audit_and_first_seed_model_replay_exact": true,
+    "temporary_extraction_cleaned": true,
+    "tex_build": false
+  },
+  "submission_performed": false,
+  "tex_compilation": false,
+  "paper_files": {
+    "paper/icit2027.tex": "41c89c3d91d17919ce5c9c816d7ad7c67eafdb9cb25ebbdb5e8b4f1a6457b0ad",
+    "paper/icit2027_standalone.tex": "652b4e83391eb1871f7c4b7a540e63aa7a47d61eeeef2dc6408aba62361f1c59",
+    "paper/references.bib": "6cc9093f247f92aa39c8cde9a1fbdf6bf1f507bda9a6d3e880a6da9db3a63861",
+    "paper/supplement.tex": "852b5a6fb39c805ac040a162819f24bf78b992c12cb9383010a07d4842db6db6",
+    "paper/main.tex": "dcd16396bc2d544c46fc0bf3d3bb9242178900f2f65169331195e3628c7ec7dc",
+    "paper/README.md": "b50a815071222af8ea095193be1ca0d1226022c816f3d08ab8ed8573ed7b5b92",
+    "paper/tables/architecture_sensitivity.tex": "81b0896e274fb3958ffc496600302353ffbf0a74aec8c6f3b73c1c346aa190c1",
+    "paper/tables/confirmation.tex": "57cb3234232402a11430117c66942b0bebb147f490501fe13dbea8945e12cefd",
+    "paper/tables/experiment_map.tex": "814af4b5c73b82b9a88016b6a308c6d8c2e6883263a6fba9e568c9512a8a82de",
+    "paper/tables/diagnostic_decisions.tex": "93cf373d21a1273703f7ac45f66a79bf85032f449f8bb3bbe1d69a54cef4cb15",
+    "paper/tables/external_participants.tex": "3f8cca389a5ee5819bf3b5e7301f5782c875b2118bbb03dfd9420301198253bb",
+    "paper/tables/balanced_confirmation.tex": "7e42bb1f1c50269d49df5eb2415f16ffe9e4b02f36c5a61b64bfb4bba9e49895",
+    "paper/tables/transfer_participants.tex": "261debf84fb835bc8549c9534033152e10c2fc666eef115e8c438f091984eeb2",
+    "paper/tables/external_utility.tex": "8496cac563b963a52ec42fbb6fe1096581d93809ea7227d1359ba2e1f5b35f4d",
+    "paper/tables/comparators.tex": "3d8c48cb94ccd14fa8c5439724ce15f0adaf43709859eb1b9120519ec5759c2d",
+    "paper/tables/diagnostic_transfer.tex": "4e40195aff6cba10d052354fcc337b3b40fcb623e906a5184911543869cfcdb4",
+    "paper/sections/architecture_sensitivity.tex": "1dfed8544f93522f0a2e5ca663b9e839dda2704e6cd988e763b4993c179b257d",
+    "paper/sections/audit_cost_details.tex": "47713c67c2a90d28fa531a1b3dc3754024b6e6b80b31027941a63a7e9fb49977",
+    "paper/sections/background.tex": "dbc502be1b36f7b298763c3e7875c4f6d702747248f3dd88b81f2304a93e0b85",
+    "paper/sections/fltrust_transfer_details.tex": "de51bfd08c47b73e00190e017f41ce904ab72df60272c0205e7118166d318d70",
+    "paper/sections/evaluation_plan.tex": "b3157247a374d30739363fc5235c2990e8f8536b2a896f640f7d9ec56de6f3a0",
+    "paper/sections/external_utility.tex": "c4a3db6bf8d8c2dac145c25b09a31f323799591a299d6cb4ee4bc95b22e6112f",
+    "paper/sections/conclusion.tex": "6aedbb63a8e8743488ec3390001ad81d7bcf40ae18707451c84e40c36d2d00d7",
+    "paper/sections/abstract.tex": "bb4551a7b53c7b949b26a08d083ddb34e1068130194105a9d695e9910575fede",
+    "paper/sections/external_utility_details.tex": "0eb9dd93d5910333bd23b08e0c30f47a2f7b35b7662775f32d20869e169eec3f",
+    "paper/sections/fltrust_transfer.tex": "583520254868638b6da2ab76f3382a80da92486b206d64d1f8abd8b289c8dde0",
+    "paper/sections/earlier_endpoints.tex": "2de3260a8a92565f34de7e7e4470794bb743b9900f2c801eaa43d2c52f347db4",
+    "paper/sections/related_work.tex": "a2e5d2f01c1225f376580f561b3f06e09c32faa3eed786cdba8ed5355b2163f5",
+    "paper/sections/system_model.tex": "775d446dc41ee52f7028238544383011a86fcb19ec3a1a93f8d08346bcdd576d",
+    "paper/sections/limitations.tex": "25625e89c1d2f18a0905c06143602c407fe76db631b72dcd5ea1b12f41f20891",
+    "paper/sections/introduction.tex": "4219bde3abda7aab1cfe66ffcda181fad48a0328e113b7214894fe19d48eff29",
+    "paper/sections/reviewer_response_details.tex": "be5ea2ce61df7d3f9fba0d1d6d821aad3cdd247cdd9cac85dd222b6daefd46f9",
+    "paper/sections/icit2027_body.tex": "841675618bed64c3c11942307770e85eb1d0d2b809518aeb82020fe7cf2058ab",
+    "paper/sections/methodology.tex": "9da776a8d34ec37b499503eeb98f3b5a3ace9aeab5a2760f6b74f194872662b7",
+    "paper/sections/pilot_results.tex": "df8b67cf570e60c05f7fed99b4a3f37ff22a62b00e8fe056f4b40040e81ad939",
+    "paper/sections/contextual_benchmark.tex": "131351edde772228c790eef5cc53a7a4a1c88cb678c32e8a920badf6eeabdb49",
+    "paper/figures/followup_cpu_summary.png": "87a41a9b66aa8bd81d0f38b82a5477a7d7989afceee108d75a0f3b0ec0a155b2",
+    "paper/figures/followup_cpu_summary.pdf": "99a282b16b63d146bf61616ba1f5fcb61183f9e2aaf5867ad91653957aac4ada",
+    "paper/figures/external_utility.pdf": "50be57c21facbd6b3602dbf4e883e4a0a4be0de219b009e8158cb3ecef8545a9",
+    "paper/figures/pilot_summary.pdf": "a0fb919ce8f6447152eb4986f43be82616a7486c927f29fba3f23578491deb99",
+    "paper/figures/balanced_confirmation.pdf": "245dde8bdf7fb994d5be52d70ccff7acbcd2fbb51e37c7efad030073e0e34a59",
+    "paper/figures/heldout_cpu_summary.png": "6d7c246d69ad6374a8ab060d8379e2798a5852579531d86399c793a5ae539030",
+    "paper/figures/pilot_summary.png": "bd3495b11694360fcaa7d9854974d598c4b26ee1482b68823c8bbec90281f76f",
+    "paper/figures/balanced_confirmation.png": "fe49be8d3c087d2968616b8a8e6720f437ec169a83d28bb8798f6a307dd6543c",
+    "paper/figures/heldout_cpu_summary.pdf": "d73c3eccfeacccbe139c34c8355ad694f5e2bcb59fc26d90c749cf1190b2385e",
+    "paper/figures/external_utility.png": "889ad74c259549c2c34041335fc9ca80c14bff7c749613a4470949991f061175",
+    "paper/figures/confirmation_trajectories.png": "1cab0246fcb41dfb027de583bb8c83099d1ab51d5eca0e4634693a4d07c5988f",
+    "paper/figures/proxy_example.tex": "f22b885be98bcc0a663af3305cb45923a83e83a568d2cd6ec55be89d426bc415",
+    "paper/figures/confirmation_trajectories.pdf": "73c50fa3074d2805f2c8c1ffbc1650e8038450437ecea21b9c5950655bc086ad",
+    "paper/figures/unverified_mechanism.tex": "faaea684da60fd8522512f71770bd830a631515d1128a10acb0f9e31c4d0b631"
+  }
+}

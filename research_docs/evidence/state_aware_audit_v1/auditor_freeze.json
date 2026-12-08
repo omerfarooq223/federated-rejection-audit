@@ -1,0 +1,11 @@
+{
+  "utc": "2026-11-26T00:05:45.153544+00:00",
+  "source_sha256": "ea1fe4414cc1085f65a84d0c1c2bc0f6335c33bb959432e6648b8d3a4a1543b7",
+  "selected_replays": [
+    "brae/calibration_000",
+    "brae/evaluation_000",
+    "fltrust/calibration_000",
+    "fltrust/evaluation_000"
+  ],
+  "scope": "No primary rule/profile/gate changed; independent auditor and preselected first-case replay code"
+}

@@ -1,0 +1,10 @@
+usage: bernstein_confirmation.py [-h] --out OUT [--fsdd-batch FSDD_BATCH]
+                                 [--wisdm-batch WISDM_BATCH]
+                                 [--seed-amendment SEED_AMENDMENT]
+
+options:
+  -h, --help            show this help message and exit
+  --out OUT
+  --fsdd-batch FSDD_BATCH
+  --wisdm-batch WISDM_BATCH
+  --seed-amendment SEED_AMENDMENT

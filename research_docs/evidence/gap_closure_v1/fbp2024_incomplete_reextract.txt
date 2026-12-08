@@ -1,0 +1,268 @@
+   Federated Behavioural Planes: Explaining the
+Evolution of Client Behaviour in Federated Learning
+
+
+                       Dario Fenoglio                                Gabriele Dominici
+               Università della Svizzera italiana              Università della Svizzera italiana
+                    Lugano, Switzerland                             Lugano, Switzerland
+                 dario.fenoglio@usi.ch                         gabriele.dominici@usi.ch
+
+                        Pietro Barbiero                                Alberto Tonda
+                Università della Svizzera italiana                        INRAE
+                     Lugano, Switzerland                                Paris, France
+                 pietro.barbiero@usi.ch                           alberto.tonda@inrae.fr
+
+                      Martin Gjoreski                               Marc Langheinrich
+               Università della Svizzera italiana              Università della Svizzera italiana
+                    Lugano, Switzerland                             Lugano, Switzerland
+                martin.gjoreski@usi.ch                         marc.langheinrich@usi.ch
+
+
+
+                                                    Abstract
+             Federated Learning (FL), a privacy-aware approach in distributed deep learning
+             environments, enables many clients to collaboratively train a model without sharing
+             sensitive data, thereby reducing privacy risks. However, enabling human trust
+             and control over FL systems requires understanding the evolving behaviour of
+             clients, whether beneficial or detrimental for the training, which still represents
+             a key challenge in the current literature. To address this challenge, we introduce
+             Federated Behavioural Planes (FBPs), a novel method to analyse, visualise, and
+             explain the dynamics of FL systems, showing how clients behave under two
+             different lenses: predictive performance (error behavioural space) and decision-
+             making processes (counterfactual behavioural space). Our experiments demonstrate
+             that FBPs provide informative trajectories describing the evolving states of clients
+             and their contributions to the global model, thereby enabling the identification of
+             clusters of clients with similar behaviours. Leveraging the patterns identified by
+             FBPs, we propose a robust aggregation technique named Federated Behavioural
+             Shields to detect malicious or noisy client models, thereby enhancing security and
+             surpassing the efficacy of existing state-of-the-art FL defense mechanisms. Our
+             code is publicly available on GitHub1 .
+
+
+1       Introduction
+Federated Learning (FL), a privacy-aware deep learning (DL) approach in distributed environments,
+is a dynamic system where many clients collaborate to train a model without sharing sensitive data,
+thus mitigating privacy risks [1, 2]. Analyzing the behaviour of FL systems is crucial to detect
+anomalies—such as distribution shifts [3, 4], biased data [5], or adversarial clients [6–9]—which
+may compromise the global model’s predictive performance and introduce biases into its decision-
+        Author contributions are detailed in the Acknowledgements section.
+    1
+        https://github.com/dariofenoglio98/CF_FL
+
+
+38th Conference on Neural Information Processing Systems (NeurIPS 2024).
+                                                 Counterfactuals Behavioural Plane                           small-MNIST Dataset
+          Client 1                                                                                  85
+
+                                                                                                    80
+
+
+
+
+                                                                                     Accuracy (%)
+                                                                                                    75
+          Client 2
+                                                                                                    70
+
+                                                    Errors Behavioural Plane                        65
+                                         Comp.
+          Client 3
+                            Server                                                                  60
+                                       incipal
+                                                                                                    55
+                                     2nd Pr
+          Attacker
+                                                                                                             No attack          DP I.Loss
+                                                                                                                 Type of Attack
+                                                       1st Principal Comp.                          Krum                 Trim           Ours
+                                                                                                    Median               RFA            Best Accuracy
+
+
+
+Figure 1: The Federated Behavioural Planes framework enables the visualization of client behaviour
+in FL from two perspectives: predictive performance (Error Behavioural Plane) and decision-making
+processes (Counterfactuals Behavioural Plane). It highlights client trajectories and similarities,
+offering insights into client interactions and supporting the introduction of a new and effective robust
+aggregation mechanism with performance that surpasses state-of-the-art baselines.
+
+
+making process. Various strategies have been developed to detect FL anomalies [10–15]. However,
+existing techniques are not designed to track, visualise, and explain how client behaviours affect the
+performance of the global model, thus limiting human trust and control on FL dynamics.
+Various studies have analysed models’ behaviour in terms of predictive performance and decision-
+making processes independently. Predictive performance behaviour is primarily investigated in the
+context of non-linear optimisation using behavioural spaces [16–18]. This technique allows the
+visualisation of the predictive diversity of a set of regression models by considering the vector of
+errors that each model produces on a set of samples. The decision-making process is studied mainly in
+explainable AI (XAI) research using, for example, counterfactual explanations [19]. Counterfactuals
+can be used to identify relevant input features used by a model to make predictions, thus describing
+the position and orientation of the model’s decision boundaries. However, these techniques have not
+yet been applied to FL systems, resulting in a lack of insight into how the behaviour of individual
+clients affects the overall model’s accuracy and decision-making capabilities, leading to inefficiency
+in the training process.
+To bridge this gap, we introduce Federated Behavioural Planes (FBPs), a method designed to
+visualise, explain, and give insights into the dynamics of FL systems. Our key innovation involves
+the creation of two behavioural planes for FL clients: one to highlight their predictive diversity and
+another to emphasise their decision-making process diversity via counterfactuals. Building on the
+client behaviour information provided by FBPs, to show their practical utility, we propose Federated
+Behavioural Shields, a robust aggregation mechanism that enhances security against malicious or
+noisy clients by accurately weighting the client models according to their constructive contributions
+during training. The results of our experiments demonstrate that: (i) counterfactual generators
+jointly trained with FL systems produce valid and client-specific counterfactual explanations which
+effectively describe clients’ decision-making diversity; (ii) FBPs facilitate the identification of clusters
+of clients with similar behaviours (e.g., normal vs. outlier clients), allowing for tracking of their
+trajectories during the entire training; (iii) Federated Behavioural Shields surpasses existing state-of-
+the-art defense mechanisms, demonstrating that the information contained in FBPs provides valuable
+descriptors of client behaviour.
+
+
+2   Background
+
+Federated learning. FL systems [20, 3] involve a network of K 2 N clients, coordinated by a
+central server, which collaboratively train a DL model. Each client k possesses a local and private
+dataset characterised by a set of z 2 N features x(k) 2 X (k) Rz and a set of u 2 N class labels
+y (k) 2 Y (k) f0; 1gu . In each training round t 2 N , each client trains a model f : X (k) ! Y (k)
+on local data to maximise the likelihood L( (k) j x(k) ; y (k) ). Once trained, clients send their local
+model’s parameters (k) (t) 2 Rq ; q 2 N to a central server which aggregates these parameters using
+a permutation-invariant aggregation : Rq K ! Rq (such as the mean or median). The server then
+
+
+                                                                   2
+sends the aggregated model parameters (t + 1) back to the clients to start a new training round:
+                                                  (k)
+                           (local training)             (t) = arg max L( (k) (t) j x(k) ; y (k) )               (1)
+                                                                         (k) (t)
+                                                                   M
+                                                                              (k)
+                             (aggregation)        (t + 1) =                         (t)                         (2)
+                                                                   k2K
+
+While FL is an efficient process to safeguard privacy, the inherent lack of direct control over each
+individual client makes FL systems particularly vulnerable to various poisoning attacks [6–9, 21,
+22, 14, 23–26]. These can be categorised into model and data poisoning attacks. Model poisoning
+involves altering gradients on compromised devices before transmission to the server [9, 14, 23, 24],
+while data poisoning indirectly manipulates gradients by tampering with training datasets on malicious
+devices [25, 27, 21].
+
+Counterfactual explanations. Counterfactual explanations [19] describe a model’s decision-
+making process by identifying minimal and plausible changes to an observed input’s features that
+lead to a desired model prediction. In explainable AI, finding counterfactual explanations is framed
+as an optimisation problem where the objective is to identify, for each sample x, the nearest data
+point x0 such that the classifier f ( ; x0 ) assigns a desired class label y 0 :
+                                       arg min
+                                            0
+                                               jjx         x0 jj       s.t.   f ( ; x0 ) = y 0                  (3)
+                                              x
+
+As a result, the variations in the input’s features between x and x0 offer actionable insights into how
+the model’s decisions can be altered, highlighting the most important features.
+
+Semantic and behavioural spaces. Semantic spaces [16, 17] represent the semantics of a model
+by considering the error vector e = [ (f ( ; xi ); yi )]i=1;:::;n that a model produces on a set of n 2 N
+samples, where could be the Mean Squared Error, for instance. Given a set of K models, the
+semantic space contains n-dimensional data points [e1 ; : : : ; eK ] 2 RK n . Behavioural spaces [18]
+summarise semantic spaces into lower-dimensional spaces applying a transformation n!m : Rn !
+Rm with m       n (typically m = 2 for most applications) i.e., n!m ([e1 ; : : : ; eK ]).
+
+3         Federated Behavioural Planes
+Problem definition: Given an FL system composed of a set of K clients with local data (x(k) ; y (k) )
+and models f ( (k) ), we aim to analyse the evolution of the system to understand how clients impact
+the global model’s predictive performance and decision-making over time. In Section 3.1, we
+introduce what drives our method and formalise the problem. In Section 3.2, we introduce Federated
+Behavioural Planes (FBPs), describing its components in more detail: the Error Behavioural Plane
+(Section 3.3) and the Counterfactual Behavioural Plane (Section 3.4). Finally, in Section 3.5, we
+introduce Federated Behavioural Shields, a new robust aggregation mechanism to enhance security in
+FL systems, showing a practical application of FBPs.
+
+3.1        Dynamic behaviour of federated learning
+
+FL is a dynamic process transitioning from a state where all participating clients behave randomly
+to a state where the behaviour of participating entities becomes coherent (the parameters of client
+models tend to converge to values which lead to high model accuracy). Thus, FL systems can be
+effectively analysed through the lens of dynamical systems using tools traditionally employed for
+such studies, such as differential equations. Defining b( (k) ) as the evolving state of the behaviour of
+the client k at time t, we introduce two primary forces that influence b( (k) ): g( (k) ; x(k) ; y (k) ), the
+local training dynamics, which drives the client
+                                              L towards     its local optimum by leveraging information
+from the local dataset (x(k) ; y (k) ); and b  k2K
+                                                      (k)
+                                                              b( (k) ), a correction term that periodically
+           (k)
+aligns b(      ) with the aggregated state of all clients within the federated system. These dynamics
+can be encapsulated in the following differential equation2 , which describes how client behaviours
+evolve during training and are influenced by internal forces within the FL system:
+      2
+          For simplicity, we omit the dependency on the time variable t in our notation for variables b and .
+
+
+                                                                   3
+                                                                   "                   !                 #
+                  (k)
+            db                 (k)    (k)        (k)
+                                                                           M
+                                                                                 (k)               (k)
+                        =g           ;x     ;y         (1   T) +       b                    b                  T       (4)
+                 dt
+                                                                           k2K
+                                                                                                    P1
+Here, T is characterised by a periodic Dirac delta function, defined as T =                              r=0   (t   r T ),
+which triggers instantaneous adjustments at intervals determined by period T .
+
+3.2   Federated Behavioural Planes (FBPs)
+
+Instead of finding a general analytical solution for Equation 4 (which is not trivial and requires
+strong assumptions on its components), we aim to empirically analyse the phase space of a FL
+system by considering different descriptors of client behaviours. More specifically, we focus on
+investigating (i) the predictive performance, evaluating how well the model is solving the task, and (ii)
+the decision-making process, as it contains information on how the model is solving the task. During
+each round, client behaviours are assessed through their respective models on the server, utilising
+a server-owned dataset reserved for this evaluation phase. This methodology aligns with existing
+protocols [9, 14, 28–32]. Each client behaviour is visualised through a two-dimensional plane: Error
+Behavioural Plane representing predictive performance and the Counterfactual Behavioural Plane
+to illustrate decision-making processes, collectively referred to as Federated Behavioural Planes.
+However, this framework offers a general approach to visualise and monitor different descriptors of
+the client behaviours simultaneously, which can be customised through specific functions, enabling
+the creation of additional planes.
+
+3.3   Error Behavioural Plane (EBP)
+
+To comprehensively evaluate each model from the predictive performance point of view, we analyse
+the errors made by the model on all samples, rather than relying solely on a simpler aggregate metric,
+such as loss or error [14]. This approach enables a more detailed examination of the differences in the
+model’s performance as observed by Mouret and Clune [18]. Following the methodology proposed
+by Zhang et al. [33], we first construct a semantic error space for each model and then map it to a
+reduced space, called Error Behavioural Plane (EBP).
+Definition 3.1 (Error Behavioural Plane). Given a model f , parametrised with a set of weights
+  (k)
+      (t), related to the client k at round t, a dataset (x(server) ; y (server) ), owned by the server, and a
+dimensionality reduction technique n!2 , the representation e(k) (t) 2 R2 in the EBP of the client k
+is the following:
+                                          h                                     i
+                                                        (server)       (server)
+                       e(k) (t) = n!2 f ( (k) (t); xi            ) yi                                      (5)
+                                                                                       i=1;:::;n
+
+
+It is worth noting that two clients, despite having similar accuracy or loss, may receive significantly
+different representations in the EBP if they produce errors on distinct subsets of samples. In contrast,
+clients whose trajectories in the EBP converge over time form clusters representing clients whose
+predictive performance is similar on the same set of samples. However, clusters and trajectories in the
+EBP do not explain the decision-making process that leads to a prediction. This information could be
+used to further distinguish different types of clients and can be analysed using counterfactuals.
+
+3.4   Counterfactual Behavioural Plane (CBP)
+
+The analysis of a model’s decision-making process is the main research objective of explainable
+AI. Counterfactual explanations represent one of the most effective techniques as they give insights
+concerning the position and orientation of decision boundaries. Similar counterfactual explanations
+indicate models having similar decision boundaries, i.e. models taking decisions using a similar
+decision-making process. To this end, most differentiable counterfactual generators are trained to
+model the training data distribution [34, 35], thus potentially providing insights on non identical
+distributions in clients’ data. To produce these explanations, clients’ predictive models should be
+concurrently trained with a counterfactual generator. Additional information on the optimisation
+objective are provided in Appendix A.2, A.3. To obtain the Counterfactual Behavioural Plane (CBP),
+we first compute the distances between the counterfactual distribution generated by the server using a
+
+
+                                                            4
+

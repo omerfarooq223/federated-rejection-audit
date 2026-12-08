@@ -1,0 +1,42 @@
+{
+  "reproduced": {
+    "accuracy": 0.92,
+    "macro_f1": 0.9183967673377659,
+    "round": 20,
+    "seed": 42,
+    "dataset": "digits",
+    "method": "brae_sign_flip",
+    "online_clients": 10,
+    "used_clients": 7,
+    "detected": 3,
+    "packet_loss": 0.0,
+    "byz_frac": 0.3,
+    "alpha": 0.5,
+    "skipped": 0,
+    "elapsed_sec": 1.824723243713379
+  },
+  "archive": [
+    {
+      "accuracy": 0.92,
+      "macro_f1": 0.918396767337766,
+      "round": 20,
+      "seed": 42,
+      "dataset": "digits",
+      "method": "brae_sign_flip",
+      "online_clients": 10,
+      "used_clients": 7,
+      "detected": 3,
+      "packet_loss": 0.0,
+      "byz_frac": 0.3,
+      "alpha": 0.5,
+      "skipped": 0,
+      "elapsed_sec": 3.315896511077881
+    }
+  ],
+  "delta": {
+    "accuracy": 0.0,
+    "macro_f1": -1.1102230246251565e-16,
+    "detected": 0.0,
+    "used_clients": 0.0
+  }
+}

@@ -1,0 +1,996 @@
+                                                                                        ASFL-IoT | RESEARCH DOSSIER
+
+
+
+
+                             UNIVERSITY OF MANAGEMENT AND TECHNOLOGY                              RESEARCH
+                                  SCHOOL OF ARTIFICIAL INTELLIGENCE                               PROPOSAL
+
+
+
+
+          Model-Mediated Exclusion of Honest
+          Minority Clients in Byzantine-Robust
+           Asynchronous Federated Learning
+              Research-paper draft + Experimental Protocol + Replication Handoff
+
+                       FOLLOW-UP TO THE ACCEPTED ASFL-IoT CONFERENCE PAPER
+
+
+
+
+SUBMISSION DETAILS
+Course                        Blockchain Technology and Applications
+
+Section                       A1 and D1 Collaboration
+
+Instructor                    Ms. Fatima Tariq
+
+Semester / Session            7th Semester BS (AI)
+
+Submission date               1st November, 2026
+
+
+
+
+RESEARCH TEAM
+
+No.           Student Name                                             Student ID
+
+
+1             Muhammad Umar Farooq (A1)                                F2023376310
+
+2             Hasaan Ahmad (D1)                                        F2023376068
+
+3             Muhammad Ahmad Nasir (D1)                                F2023376268
+
+
+
+Department of Artificial Intelligence
+
+
+
+
+                                                                                    RESEARCH DRAFT • 11 NOV 2026 | 1
+                                                                                                ASFL-IoT | RESEARCH DOSSIER
+
+
+
+DOCUMENT CONTROL AND USE
+
+  CRITICAL STATUS NO NEW PAPER RESULT HAS YET BEEN DEMONSTRATED
+  This document packages a proposed second-paper problem, verified repository observations, a strong falsification protocol, an
+  experimental implementation plan and an editable manuscript scaffold. It does not claim that trust-starvation exists in the
+  supplied code or that publication novelty is proven.
+
+
+
+Item                                Current status / interpretation
+
+                                    Accepted six-page IEEE ICES&T 2026 conference paper; uploaded PDF is the source of
+Original ASFL-IoT manuscript
+                                    manuscript-level claims.
+
+                                    Supplied ASFL-IoT-Research-main.zip; persistent BRAE-to-DATT trust feedback is absent
+Original implementation
+                                    in the inspected version.
+
+                                    Whether exclusions made by BRAE alter future global states and thereby cause additional
+Follow-up question
+                                    honest-minority-client rejection.
+
+                                    Unverified. Related work already addresses non-IID false positives, long-tail client selection,
+Novelty
+                                    rehabilitation and robust partial participation.
+
+                                    Instrument first; conduct one controlled counterfactual pilot; terminate if model-mediated
+Next decision
+                                    exclusion is absent or undifferentiated.
+
+                                    Editable research manuscript, detailed experimental protocol, and independent collaborator /
+Purpose of this file
+                                    LLM handoff.
+
+
+
+Executive Research Synopsis
+The accepted ASFL-IoT work integrates dynamic trust admission (DATT), Byzantine filtering (BRAE),
+asynchronous aggregation (AsyncFLP), sensitivity-aware noise (SADP), and personalized local heads (PFL). Its
+manuscript recognizes that robust filtering may misclassify honest non-IID clients as anomalous. The uploaded
+source clarifies that client trust and anomaly telemetry are newly sampled each round and BRAE outcomes are
+not stored as persistent per-client trust updates. Accordingly, the initially proposed trust-state feedback
+mechanism is not an observed property of this code.
+The remaining, narrower hypothesis is model-mediated exclusion: filtering an honest minority client at time t
+changes the global parameter trajectory; that change may make the same client’s subsequent local model more
+atypical and increase the probability of later exclusion. This document develops that possibility as a falsifiable
+causal question, not an established discovery. Before proposing a mitigation algorithm, the team must rule out
+ordinary client imbalance, dropout, selection-budget effects, implementation artifacts, and already published
+rehabilitation mechanisms.
+
+  DECISION RULE EVIDENCE BEFORE INVENTION
+  A successful pilot must establish the feedback mechanism using paired, controlled trajectories. Only then should the team
+  formulate a new learning method and compare it with ConTaFL, TAFL, FLAURA and other strong baselines.
+
+
+
+
+                                                                                         RESEARCH DRAFT • 11 NOV 2026 | 2
+                                                                                              ASFL-IoT | RESEARCH DOSSIER
+
+
+
+PART I | RESEARCH-PAPER WORKING DRAFT
+
+
+1. Abstract and Positioning
+Provisional research title
+Model-Mediated Exclusion of Honest Minority Clients in Byzantine-Robust Asynchronous Federated Learning
+
+Proposed abstract — hypothesis only
+Byzantine-robust federated learning must suppress malicious model updates without systematically excluding
+honest participants whose local distributions differ from those of the majority. In asynchronous and non-
+independent, non-identically distributed (non-IID) systems, exclusion can also alter subsequent optimization
+trajectories. This study proposes to test a specific causal hypothesis: rejection of an honest minority-client
+update may move the global model away from that client’s distribution, increasing its future update discrepancy
+and rejection probability. We use the accepted ASFL-IoT framework as a reproducible starting point, while
+distinguishing its existing, stateless trust-admission implementation from a hypothetical persistent-trust
+mechanism. We specify matched counterfactual simulations, client-level audit traces, non-IID and availability
+controls, and evaluation on public IoT data. The decisive criterion is whether intervention on a client’s current
+aggregation status causally changes its later anomaly and admission outcomes, beyond ordinary sampling bias.
+This is an experimental research protocol; quantitative findings, a validated new algorithm, and publication
+claims will be developed only if the falsification pilot succeeds.
+Keywords: federated learning; Byzantine robustness; non-IID heterogeneity; asynchronous learning; client selection; minority-data
+participation; counterfactual evaluation; IoT.
+
+
+2. Introduction and Motivation
+Federated learning (FL) coordinates models trained on distributed clients without requiring their raw records to
+be centralized. This architecture is attractive for IoT systems, where devices experience heterogeneity in data,
+availability, compute capacity, and trustworthiness. Robust aggregation and admission filters reject anomalous
+updates to reduce poisoning, but heterogeneous local distributions may cause legitimate update vectors to differ
+substantially from a fleet majority [1–3].
+The accepted ASFL-IoT paper studies a multi-module round lifecycle and reports strong outcomes in selected
+controlled attack and connectivity settings [1]. It also acknowledges that an aggressive BRAE filter can
+incorrectly flag honest non-IID updates. This concern becomes more subtle when exclusion is repeated across
+rounds: exclusion is not merely a one-round classification error; it changes which data shape the global model.
+A causal claim, however, requires observing whether exclusion itself worsens future acceptance, not merely
+finding that unusual clients are frequently rejected.
+The supplied source repository offers an experimentally useful but narrower starting point. Trust scores and
+anomaly telemetry are sampled afresh each round in its orchestrator; a BRAE failure is not propagated to a
+client-specific persistent trust state. Thus the original system cannot be cited as already exhibiting trust-score-
+mediated starvation. The present proposal instead considers model-mediated feedback through the global
+parameters and staleness state. The resulting research question is testable using controlled simulation and public
+datasets, with no physical IoT hardware required for the initial pilot.
+
+2.1 Research motivation
+•   Security–participation tension: stricter anomaly rejection may improve attack tolerance at the expense of
+    honest minority representation.
+•   Dynamic rather than static concern: a rejected update changes the model learned by the remaining clients;
+    any future impact must be measured causally.
+•   Implementation-grounded opportunity: the existing code offers DATT, BRAE, AsyncFLP and PFL
+    modules and a test suite, making a constrained study feasible.
+
+                                                                                        RESEARCH DRAFT • 11 NOV 2026 | 3
+                                                                                                  ASFL-IoT | RESEARCH DOSSIER
+
+
+
+•     Novelty risk: 2026 work already studies long-tail-aware client selection, trust recovery, adaptive filtering
+      and robust partial participation. The specific feedback effect must be distinguished from these established
+      topics.
+
+2.2 Scope boundary
+
+    SCOPE WE DO NOT CLAIM ANY OF THE FOLLOWING
+    The original ASFL-IoT source has persistent per-client trust rehabilitation; the feedback cycle is already proven; a simple
+    fairness-aware threshold is novel; the current Gaussian-noise implementation provides a formal end-to-end differential-
+    privacy guarantee; or the new study is already ready for conference submission.
+
+
+
+3. Related Work and Collision Assessment
+A conference-grade contribution must distinguish this study from three established lines: robustness under
+heterogeneous data, client selection and long-tail fairness, and recovery/reputation under intermittent
+participation. The table identifies concrete overlaps rather than using absence of an exact paper title as evidence
+of novelty.
+
+Prior work                       Documented technical overlap                           What a follow-up must establish
+
+                                 Joint lifecycle of admission, filtering, staleness,
+                                                                                        A different mechanism or method, not
+ASFL-IoT (accepted, 2026) [1]    privacy noise and personalization; acknowledges
+                                                                                        repackaging the five modules.
+                                 false rejection of benign non-IID updates.
+
+                                 Adaptive trust, hard/soft aggregation and preserving   Causal exclusion feedback not captured by
+FLAURA (2026) [2]
+                                 benign heterogeneous updates.                          ordinary hard-filter/soft-weight comparisons.
+
+                                 Long-tail-aware selection, reliability weighting and   A distinct dynamic mechanism, estimand and
+ConTaFL (2026) [3]
+                                 client rehabilitation; includes TON-IoT tests.         learning contribution beyond rehabilitation.
+
+                                 Detection, probationary isolation and controlled       Evidence or method not reducible to staged
+TAFL (2026) [4]
+                                 reintegration of anomalous clients.                    trust recovery.
+
+                                 Byzantine robustness under partial participation via   Strong comparison for participation-driven
+DeMoA / ICML (2026) [5]
+                                 cached momentum.                                       effects and attack robustness.
+
+                                 Separates non-IID heterogeneity from malicious         More than a new distance/similarity metric for
+BPFLH (2026) [6]
+                                 gradients in a secure robust FL scheme.                honest clients.
+
+                                 Recoverable reputation and auditable aggregation       Do not claim recoverable trust as a new
+TrustFL-Chain (Nov. 2026) [7]
+                                 decisions.                                             contribution.
+
+
+
+Novelty status: unresolved. These papers materially constrain the space for a separate contribution. The next
+paper cannot depend on novelty of “honest non-IID clients can be falsely rejected” or of “allow rejected clients
+to return.” The potentially differentiating question is whether a measurable, endogenous, long-horizon
+amplification process exists under an explicit counterfactual intervention and whether a mitigation can target it
+without weakening Byzantine defense.
+
+
+4. Reproducible Baseline and System Model
+4.1 Original ASFL-IoT modules
+
+Module        Manuscript role                              Observed code behavior relevant to this study
+
+
+
+
+                                                                                           RESEARCH DRAFT • 11 NOV 2026 | 4
+                                                                                                  ASFL-IoT | RESEARCH DOSSIER
+
+
+
+
+Module       Manuscript role                             Observed code behavior relevant to this study
+
+                                                               Per-round sampled trust and anomaly inputs; only threshold/fleet
+DATT         Dynamic risk-coupled admission [1].
+                                                               statistics persist.
+
+                                                         Acts on flattened full model parameter vectors; returns keep indices and
+BRAE         Median/MAD and cosine screening [1].
+                                                         diagnostics.
+
+AsyncFLP     Staleness-aware aggregation [1].            Normalizes exp(−λτᵢ) among retained clients; rejected clients remain stale.
+
+                                                         Applies parameter noise after aggregation; formal accountant is not shown in
+SADP         Layer-sensitive noise mechanism [1].
+                                                         supplied module.
+
+             Shared body and local classification head
+PFL                                                      Client local head can be updated prior to BRAE acceptance.
+             [1].
+
+
+
+4.2 Explicit system model
+Let i index N clients, t index communication rounds, Dᵢ denote a client’s local distribution, θₜ the global model
+parameters, and uᵢ,ₜ the model parameters produced by local training starting from θₜ. Let oᵢ,ₜ indicate whether
+the client is online, aᵢ,ₜ indicate DATT admission, and bᵢ,ₜ indicate BRAE retention conditional on admission and
+participation. Let wᵢ,ₜ denote its normalized aggregation weight. A successful aggregate depends only on clients
+with oᵢ,ₜ aᵢ,ₜ bᵢ,ₜ = 1.
+
+θₜ₊₁ = A( { uᵢ,ₜ , wᵢ,ₜ : oᵢ,ₜ aᵢ,ₜ bᵢ,ₜ = 1 } )
+
+
+The new study tracks each honest client’s later discrepancy dᵢ,ₜ = ∥uᵢ,ₜ − median({uⱼ,ₜ})∥ and its BRAE retention,
+even when that client’s data are underrepresented. The precise metric must match the actual filter: in this
+repository it uses distances between flattened parameter vectors and a cosine screen against the current global
+parameter vector. Update-delta alternatives are valid ablations, not a retroactive description of the original
+algorithm.
+
+4.3 Threat and availability assumptions
+•     The coordinator is trusted to execute the experiment and access per-client diagnostics; this does not imply it
+      is private from those same client updates.
+•     Byzantine participants may submit manipulated model parameters (sign flip, Gaussian attack, model
+      replacement); their identity is known only to the experiment simulator for evaluation and intervention, not
+      exposed to a deployable defense.
+•     Honest clients can have non-IID or long-tailed data, different sample sizes, intermittent connectivity and
+      delayed updates.
+•     The proposed causal probe is an offline simulation, not evidence of on-device energy, radio, latency or
+      hardware reliability.
+
+
+5. Research Questions, Hypotheses and Causal Estimand
+5.1 Research questions
+    1. RQ1 — Can a legitimately trained, low-prevalence client be repeatedly rejected by BRAE in the absence of
+        Byzantine behavior?
+    2. RQ2 — Conditional on the same starting model, partitions and external connectivity, does rejecting that
+       client at round t cause higher anomaly or rejection risk in later rounds?
+
+
+
+
+                                                                                            RESEARCH DRAFT • 11 NOV 2026 | 5
+                                                                                   ASFL-IoT | RESEARCH DOSSIER
+
+
+
+ 3. RQ3 — If the effect exists, does it persist when participation budget, client sample counts, attack rate, and
+     data imbalance are controlled?
+ 4. RQ4 — Does a prospective mitigation deliver a better robustness–minority-utility trade-off than FLAURA,
+     ConTaFL/TAFL-inspired recovery and matched-budget alternatives?
+
+5.2 Null and alternative hypotheses
+H₀ (no model-mediated feedback): Under matched initial states and exogenous randomness, a one-round
+intervention to reject an honest client does not systematically increase that client’s future BRAE anomaly or
+exclusion relative to the paired inclusion trajectory.
+H₁ (model-mediated feedback): Under a prespecified non-IID configuration, rejecting an honest minority client
+causes a persistent increase in its future anomaly or exclusion and reduces its population-specific utility; the
+effect is not fully explained by random selection or connectivity.
+
+5.3 Intervention estimand
+
+Δ(h) = E[ bᵢ,ₜ₊ₕ( forced reject at t ) − bᵢ,ₜ₊ₕ( forced include at t ) ]
+
+
+Here b denotes future rejection (1 = rejected) rather than retained status, and h is a prespecified future horizon
+(for example, 1, 3, 5 and 10 rounds). The two trajectories must share identical starting weights, client data,
+availability traces, Byzantine identities and pre-intervention randomness. Post-intervention model divergence is
+the mechanism of interest, not a nuisance to remove.
+A positive Δ(h) is evidence of causal amplification only if future rejection is evaluated consistently for both
+branches, including shadow-scored updates from clients that a particular policy would otherwise exclude before
+BRAE. Repeated rejection without the intervention contrast is not sufficient.
+
+5.4 Why a mathematical counterexample matters
+Non-IID data alone does not imply increasing anomaly. For example, consider two one-dimensional quadratic
+client objectives fA(w)=½(w−a)² and fB(w)=½(w−b)² with equal curvature. Their gradients differ by b−a,
+independent of w. Excluding population B can move the model, but the raw cross-population gradient difference
+need not grow. A rigorous theory paper must specify stronger conditions, such as unequal curvature or model-
+dependent update geometry, and prove a claim rather than assume universal starvation.
+
+
+6. Experimental Methodology
+6.1 Stage 0: Establish a canonical baseline
+Preserve a checksum-identified copy of the accepted source and the original manuscript. Select one canonical
+entrypoint for reproducing published experiments (notebook or script); document any differences in aggregation
+windows, attack sampling or trust simulation. Run the repository tests, fix deterministic failures in a separate
+branch, and log package versions, seeds and dataset hashes.
+
+6.2 Stage 1: Logging-only instrumented baseline
+Modify the orchestrator only to record each round’s client-level state and filter decisions. Do not add persistent
+trust, change the filter thresholds or alter inclusion policy during this stage. Logging must include candidates
+screened before BRAE, decisions, anomaly geometry, class composition and per-client evaluation metrics.
+Validate that logging does not change aggregate accuracy or model weights beyond numerical tolerance.
+
+
+
+
+                                                                             RESEARCH DRAFT • 11 NOV 2026 | 6
+                                                                                         ASFL-IoT | RESEARCH DOSSIER
+
+
+
+6.3 Stage 2: Paired causal interventions
+Choose a pre-intervention round in which an honest minority client is eligible and BRAE flags its update. Clone
+the full simulation state into paired branches. Branch A applies the unmodified rejection. Branch B forces
+inclusion of that one verified-honest update for diagnostic purposes. Then run both branches on identical future
+external random traces. Repeat over multiple clients, intervention rounds, partitions and seeds, with matched-
+budget controls to separate representation gain from a larger client sample.
+
+6.4 Stage 3: Real IoT data and independent confirmation
+After the synthetic pilot establishes a nontrivial effect, replace arbitrary simulated clients with natural device-
+based partitions where available. N-BaIoT and TON_IoT are accessible research candidates, but device identity,
+class coverage, temporal capture boundaries and label leakage must be audited. Cyberattack labels in data are
+the supervised task labels; they are not by themselves proof that a federated participant is Byzantine.
+
+6.5 Stage 4: Method research — conditional
+Do not design a new defense before Stage 2. If feedback is established, first formulate the needed property (e.g.,
+avoiding endogenous escalation in false rejections under a bounded Byzantine fraction) and then identify a
+mechanism demonstrably distinct from recovery/probation policies, static selection floors, and learned
+aggregation weights. Any proposed intervention must preserve attack resistance and use only deployable
+observables.
+
+
+7. Planned Analysis, Results Templates and Discussion
+    INTEGRITY NO STUDY RESULTS ARE INSERTED HERE
+    All tables below are templates. Replace “TBD” only with measured runs and retain the seed, dataset, sample size and
+    implementation version that produced each estimate.
+
+
+7.1 Hypothesis test summary — to complete after the pilot
+
+Question     Primary endpoint                                               Result                 Decision
+
+RQ1          Honest-minority BRAE rejection rate vs majority clients        TBD                    Pending
+
+RQ2          Paired Δ(h) in future rejections, anomaly trajectories         TBD                    Pending
+
+RQ3          Effect after matched selection and availability controls       TBD                    Pending
+
+RQ4          Minority recall vs Byzantine attack success across baselines   TBD                    Pending
+
+
+
+
+7.2 Minimum figures for a meaningful manuscript
+•     Figure A — Round-level plot of minority/majority admission, BRAE rejection and participant counts;
+      annotate intervention time.
+•     Figure B — Paired trajectories of BRAE distance and cosine scores under rejection versus forced inclusion.
+•     Figure C — Counterfactual Δ(h) by horizon, seed, minority share and availability regime, with uncertainty
+      intervals.
+•     Figure D — Robustness–fairness frontier: malicious update acceptance/attack success against worst-client
+      accuracy and minority-class recall.
+•     Figure E — Falsification controls: equal-curvature toy model, no-Byzantine control, matched-budget
+      random rejection, and filter-disabled arm.
+
+
+
+                                                                                     RESEARCH DRAFT • 11 NOV 2026 | 7
+                                                                                  ASFL-IoT | RESEARCH DOSSIER
+
+
+
+7.3 Required reporting distinction
+Separate original-paper baseline results (quoted from [1]) from new-pilot measurements and from subsequent
+method-comparison results. The accepted manuscript’s numerical outcomes should not be re-presented as new
+empirical evidence. If a study is negative, report the absence of amplification and what assumptions were
+insufficient; a negative result may be informative but is not automatically sufficient for a regular conference
+paper.
+
+7.4 Discussion questions
+•   Does the observed rejection depend on model-state feedback, staleness accounting, or both?
+•   Is the effect due to raw full-parameter geometry rather than true update directions?
+•   Does personalization reduce minority harm even when a shared-body update is filtered?
+•   Do existing rehabilitation/representation-aware methods already prevent the effect?
+•   What would an adversarial client exploit in a policy that preserves minority participation?
+
+
+8. Limitations, Ethics and Provisional Conclusion
+This research protocol is based on an accepted six-page paper, a specific uploaded source snapshot, and a
+selected set of recent research. The literature comparison is not a guarantee that every preprint is covered.
+Simulation results would not establish real-world device availability or clinical/safety outcomes. A common
+coordinator can inspect individual updates in the current implementation, so claims about differential privacy
+against that coordinator require separate proof. Public IoT telemetry may reflect laboratory collection protocols
+rather than representative field distributions.
+The provisional conclusion is methodological: the code supports a falsifiable model-mediated exclusion
+investigation, but it does not demonstrate persistent trust-feedback starvation. The team should use the pilot to
+determine whether a distinct causal mechanism exists before committing to a new algorithm or publication
+target.
+
+
+
+
+                                                                             RESEARCH DRAFT • 11 NOV 2026 | 8
+                                                                                                            ASFL-IoT | RESEARCH DOSSIER
+
+
+
+PART II | EXECUTION AND HANDOFF BLUEPRINT
+
+
+9. Source-Code Audit and Implementation Corrections
+The following observations come from the supplied ASFL-IoT-Research-main.zip source audit, not an inference
+from the paper title or figure. Paths are relative to the root of the extracted project.
+
+Path / location                   Verified behavior                                                  Action required
+
+                                  Trust~Normal(0.72,0.08) and anomaly~Beta(1.2,10.0)×0.35            Do not describe as persisted client trust; log
+asfl_iot/federated.py:127–139
+                                  generated each round.                                              scores and actual IDs.
+
+                                  Penalty uses fleet-mean decline, raw-trust IQR, threshold          Preserve as code baseline; document
+asfl_iot/datt.py
+                                  inertia and clipping.                                              disagreement with manuscript Eqs. (2)–(3).
+
+                                  BRAE filters current candidate models; no return path to           Add event log; keep rejection as existing
+asfl_iot/federated.py:230–241
+                                  client-specific trust.                                             policy.
+
+                                                                                                     Log both quantities, threshold and cohort
+asfl_iot/brae.py:39–62            MAD distance and cosine use flattened full parameter vectors.
+                                                                                                     median; add delta geometry only as ablation.
+
+                                  Uses staleness weights; original αᵢ coefficient not used in code   Keep exact original behavior in baseline; test
+asfl_iot/asyncflp.py
+                                  path.                                                              trust-weighted variant separately.
+
+                                                                                                     Track whether local-head update masks
+asfl_iot/federated.py:214–216     Local PFL head saved before filtering.
+                                                                                                     exclusion consequences.
+
+                                                                                                     Keep privacy outside the main causal claim
+                                  Adds Gaussian parameter noise without a visible full DP
+asfl_iot/sadp.py                                                                                     until formal mechanism/accounting is
+                                  accountant.
+                                                                                                     specified.
+
+
+
+Source audit execution reported nine passing unit tests and one synthetic BRAE outlier rejection in a no-attacker
+diagnostic; it did not report a long-horizon minority-client study. A rerun of the packaged trust script gave a
+different trust-admission summary from archived results because the notebook and script use different
+experiment windows and parameter sampling. Reconcile entrypoints before reusing the older numbers.
+
+
+10. Instrumentation and Event-Log Schema
+10.1 Required log fields
+
+Field                                                     Type / example                      Why it is required
+
+run_id, code_sha, config_hash                             string                              Provenance and reproducibility
+
+seed, round, client_id                                    int                                 Join traces without index confusion
+
+honest_or_byzantine, minority_group                       enum (simulation-only)              Measure true false rejection and attack success
+
+online, admitted_datt, entered_brae                       Boolean                             Disentangle availability, admission and BRAE
+
+trust_score, anomaly_input, datt_threshold                float                               Check synthetic telemetry and admission decisions
+
+brae_distance, brae_mad, brae_cutoff                      float                               Explain exclusion via robust distance
+
+brae_cosine, brae_cosine_cutoff                           float                               Explain directional screen
+
+retained, rejection_reason                                bool, enum                          Classify mechanism
+
+
+
+
+                                                                                                     RESEARCH DRAFT • 11 NOV 2026 | 9
+                                                                                                           ASFL-IoT | RESEARCH DOSSIER
+
+
+
+
+Field                                                      Type / example                   Why it is required
+
+staleness_before, staleness_after, agg_weight              float                            Quantify asynchronous contribution
+
+local_loss, local_macro_f1, minority_recall                float                            Measure per-client learning and minority coverage
+
+dataset_partition_hash, availability_trace_id              string                           Prevent data or network drift across counterfactuals
+
+intervention_id, branch_name                               string                           Link paired causal trajectories
+
+
+
+Use one row per (run, round, client) even when the client is offline or excluded by DATT. Missing
+measurements should be explicit NA rather than zero. If an otherwise unobserved BRAE score is needed,
+compute a shadow local update for diagnostics without adding it to aggregation, and label it as shadow-
+measured.
+
+10.2 Suggested folder layout
+•    experiments/source_snapshot/ — preserved, read-only accepted implementation
+•    experiments/pilot/src/ — logging-only fork and controlled interventions
+•    experiments/pilot/configs/ — YAML or JSON for each arm; no hidden constants
+•    experiments/pilot/traces/ — deterministic availability and attack schedules
+•    experiments/pilot/results/raw/ — per-client, per-round Parquet or CSV logs
+•    experiments/pilot/results/summary/ — paired estimates and figures
+•    experiments/pilot/tests/ — invariance, clone-state and leakage tests
+•    experiments/pilot/reports/ — decisions, anomalies, negative cases and run manifests
+
+
+11. Counterfactual Pilot Arms and Control Matrix
+Arm                                     Change relative to original                                      Scientific purpose
+
+                                                                                                         Baseline; measure actual model-
+A — Original                            DATT + BRAE + AsyncFLP, no persistent trust added.
+                                                                                                         mediated exclusion.
+
+                                        Use same precomputed candidate and availability setup;           Determine whether filter contributes to
+B — BRAE disabled
+                                        no BRAE rejection.                                               minority underlearning.
+
+                                        Drop the same number of eligible clients per round at            Separate selective bias from simple
+C — Matched random exclusion
+                                        random, preserving budget.                                       reduction of updates.
+
+                                        At preselected intervention, override a rejected verified-       Paired estimate of causal feedback;
+D — Forced honest inclusion
+                                        honest minority update.                                          diagnostic oracle, not deployable.
+
+                                        Evaluate MAD-only, cosine-only, different fixed
+E — Threshold / cosine ablation                                                                          Locate which component drives error.
+                                        thresholds.
+
+                                        Implement an accessible version of a strong 2026                 Assess whether known methods
+F — Published robust baseline
+                                        comparator where reproducible.                                   already solve the problem.
+
+
+
+11.1 Factorial stressors
+
+Factor                    Pilot settings                                                 Purpose
+
+Minority share            e.g., 10%, 20%, 40% clients; pre-register final grid           Vary how unusual honest updates are
+
+Non-IID severity          multiple Dirichlet α plus naturally grouped devices            Separate synthetic skew and real device heterogeneity
+
+
+
+
+                                                                                                     RESEARCH DRAFT • 11 NOV 2026 | 10
+                                                                                                             ASFL-IoT | RESEARCH DOSSIER
+
+
+
+
+Factor                      Pilot settings                                                 Purpose
+
+Availability                fixed sampled traces; low/moderate/high dropout                Disentangle asynchronous participation
+
+                            0% plus sign-flip / model-replacement at controlled
+Attack                                                                                     Show trade-off with security
+                            fractions
+
+Rounds                      start 20; extend to ≥50 only if pilot signal appears           Look for cumulative rather than transient effects
+
+                            minimum 5 for exploratory debugging; 10–20 for
+Seeds                                                                                      Quantify variability and prevent seed cherry-picking
+                            confirmatory runs as feasible
+
+
+
+11.2 Hard causal-identification checks
+    5. Clone every state that affects training (global weights, local heads, optimizer state if retained, RNG state,
+       staleness counters and client partitions).
+    6. Freeze only exogenous events across branches: future online/offline schedules, malicious-client identity and
+        planned attack schedules. Do not suppress the very global-model divergence being studied.
+    7. Evaluate candidate clients even when policies would not select them, using shadow diagnostics; never
+       confuse “not evaluated” with “accepted.”
+    8. Use identical pre-intervention trajectories and intervention triggers; estimate effects from paired differences,
+        not unrelated whole-run averages.
+    9. A forced-inclusion intervention has oracle knowledge of honest status. Report it only as a causal diagnostic,
+        never as a deployable defense algorithm.
+    10. Account for the change in aggregation sample count: compare both unconstrained forced inclusion and a
+        matched-budget swap.
+
+
+12. Datasets, Client Construction and Leakage Safeguards
+Dataset                       Access                                 Use in the study                         Non-negotiable limitation
+
+Digits / synthetic IoT in     Existing source and scikit-learn; no   Fast debugging, causal toy scenarios,
+                                                                                                              Not real device heterogeneity.
+ASFL-IoT                      purchase.                              controlled labels.
+
+                                                                     Nine real physical IoT device data       Only nine physical devices; attack
+                              UCI public dataset; CC BY 4.0;
+N-BaIoT [8]                                                          groupings; device-specific               records are classifier labels, not
+                              ~1.7 GB packaged.
+                                                                     training/validation.                     Byzantine-client identities.
+
+                                                                                                              Different sensors may not share
+                              UNSW grants free academic use;         Heterogeneous sensor telemetry or
+TON_IoT [9]                                                                                                   input schema; verify compatible
+                              cite required dataset papers.          device-grouped IoT intrusion tasks.
+                                                                                                              features and time boundaries.
+
+                              University of New Brunswick            Potential secondary task benchmark,      Do not assume per-device identities
+CICIoT2023 [10]
+                              provides research access resources.    if client IDs are defensible.            survive processed CSVs.
+
+
+
+12.1 Dataset integration requirements
+•     Inventory raw files, device IDs, dates/timestamps, observation classes, class frequencies and per-device
+      sample sizes before model training.
+•     Use device-aware and time-aware held-out splits. Do not place records from the same contiguous capture
+      burst in train and test simply because individual rows differ.
+•     Fit normalization, imputers and feature selection on training data only; apply frozen transforms to
+      validation/test.
+
+
+
+                                                                                                    RESEARCH DRAFT • 11 NOV 2026 | 11
+                                                                                                   ASFL-IoT | RESEARCH DOSSIER
+
+
+
+•     Define one supervised task consistently across clients. For device schemas that differ, document explicit
+      feature alignment or use a separate experiment.
+•     Distinguish simulated malicious *participants* from the network-attack *labels* being predicted.
+•     Log the exact device partitions and checksum of each data slice so arms A–F operate on identical records.
+
+12.2 Minimum viable resource plan
+A standard CPU laptop with 16 GB RAM is sufficient for the small digit-based pilot. Kaggle notebooks or a
+workstation may shorten repeated 20–50-round studies; a heavy GPU or physical IoT devices are not necessary
+to establish the causal effect. Use dataset subsets initially and checkpoint notebooks because hosted sessions and
+compute quotas vary. Hardware-in-the-loop experiments are a later validation option, not a prerequisite for the
+first decision.
+
+
+13. Execution Plan, Tests and Checkpoints
+13.1 Implementation order — follow strictly
+    1. Freeze original source ZIP and compute SHA-256. Store the accepted manuscript separately; create an
+       experimental branch instead of overwriting published code.
+    2. Run pytest and one canonical baseline script with pinned Python/package versions; capture full stdout,
+       arguments and result files.
+    3. Add event logging, checking that model weights and summary metrics remain identical to the
+       uninstrumented baseline for fixed seeds.
+    4. Create a controlled honest-minority partition with deliberately skewed labels; run all-honest no-attack
+       controls.
+    5. Add shadow anomaly measurements for clients rejected before BRAE so missing observations are not
+       silently treated as benign.
+    6. Implement state cloning and paired one-round inclusion/rejection interventions; unit-test snapshot
+       restoration.
+    7. Run A/B/C/D first on the small synthetic task; inspect individual client traces and estimate Δ(h).
+    8. Only if an effect survives controls: add the real IoT dataset, independent seeds, attacks and recent baselines.
+    9. If novelty remains after comparator testing: derive and implement one distinct method, perform ablations
+        and prepare full manuscript figures.
+    10. Write and submit only after data, code, charts, theorem claims (if any) and references have been
+       independently checked.
+
+13.2 Test specifications
+
+Test ID                         Assertion                                                            Failure indicates
+
+                                Logging-only branch matches original model trajectory for
+T1 — Log invariance                                                                                  Instrumentation changed behavior.
+                                identical seed/config.
+
+T2 — Partition consistency      All paired arms share identical client data hashes and labels.       Confounding by data change.
+
+T3 — Availability consistency   External online/offline traces match exactly across paired arms.     Confounding by radio schedule.
+
+T4 — Snapshot restoration       Cloning at t produces identical states before intervention.          Counterfactual not controlled.
+
+                                Byzantine flag always false; measure honest false BRAE
+T5 — No-attack isolation                                                                             Attack effects mislabeled.
+                                rejections.
+
+
+
+                                                                                              RESEARCH DRAFT • 11 NOV 2026 | 12
+                                                                                                   ASFL-IoT | RESEARCH DOSSIER
+
+
+
+
+Test ID                           Assertion                                                          Failure indicates
+
+                                  Matched-budget arms aggregate equal numbers / total weights as
+T6 — Budget match                                                                                    Gains from sample count alone.
+                                  specified.
+
+                                  DATT exclusion, BRAE rejection and offline clients have            Incorrect denominator and causal
+T7 — Distinct measures
+                                  separate statuses.                                                 interpretation.
+
+
+
+13.3 Pseudocode: paired intervention
+    for seed, partition, schedule in registered_grid:
+        state = replay_original_until(eligible_honest_rejection_event)
+        state_A = deep_clone(state)     # baseline: BRAE rejects candidate
+        state_B = deep_clone(state)     # diagnostic: include honest candidate
+        impose_same_exogenous_traces(state_A, state_B)
+        run_branch(state_A, action="reject", horizon=H)
+        run_branch(state_B, action="include", horizon=H)
+        score_shadow_updates_for_all_eligible_clients()
+        save_paired_outcomes_and_provenance()
+    estimate_delta_by_horizon_with_clustered_uncertainty()
+
+
+14. Statistical Plan and Research Decision Gates
+14.1 Primary and secondary metrics
+
+Category        Metrics                                                                        Reporting unit
+
+                Future BRAE reject risk, anomaly distance, cosine score, Δ(h), persistence     Paired intervention; client and seed
+Mechanism
+                duration.                                                                      clusters.
+
+                Eligible, online, DATT admitted, BRAE retained, aggregation weight,
+Participation                                                                                  Client × round and per-client summary.
+                longest exclusion streak.
+
+                Worst-client accuracy, minority-class recall, macro-F1, client loss, model
+Utility                                                                                        Client and subgroup; separate test splits.
+                calibration if relevant.
+
+Security        Malicious update inclusion, attack success, overall clean accuracy.            Attack type and adversary fraction.
+
+Systems         Runtime, memory, communication/updates, stall count and staleness.             Run and round.
+
+
+
+
+14.2 Analysis safeguards
+•    Preregister the primary endpoint (paired Δ(h) in future BRAE rejection at a chosen horizon) and the
+     minimum practically important effect before inspecting confirmation results.
+•    Use paired runs and report per-seed and per-client trajectories; report uncertainty with a hierarchical or
+     clustered bootstrap as appropriate to the data-generating design.
+•    Do not treat successive rounds from the same client as statistically independent observations.
+•    Reserve a disjoint set of seeds, partitions and device holdouts for confirmation after exploratory tuning.
+•    For multiple attacks, horizons and subgroups, report all prespecified comparisons and handle multiplicity or
+     clearly label exploratory results.
+•    Report negative and heterogeneous cases. A single outlier client is not evidence of a general self-reinforcing
+     mechanism.
+
+
+
+
+                                                                                             RESEARCH DRAFT • 11 NOV 2026 | 13
+                                                                                                         ASFL-IoT | RESEARCH DOSSIER
+
+
+
+14.3 Stage-gate decision table
+
+Gate                        Proceed only if                                                        Otherwise
+
+                            Exact original code/entrypoint reproduced and instrumentation is
+G0 — Implementation                                                                                Fix reproducibility; no mechanism claim.
+                            non-invasive.
+
+                            Honest minority clients are filtered repeatedly in relevant            Reject starvation premise or study static
+G1 — Phenomenon
+                            controlled settings.                                                   false rejection instead.
+
+                            Forced rejection vs forced inclusion changes future
+G2 — Causality                                                                                     Reject model-mediated feedback claim.
+                            anomaly/rejection beyond matched-budget selection.
+
+                            Closest 2026 methods do not already explain or prevent the
+G3 — Novelty                                                                                       Do not write independent method paper.
+                            measured effect.
+
+                            An original, deployable mitigation improves a meaningful               Consider negative/empirical paper only if
+G4 — Method
+                            utility–security trade-off.                                            venue values the finding.
+
+                            Effect and method survive independent seeds and natural device
+G5 — Generalization                                                                                Limit claims, collect more data or stop.
+                            data or another compelling setting.
+
+
+
+15. Publication Plan, Schedule and Required Artifacts
+15.1 Two legitimate publication routes
+
+Route                           New technical content needed                                            Risk / fit
+
+                                Distinct research question, causal failure characterization,
+Standalone conference                                                                                   Pursue only after G0–G5. Neither
+                                substantial solution or methodological finding, appropriate 2026
+paper                                                                                                   acceptance nor novelty is guaranteed.
+                                baselines and independent validation.
+
+                                                                                                        Could be more defensible if
+                                Transparent disclosure of accepted ASFL-IoT precursor; deeper
+Substantially extended                                                                                  independent conference contribution
+                                experiment set, corrected security/privacy accounting, stronger
+journal article                                                                                         fails, but added datasets alone are
+                                baselines and analysis, original new material.
+                                                                                                        insufficient.
+
+
+
+15.2 Conditional work packages (planning, not fixed deadlines)
+
+Work package                            Deliverable                                                        Exit criterion
+
+WP0 — Provenance and code audit         Frozen commit/ZIP, mismatch log, environment manifest              One reproducible run and test suite
+
+                                                                                                           Complete eligible-client and filter
+WP1 — Instrumentation                   Client-round logs, no-behavior-change tests
+                                                                                                           trace
+
+WP2 — Falsification pilot               Paired controlled paths, toy and no-attack results                 Clear G1/G2 accept or reject
+
+                                                                                                           Independent outcome
+WP3 — Real data                         Device-level partitions and leakage report
+                                                                                                           corroboration
+
+WP4 — Novelty/method                    Closest-paper comparison and only then proposed algorithm          Distinct measurable contribution
+
+WP5 — Paper package                     Manuscript, reproducibility bundle, figures and limitations        Advisor/coauthor sign-off
+
+
+
+15.3 Minimum archive to accompany any submission
+•    Original ZIP checksum, baseline code version and experiment branch diff.
+
+
+                                                                                               RESEARCH DRAFT • 11 NOV 2026 | 14
+                                                                                                    ASFL-IoT | RESEARCH DOSSIER
+
+
+
+•      requirements/lock file, OS/Python/PyTorch versions, random seeds and machine configuration.
+•      Dataset URLs and licenses, SHA-256 hashes, splits and client mapping documentation.
+•      YAML/JSON scenario grid, all raw and summarized logs, plotting scripts and negative runs.
+•      Complete baseline implementation notes, including any public-paper reproduction limitations.
+•      Prior-art comparison and disclosure of overlap with accepted ASFL-IoT work.
+•      Privacy and threat-model scope statements; no unsupported formal DP claims.
+
+
+16. Handoff Instructions for the Next Researcher or LLM
+    READ FIRST THIS IS AN EXECUTION INSTRUCTION, NOT A NOVELTY ENDORSEMENT
+    Start from repository inspection and causal instrumentation. Do not write a new paper around the title before the G0–G2 gates
+    are completed.
+
+
+
+
+16.1 Inputs to provide
+    1. This Word research dossier (editable).
+    2. ASFL-IoT-Research-main.zip: source, notebook, tests and archived results.
+    3. ASFL-IoT Paper.pdf: accepted manuscript and original stated limitations.
+    4. Optional: source-code audit markdown and prior independent novelty report.
+
+16.2 Exact handoff prompt (copy and use)
+
+    TASK SPECIFICATION FIRST WORK PACKAGE FOR A NEW LLM OR IMPLEMENTATION AGENT
+    Act as an adversarial FL research engineer. Read the Word dossier, the original manuscript and the repository. Do not assume
+    feedback starvation exists. Verify the source snapshot and reproduce one canonical baseline. Instrument per-client
+    DATT/BRAE/AsyncFLP events without changing policy; prove logging invariance. Design and run one minimal paired
+    intervention comparing honest-client rejection versus forced inclusion under identical data, exogenous network traces and
+    matched selection budgets. Return code diffs, configuration, logs, paired outcomes, uncertainties and a GO/NO-GO
+    recommendation against ConTaFL, TAFL, FLAURA and DeMoA. Do not invent results, add persistent trust to the baseline,
+    or draft a completed conference paper unless causal feedback and a new contribution survive.
+
+
+16.3 Expected first-turn deliverables
+
+File                                                 Expected content
+
+SOURCE_STATE_MAP.md                                  Actual client/round state variables and transitions, source path and line ranges.
+
+BASELINE_REPRODUCTION.md                             Canonical command, seeds, package versions and mismatches vs archive.
+
+CLIENT_LOG_SCHEMA.csv                                Example full client-round record with NA semantics.
+
+INTERVENTION_PROTOCOL.md                             Snapshot cloning, paired branches, shadow measurements, matched-budget rules.
+
+PILOT_GONOGO.md                                      Falsification results with honest caveats; no fabricated metrics.
+
+
+
+
+16.4 Decisions requiring human approval
+•      Changing the accepted ASFL-IoT baseline rather than maintaining an experimental fork.
+•      Making any clinical, formal privacy, or real-device deployment claim.
+•      Declaring research novelty, selecting a specific venue or uploading a manuscript.
+
+                                                                                            RESEARCH DRAFT • 11 NOV 2026 | 15
+                                                                                              ASFL-IoT | RESEARCH DOSSIER
+
+
+
+•   Publishing source, dataset derivatives, personal information or shared coauthor materials.
+
+
+References and Source Provenance
+[1] S. Zulfiqar, M. U. Farooq, M. Z. Hussain, and M. Z. Hasan, “ASFL-IoT: Adaptive Secure Federated Learning for Trust-Aware
+     IoT,” accepted for IEEE ICES&T 2026, six-page author-provided manuscript (publication details to update).
+[2] Y. Xiao, “Adaptive trust evaluation and representation-based robust aggregation against poisoning attacks in federated
+    learning,” Scientific Reports, 2026. https://www.nature.com/articles/s41598-026-50985-2
+[3] F. Islam et al., “Federated learning with noisy and imbalanced data: a contrastive reliability-based framework for long-tail-
+     aware client selection,” IEEE Open Journal of the Communications Society, vol. 7, pp. 11610–11636, 2026.
+     doi:10.1109/OJCOMS.2026.3733565.
+[4] M. M. Rashid et al., “TAFL: Trust-Aware Federated Learning for Anomalous Client Detection, Isolation, and Recovery,” IEEE
+     Transactions on Information Forensics and Security, 2026. doi:10.1109/TIFS.2026.3744607. Verify full text before claims
+     beyond the abstract.
+[5] K. Otsuka, Y. Takezawa, and M. Yamada, “Delayed Momentum Aggregation: Communication-efficient Byzantine-robust
+    Federated Learning with Partial Participation,” Proc. ICML, PMLR 306, pp. 95020–95050, 2026.
+    https://proceedings.mlr.press/v306/otsuka26a.html
+[6] “BPFLH: Byzantine-Robust Privacy-Preserving Federated Learning for Heterogeneous Data,” IEEE Transactions on
+    Dependable and Secure Computing, 2026. doi:10.1109/TDSC.2026.3661522.
+[7] “TrustFL-Chain: lightweight reputation-aware defense with tamper-evident auditing for non-IID federated learning,”
+    Blockchain, 2026, published 10 Nov. 2026. doi:10.55092/blockchain20260009.
+[8] Y. Meidan et al., “Detection of IoT botnet attacks N-BaIoT,” UCI Machine Learning Repository, 2018. doi:10.24432/C5RC8J.
+     https://archive.ics.uci.edu/dataset/442/detection
+[9] UNSW Canberra, “TON_IoT Datasets,” official project and academic-use terms. https://research.unsw.edu.au/projects/toniot-
+     datasets
+[10] University of New Brunswick, “CICIoT2023,” official dataset documentation. https://www.unb.ca/cic/datasets/iotdataset-
+     2023.html
+[11] B. McMahan et al., “Communication-efficient learning of deep networks from decentralized data,” AISTATS, 2017.
+[12] P. Kairouz et al., “Advances and Open Problems in Federated Learning,” Foundations and Trends in Machine Learning, 2021.
+[13] X. Cao et al., “FLTrust: Byzantine-robust Federated Learning via Trust Bootstrapping,” NDSS, 2021.
+
+
+
+
+                                                                                      RESEARCH DRAFT • 11 NOV 2026 | 16
+

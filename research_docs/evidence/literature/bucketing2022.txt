@@ -1,0 +1,2002 @@
+Published as a conference paper at ICLR 2022
+
+
+
+
+B YZANTINE -ROBUST L EARNING                                                ON        H ETEROGE -
+NEOUS DATASETS VIA B UCKETING
+
+ Sai Praneeth Karimireddy∗                     Lie He∗                    Martin Jaggi
+ sai.karimireddy@epfl.ch                       lie.he@epfl.ch             martin.jaggi@epfl.ch
+
+
+
+                                                 A BSTRACT
+
+              In Byzantine robust distributed or federated learning, a central server wants to train
+              a machine learning model over data distributed across multiple workers. However,
+              a fraction of these workers may deviate from the prescribed algorithm and send
+              arbitrary messages. While this problem has received significant attention recently,
+              most current defenses assume that the workers have identical data. For realistic
+              cases when the data across workers are heterogeneous (non-iid), we design new
+              attacks which circumvent current defenses, leading to significant loss of perfor-
+              mance. We then propose a simple bucketing scheme that adapts existing robust
+              algorithms to heterogeneous datasets at a negligible computational cost. We also
+              theoretically and experimentally validate our approach, showing that combining
+              bucketing with existing robust algorithms is effective against challenging attacks.
+              Our work is the first to establish guaranteed convergence for the non-iid Byzantine
+              robust problem under realistic assumptions.
+
+
+1        I NTRODUCTION
+Distributed or federated machine learning, where the data is distributed across multiple workers, has
+become an increasingly important learning paradigm both due to growing sizes of datasets, as well
+as data privacy concerns. In such a setting, the workers collaborate to train a single model without
+directly transmitting their training data (McMahan et al., 2016; Bonawitz et al., 2019; Kairouz et al.,
+2019). However, by decentralizing the training across a vast number of workers we potentially open
+ourselves to new security threats. Due to the presence of agents in the network which are actively
+malicious, or simply due to system and network failures, some workers may disobey the protocols
+and send arbitrary messages; such workers are also known as Byzantine workers (Lamport et al.,
+2019). Byzantine robust optimization algorithms attempt to combine the updates received from the
+workers using robust aggregation rules and ensure that the training is not impacted by the presence of
+a small number of malicious workers.
+While this problem has received significant recent attention due to its importance, (Blanchard et al.,
+2017; Yin et al., 2018; Alistarh et al., 2018; Karimireddy et al., 2021), most of the current approaches
+assume that the data present on each different worker has identical distribution. This assumption is
+very unrealistic in practice and heterogeneity is inherent in distributed and federated learning (Kairouz
+et al., 2019). In this work, we show that existing Byzantine aggregation rules catastrophically fail with
+very simple attacks (or sometimes even with no attacks) in realistic settings. We carefully examine
+the causes of these failures, and propose a simple solution which provably solves the Byzantine
+resilient optimization problem under heterogeneous workers.
+Concretely, our contributions in this work are summarized below
+    • We show that when the data across workers is heterogeneous, existing aggregation rules fail to
+      converge, even when no Byzantine adversaries are present. We also propose a simple new attack,
+      mimic, which explicitly takes advantage of data heterogeneity and circumvents median-based
+      defenses. Together, these highlight the fragility of existing methods in real world settings.
+    • We then propose a simple fix - a new bucketing step which can be used before any existing
+      aggregation rule. We introduce a formal notion of a robust aggregator (ARAGG) and prove
+      that existing methods like K RUM, coordinate-wise median (CM), and geometric median aka
+     ∗
+         equal contribution.
+
+
+                                                        1
+Published as a conference paper at ICLR 2022
+
+
+
+
+      robust federated averaging (RFA)—though insufficient on their own—become provably robust
+      aggregators when augmented with our bucketing.
+    • We combine our notion of robust aggregator (ARAGG) with worker momentum to obtain optimal
+      rates for Byzantine robust optimization with matching lower bounds. Unfortunately, our lower
+      bounds imply that convergence to an exact optimum may not be possible due to heterogeneity.
+      We then circumvent this lower bound and show that when heterogeneity is mild (or when the
+      model is overparameterized), we can in fact converge to an exact optimum. This is the first result
+      establishing convergence to the optimum for heterogeneous Byzantine robust optimization.
+    • Finally, we evaluate the effect of the proposed techniques (bucketing and worker momentum)
+      against known and new attacks showcasing drastic improvement on realistic heterogeneously
+      distributed datasets.
+Setup and notations. Suppose that of the total n workers, the set of good workers is denoted by
+G ⊆ {1, . . . , n}. Our objective is to minimize
+                                        1
+                                           P 
+                             f (x) := |G|    i∈G fi (x) := Eξi [Fi (x; ξi )]                (1)
+where fi is the loss function on worker i defined over its own (heterogeneous) data distribution ξi .
+The (stochastic) gradient computed by a good worker i ∈ G over minibatch ξi is given as gi (x, ξi ) :=
+∇Fi (x; ξi ). The noise in every stochastic gradient is independent, unbiased with Eξi [gi (x, ξi )] =
+∇fi (x), and has bounded variance Eξi kgi (x, ξi ) − ∇fi (x)k2 ≤ σ 2 . Further, we assume that the
+data heterogeneity across the workers can be bounded as
+                               Ej∼G k∇fj (x) − ∇f (x)k2 ≤ ζ 2 ,       ∀x .
+We write git or simply gi instead of gi (xt , ξit ) when there is no ambiguity.
+Byzantine attack model. The set of Byzantine workers B ⊂ [n] is fixed over time, with the
+remaining workers G being good, i.e. [n] = B ] G. We write δ for the fraction of Byzantine workers,
+|B| =: q ≤ δn. The Byzantine workers can deviate arbitrarily from our protocol, sending any update
+to the server. Further, they can collude and may even know the states of all other workers.
+Our modeling assumes that the practitioner picks a value of δ ∈ [0, 0.5). This δ reflects the level of
+robustness required. A choice of a large δ (say near 0.5) would mean that the system is very robust
+and can tolerate a large fraction of attackers, but the algorithm becomes much more conservative and
+slow. On the flip side, if the practitioner knows that the the number of Byzantine agents are going
+to be few, they can pick a small δ (say 0.05–0.1) ensuring some robustness with almost no impact
+on convergence. The choice of δ can also be formulated as how expensive do we want to make an
+attack? To carry out a succesful attack the attacker would need to control δ fraction of all workers.
+We recommend implementations claiming robustness be transparent about their choice of δ.
+
+2     R ELATED WORK
+IID defenses. There has been a significant amount of recent work on the case when all workers
+have identical data distributions. Blanchard et al. (2017) initiated the study of Byzantine robust
+learning and proposed a distance-based aggregation approach K RUM and extended to (Mhamdi et al.,
+2018; Damaskinos et al., 2019). Yin et al. (2018) propose to use and analyze the coordinate-wise
+median (CM), and Pillutla et al. (2019) use approximate geometric median. Bernstein et al. (2018)
+propose to use the signs of gradients and then aggregate them by majority vote, however, Karimireddy
+et al. (2019) show that it may fail to converge. Most recently, Alistarh et al. (2018); Allen-Zhu et al.
+(2021); Mhamdi et al. (2021); Karimireddy et al. (2021) showcase how to use past gradients to more
+accurately filter iid Byzantine workers and specifically time-coupled attacks. In particular, our work
+builds on top of (Karimireddy et al., 2021) and non-trivially extends to the non-iid setting.
+IID vs. Non-IID attacks. For the iid setting, the state-of-the-art attacks are time-coupled at-
+tacks (Baruch et al., 2019; Xie et al., 2020). These attacks introduce a small but consistent bias at
+every step which is hard to detect in any particular round, but accumulates over time and eventually
+leads to divergence, breaking most prior robust methods. Our work focuses on developing attacks (and
+defenses) which specifically take advantages of the non-iid setting. The non-iid setting also enables
+targeted backdoor attacks which are designed to take advantage of heavy-tailed data (Bagdasaryan
+et al., 2020; Bhagoji et al., 2018). However, this is a challenging and open problem (Sun et al., 2019;
+Wang et al., 2020). Our focus is on the overall accuracy of the trained model, not on any subproblem.
+
+
+                                                    2
+Published as a conference paper at ICLR 2022
+
+
+
+
+Non-IID defenses. The non-iid defenses are relatively under-examined. Ghosh et al. (2019); Sattler
+et al. (2020) use an outlier-robust clustering method. When the server has the entire training dataset,
+Xie et al. (2019); Chen et al. (2018); Rajput et al. (2019) show that non-iid-ness can be overcome.
+Typical examples are parallel training of neural networks on public cloud, or volunteer computing
+(Meeds et al., 2015; Miura & Harada, 2015). However, none of these methods are applicable to the
+standard federated learning. This is partially tackled in (Data & Diggavi, 2020; 2021) who analyze
+spectral methods for robust optimization. However, these methods require Ω(d2 ) time, making them
+infeasible for large scale optimization. Li et al. (2019) proposes an SGD variant (R SA) with additional
+`p penalty which only works for strongly convex objectives. In an independent recent work, Acharya
+et al. (2021) analyze geometric median (GM) on non-iid data using sparsified gradients. However,
+they do not defend against time coupled attacks, and their analysis neither proves convergence to
+the optimum nor recovers the standard rate of SGD when δ → 0. In contrast, our analysis of GM
+addresses both issues and is more general. Finally, Yang & Li (2021) propose to use bucketing for
+asynchronous Byzantine learning which is very similar to the bucketing trick proposed in this paper
+for non-iid setup. In Appendix F.1 we further compare these two methods in terms of purposes,
+techniques, and analysis. 1
+
+Strong growth condition. The assumption that Ej∼G k∇fj (x) − ∇f (x)k2 ≤ B 2 k∇f (x)k2 for
+some B ≥ 0 is also referred to as the strong growth condition (Schmidt & Roux, 2013). This has
+been extensively used to analyze and derive optimization algorithms for deep learning (Schmidt &
+Roux, 2013; Ma et al., 2018; Vaswani et al., 2019a;b; Meng et al., 2020). This line of work shows that
+the strong growth assumption is both realistic and (perhaps more importantly) useful in understanding
+optimization algorithms in deep learning. However, this is stronger than the weak growth condition
+which states that Ej∼G k∇fj (x) − ∇f (x)k2 ≤ B 2 (f (x) − f ? ) for some B ≥ 0. For a smooth
+function f , the strong growth condition always implies the weak growth condition. Further, for
+smooth convex functions this is equivalent to assuming that all the workers functions {fi } share a
+common optimum, commonly known as interpolation. Our work uses the stronger version of the
+growth condition and it remains open to extend our results to the weaker version. This latter condition
+is strictly necessary for heterogeneous Byzantine optimization (Gupta & Vaidya, 2020).
+
+3     ATTACKS AGAINST EXISTING AGGREGATION SCHEMES
+In this section we show that when the data across the workers is heterogeneous (non-iid), then we
+can design simple new attacks which take advantage of the heterogeneity, leading to the failure of
+existing aggregation schemes. We study three representative and widely used defenses:
+Krum. For i 6= j, let i → j denote that xj belongs to the n − q − 2 closest vectors to xi . Then,
+                        K RUM(x1 , . . . , xn ) := argmin i→j kxi − xj k2 .
+                                                         P
+                                                       i
+Krum is computationally expensive, requiring O(n2 ) work by the server (Blanchard et al., 2017).
+CM. Coordinate-wise median computes for the kth coordinate:
+                                                                           Pn
+       [CM(x1 , . . . , xn )]k := median([x1 ]k , . . . , [xn ]k ) = argmin j=1 |[xi ]k − [xj ]k | .
+                                                                   i
+Coordinate-wise median is fast to implement requiring only O(n) time (Chen et al., 2017).
+RFA. Robust federated averaging (RFA) computes the geometric median
+                                                       Pn
+                        RFA(x1 , . . . , xn ) := argmin i=1 kv − xi k2 .
+                                                       v
+While the geometric median has no closed form solution, (Pillutla et al., 2019) approximate it using
+multiple iterations of smoothed Weiszfeld algorithm, each of which requires O(n) computation.
+
+3.1   FAILURE ON IMBALANCED DATA WITHOUT B YZANTINE WORKERS
+
+We show that when the data amongst the workers is imbalanced, existing aggregation rules fail even in
+the absence of any Byzantine workers. Algorithms like K RUM select workers who are representative
+of a majority of the workers by relying on statistics such as pairwise differences between the various
+worker updates. Our key insight is that when the data across the workers is heterogeneous, there is no
+   1
+     The previous version of this work uses resampling which has identical performance as bucketing. The
+detailed comparison is listed in Appendix A.2.4.
+
+
+                                                   3
+Published as a conference paper at ICLR 2022
+
+
+
+
+Table 1: Test accuracy (%) with no Byzantine             Table 2: Test accuracy (%) under mimic attack
+workers (δ = 0) on imbalanced data.                      with δ = 0.2 fraction of Byzantine workers.
+
+       Aggr         iid        non-iid                          Aggr         iid        non-iid
+       AVG      98.79±0.10   98.75±0.02                         AVG      93.20±0.21   92.73±0.32
+       K RUM    97.95±0.25   89.90±4.75                         K RUM    90.36±0.25   37.33±6.78
+       CM       97.72±0.22   80.36±0.05                         CM       90.80±0.12   64.27±3.70
+       RFA      98.62±0.08   82.60±0.84                         RFA      92.92±0.25   78.93±9.27
+       CC LIP   98.78±0.10   98.78±0.06                         CC LIP   93.16±0.22   91.53±0.06
+
+
+
+
+single worker who is representative of the whole dataset. This is because each worker computes their
+local gradient over vastly different local data.
+Example. Suppose that there are 2n + 1 workers with worker i holding (−1)i ∈ {±1}. This means
+that the true mean is ≈ 0, but K RUM, CM, and RFA will output ±1. This motivates our next attack.
+Hence, for convergence it is important to not only select a good (non-Byzantine) worker, but also
+ensure that each of the good workers is selected with roughly equal frequency. In Table 1, we
+demonstrate failures of such aggregators by training on MNIST with n = 20 and no attackers (δ = 0).
+We construct an imbalanced dataset where each successive class has only a fraction of samples of the
+previous class. We defer details of the experiments to Appendix A. As we can see, K RUM, CM and
+RFA match the ideal performance of SGD in the iid case, but only attain less than 90% accuracy in
+the non-iid case. This corresponds to learning only the top 2–3 classes and ignoring the rest.
+A similar phenomenon was observed when using batch-size 1 in the iid case by (Karimireddy et al.,
+2021). However, in the iid case this can be easily overcome by increasing the batch-size. In contrast,
+when the data across the works is non-iid (e.g. split by class), increasing the batch-size does not make
+the worker gradients any more similar and there remains a big drop in performance. Finally, note that
+in Table 1 a hitherto new algorithm (CC LIP) maintains its performance both in the iid and the non-iid
+setting. We will explore this in more detail in Section 4.
+
+3.2   M IMIC ATTACK ON BALANCED DATA
+
+Motivated by how data imbalance could lead to consistent errors in the aggregation rules and
+significant loss in accuracy, in this section, we will propose a new attack mimic which specifically
+tries to maximize the perceived data imbalance even if the original data is balanced.
+Mimic attack. All Byzantine workers pick a good worker (say i? ) to mimic and copy its output (xti? ).
+This inserts a consistent bias towards over-emphasizing worker i? and thus under-representing other
+workers. Since the attacker simply mimics a good worker, it is impossible to distinguish it from a real
+worker and hence it cannot be filtered out. Indeed, the target i? can be any fixed good worker. In
+Appendix B, we present an empirical rule to choose i? and include a simple example demonstrating
+how median based aggregators suffer from the heterogeneity under mimic attack.
+Table 2 shows the effectiveness of mimic attack even when the fraction of Byzantine nodes is small
+(i.e. n = 25, |B| = 5). Note that this attack specifically targets the non-iid nature of the data—
+all robust aggregators maintain their performance in the iid setting and only suffer in the non-iid
+setting. Their performance is in fact worse than even simply averaging. As predicted by our example,
+K RUM and CM have the worst performance and RFA performs slightly better. We will discuss the
+remarkable performance of CC LIP in the next section.
+
+
+4     C ONSTRUCTING AN AGNOSTIC ROBUST AGGREGATOR USING BUCKETING
+In Section 3 we demonstrated how existing aggregation rules fail in realistic non-iid scenarios, with
+and without attackers. In this section, we show how using bucketing can provably fix such aggregation
+rules. The underlying reason for this failure, as we saw previously, is that the existing methods fixate
+on the contribution of only the most likely worker, and ignore the contributions from the rest. To
+overcome this issue, we propose to use bucketing which ‘mixes’ the data from all the workers thereby
+reducing the chance of any subset of the data being consistently ignored.
+
+
+                                                   4
+Published as a conference paper at ICLR 2022
+
+
+
+
+Algorithm 1 Robust Aggregation (ARAGG) using bucketing
+ 1: input {x1 , . . . , xn }, s ∈ N, aggregation rule AGGR
+ 2: pick random permutation π of [n]
+                       Pmin(n , i·s)
+ 3: compute yi ← 1s      k=(i−1)·s+1 xπ(k) for i = {1, . . . , dn/se}
+ 4: output x̂ ← AGGR(y1 , . . . , ydn/se )                                  // aggregate after bucketing
+
+
+4.1   B UCKETING ALGORITHM
+
+Given n inputs x1 , . . . , xn , we perform s-bucketing which randomly partitions them into dn/se
+buckets with each bucket having no more than s elements. Then, the contents of each bucket are
+averaged to construct {y1 , . . . , ydn/se } which are then input to an aggregator AGGR. The details are
+summarized in Algorithm 1. The key property of our approach is that after bucketing, the resulting set
+of averaged {y1 , . . . , ydn/se } are much more homogeneous (lower variance) than the original inputs.
+Thus, when fed into existing aggregation schemes, the chance of success increases. We formalize this
+in the following simple lemma.
+Lemma 1 (Bucketing reduces variance). Suppose we are given n independent (but not identical)
+random vectors {x1 , . . . , xn } such that a good subset G ⊆ [n] of size at least |G| ≥ n(1 − δ)
+satisfies:                     Ekxi − xj k2 ≤ ρ2 , for any fixed i, j ∈ G .
+                 1
+                    P
+Define x̄ := |G|      j∈G xj . Let the outputs after s-bucketing be {y1 , . . . , ydn/se } and denote G̃ ⊆
+{1, . . . , dn/se} as a good bucket set where a good bucket contains only elements belonging to G.
+Then |G̃| ≥ dn/se(1 − δs) satisfies
+                   E[yi ] = E[x̄] and Ekyi − yj k ≤ ρ2 /s for any fixed i, j ∈ G̃ .
+
+The expectation in the above lemma is taken both over the random vectors as well as over the
+randomness of the bucketing procedure.
+Remark 2. Lemma 1 proves that after our bucketing procedure, we are left with outputs yi which
+have i) pairwise variance reduced by s, and ii) potentially s times more fraction of Byzantine
+vectors. Hence, bucketing trades off increasing influence of Byzantine inputs against having more
+homogeneous vectors. Using s = 1 simply shuffles the inputs and leaves them otherwise unchanged.
+
+4.2   AGNOSTIC ROBUST AGGREGATION
+
+We now define what it means for an agnostic robust aggregator to succeed.
+Definition A ((δmax , c)-ARAGG). Suppose we are given input {x1 , . . . , xn } of which a subset G of
+size at least |G| > (1 − δ)n for δ ≤ δmax < 0.5 and satisfies Ekxi − xj k2 ≤ ρ2 . Then, the output x̂
+of a Byzantine robust aggregator satisfies:
+                     Ekx̂ − x̄k2 ≤ cδρ2 where x̂ = ARAGGδ (x1 , . . . , xn ) .
+Further, ARAGG does not need to know ρ2 (only δ), and automatically adapts to any value ρ2 .
+
+Our robust aggregator is parameterized by δmax < 0.5 which denotes the maximum amount of
+Byzantine inputs it can handle, and a constant c which determines its performance. If δ = 0, i.e.
+when there are no Byzantine inputs, we are guaranteed to exactly recover the true average x̄. Exact
+recovery is also guaranteed when ρ = 0 since in that case it is easy to identify the good inputs since
+they are all equal and in majority. When both ρ > 0 and δ > 0, we recover the average up to an
+additive error term. We also require that the robust aggregator is agnostic to the value of ρ2 and
+automatically adjusts its output to the current ρ during training. The aggregator can take δ as an
+input though. This property is very useful in the context of Byzantine robust optimization since the
+variance ρ2 keeps changing over the training period, whereas the fraction of Byzantine workers δ
+remains constant. This is a major difference from the definition used in (Karimireddy et al., 2021).
+Note that Definition A is defined for both homogeneous and heterogeneous data.
+We next show that aggregators which we saw were not robust in Section 3, can be made to satisfy
+Definition A by combining with bucketing.
+Theorem I. Suppose we are given n inputs {x1 , . . . , xn } satisfying properties in Lemma 1 for some
+δ ≤ δmax , with δmax to be defined. Then, running Algorithm 1 with s = bδmax/δc yields the following:
+
+
+                                                    5
+Published as a conference paper at ICLR 2022
+
+
+
+
+    • Krum: EkK RUM ◦ B UCKETING(x1 , . . . , xn ) − x̄k2 ≤ O(δρ2 ) with δmax < 1/4.
+    • Geometric median: EkRFA ◦ B UCKETING(x1 , . . . , xn ) − x̄k2 ≤ O(δρ2 ) with δmax < 1/2.
+    • Coordinate-wise median: EkCM◦B UCKETING(x1 , . . . , xn )− x̄k2 ≤ O(dδρ2 ) with δmax < 1/2 .
+Note that all these methods satisfy our notion of an agnostic Byzantine robust aggregator (Defini-
+tion A). This is because both our bucketing procedures as well as the underlying aggregators are
+independent of ρ2 . Further, our error is O(δρ2 ) and is information theoretically optimal, unlike
+previous analyses (e.g. Acharya et al. (2021)) who had an error of O(ρ2 ).
+The error of CM depends on the dimension d which is problematic when d  n. However, we
+suspect this is because we measure stochasticity using Euclidean norms instead of coordinate-wise. In
+practice, we found that CM often outperforms K RUM, with RFA outperforming them both. Note that
+we select s = bδmax/δc to ensure that after bucketing, we have the maximum amount of Byzantine
+inputs tolerated by the method with (sδ) = δmax .
+Remark 3 (1-step Centered clipping). The 1-step centered clipping aggregator (CC LIP) given a
+clipping radius τ and an initial guess v of the 1 Xaverage x̄ performs
+                 CC LIP(x1 , . . . , xn ) = v +        (xn − v) min(1 , τ /kxn − vk2 ) .
+                                                n
+                                                  i∈[n]
+Karimireddy et al. (2021) prove that CC LIP even without bucketing satisfies Definition A with
+δmax = 0.1, and c = O(1). This explains its good performance on non-iid data in Section 3.
+However, CC LIP is not agnostic since it requires clipping radius τ as an input which in turn depends
+on ρ2 . Devising a version of CC LIP which automatically adapts its clipping radius is an important
+open question. Empirically however, we observe that simple rules for setting τ work quite well—we
+                   10
+always use τ = 1−β    in our limited experiments where β is the coefficient of momentum.
+
+While we have shown how to construct a robust aggregator which satisfies some notion of a robustness,
+we haven’t yet seen how this affects the Byzantine robust optimization problem. We investigate this
+question theoretically in the next section and empirically in Section 6.
+
+5     ROBUST NON - IID OPTIMIZATION USING A ROBUST AGGREGATOR
+In this section, we study the problem of optimization in the presence of Byzantine workers and
+heterogeneity, given access to any robust aggregator satisfying Definition A. We then show that
+data heterogeneity makes Byzantine robust optimization especially challenging and prove lower
+bounds for the same. Finally, we see how mild heterogeneity, or sufficient overparameterization can
+circumvent these lower bounds, obtaining convergence to the optimum.
+
+Algorithm 2 Robust Optimization using any Agnostic Robust Aggregator
+Input: ARAGG, η, β
+ 1: for t = 1, ... do
+ 2:     for worker i ∈ [n] in parallel
+ 3:         gi ← ∇Fi (x, ξi ) and mi ← (1 − β)gi + βmi                    // worker momentum
+ 4:         send mi if i ∈ G, else send ∗ if Byzantine
+ 5:     m̂ = ARAGG (m1 , . . . , mn ) and x ← x − η m̂. // update params using robust aggregate
+
+
+5.1     A LGORITHM DESCRIPTION
+
+In Section 4 we saw that bucketing could tackle heterogeneity across the workers by reducing ζ 2 .
+However, there still remains variance σ 2 in the gradients within each worker since each worker uses
+stochastic gradients. To reduce the effect of this variance, we rely on worker momentum. Each
+worker sends their local worker momentum vector mi to be aggregated by ARAGG instead of gi
+directly:
+                       mti = βmt−1i   + (1 − β)gi (xt−1 ) for every i ∈ G ,
+                          xt = xt−1 − ηARAGG(mt1 , . . . , mtn ) .
+This is equivalent to the usual momentum description up to a rescaling of step-size η. Intuitively,
+using worker momentum mi averages over 1/(1−β) independent stochastic gradients gi and thus
+reduces the effect of the within-worker-variance σ 2 (Karimireddy et al., 2021). Note that the resulting
+{mi } are still heterogeneous across the workers. This heterogeneity is the key challenge we face.
+
+
+                                                   6
+Published as a conference paper at ICLR 2022
+
+
+
+
+5.2   C ONVERGENCE RATES
+
+We now turn towards proving convergence rates for our bucketing aggregation method Algorithm 1
+based on any existing aggregator AGGR. We will assume that for any fixed i ∈ G, the stochastic
+gradients computed satisfy
+            Eξi kgi (x) − ∇fi (x)k2 ≤ σ 2 and Ej∼G k∇fj (x) − ∇f (x)k2 ≤ ζ 2 ,          ∀x .          (2)
+This first condition bounds the variance of the stochastic gradient within a worker whereas the latter
+is a standard measure of inter-client heterogeneity in federated learning (Yu et al., 2019; Khaled et al.,
+2020; Karimireddy et al., 2020). Under these conditions, we can prove the following.
+Theorem II. Suppose we are given a (δmax , c)-ARAGG satisfying Definition A, and n workers of
+which a subset G of size at least |G| ≥ n(1 − δ) faithfully follow the algorithm for δ ≤ δmax . Further,
+for any good worker i ∈ G let fi be a possibly non-convex function with L-Lipschitz gradients,
+and the stochastic gradients on each worker be independent, unbiased and satisfy (2). Then, for
+F 0 := f (x0 ) − f ? , the output of Algorithm 2 satisfies
+                      T
+                                                           r
+                 1X               t−1 2
+                                              
+                                                    2        LF 0              LF 0 
+                         Ek∇f (x )k ≤ O cδζ + σ                   (cδ + 1/n) +         .
+                T t=1                                         T                  T
+
+Remark 4 (Unified proofs). Remark 3 shows that CC LIP is a robust aggregator, and Theorem I
+shows K RUM, RFA, and CM on combining with sufficient bucketing are all robust aggregators
+satisfying Definition A. Most of these methods had no end-to-end convergence guarantees prior to
+our results. Thus, Theorem II gives the first unified analysis in both the iid and non-iid settings.
+
+When δ → 0 i.e. as we reduce the number of Byzantine workers, the above rate recovers the familiar
+O( √σT n ) rate which is optimal for non-convex SGD and even has linear speed-up with respect to the
+n workers. In contrast, all previous algorithms for non-iid data (e.g. (Data & Diggavi, 2021; Acharya
+et al., 2021)) do not improve their rates for decreasing values of δ. This is also empirically reflected
+in Section 3.1, where we showed how these algorithms can fail even in the absence of Byzantine
+workers (δ = 0).
+                                                                           p
+Further, in the iid case when ζ = 0 the rate above simplifies to O( √σT · cδ + 1/n) which matches
+the iid Byzantine robust rates of (Karimireddy et al., 2021). In both these cases we converge to the
+                                            √ small. However, when δ > 0 and ζ > 0, Theorem II
+optimum and can make the gradient arbitrarily
+only shows convergence to a radius of O( δζ) and not to the actual optimum. We will next explore
+this limitation.
+
+5.3   L OWER BOUNDS AND THE CHALLENGE OF HETEROGENEITY
+
+Suppose worker j sends us an update which looks ‘weird’ and is very different from the updates
+from the rest of the workers. This may be because worker j might be malicious and their update
+represents an attempted attack. It may also be because worker j has highly non-representative data.
+In the former case the update should be ignored, whereas in the latter the update represents a valuable
+source of specialized data. However, it is impossible for the server to distinguish between the two
+situations. The above argument can in fact be formalized to prove the following lower bound.
+Theorem III. Given any optimization algorithm A LG, we can find n functions {f1 (x), . . . , fn (x)}
+of which at least (1 − δ)n are good (belong to G), 1-smooth, µ-strongly convex functions, and satisfy
+Ei∼G k∇fi (x) − ∇f (x)k2 ≤ ζ 2 such that the output of A LG given access to these n function has an
+error at least                             2
+                                   ?       δζ
+                                                 and Ek∇f (A LG(f1 , . . . , fn ))k2 ≥ Ω δζ 2 .
+                                                                                               
+   E[f (A LG(f1 , . . . , fn )) − f ] ≥ Ω
+                                            µ
+
+The expectation above is over the potential randomness of the algorithm. This theorem unfrotunately
+implies that it is impossible to converge to the true optimum in the presence of Byzantine workers.
+Note that the above lower bound is information theoretic in nature and is independent of how many
+gradients are computed or how long the algorithm is run.
+Remark 5 (Matches lower bound). Suppose that we satisfy the heterogeneity condition
+                                                                                  (2) with
+ζ 2 > 0 and σ = 0. Then, the rate in Theorem II can be simplified to O δζ 2 + 1/T . While the
+
+
+                                                    7
+Published as a conference paper at ICLR 2022
+
+
+
+
+        Table 3: Table 1 + Bucketing (s=2).                  Table 4: Table 2 + Bucketing (s=2).
+
+           Aggr          iid          non-iid                  Aggr         iid         non-iid
+           AVG      98.80±0.10     98.74±0.02                  AVG      93.17±0.23   92.67±0.27
+           K RUM    98.35±0.20     93.27±0.10                  K RUM    91.64±0.30   53.15±3.96
+           CM       98.26±0.22     95.59±0.89                  CM       91.91±0.24   78.60±3.15
+           RFA      98.75±0.14     97.34±0.58                  RFA      93.00±0.23   91.17±0.51
+           CC LIP   98.79±0.10     98.75±0.02                  CC LIP   93.17±0.23   92.56±0.21
+
+
+         √ in this decays to 0 with T , the first term remains, implying that we only converge to a
+second term
+radius of δζ around the optimum. However, this matches our lower bound result from Theorem III
+and hence is in general unimprovable.
+
+This is a very strong negative result and seems to indicate that Byzantine robustness might be
+impossible to achieve in real world federated learning. This would be major stumbling block for
+deployment since the system would provably be vulnerable to attackers. We will next carefully
+examine the lower bound and will attempt to circumvent it.
+
+5.4       C IRCUMVENTING LOWER BOUNDS USING OVERPARAMETERIZATION
+
+We previously saw some strong impossibility results posed by heterogeneity. In this section, we
+show that while indeed in the worst case being robust under heterogeneity is impossible, we may still
+converge to the true optimum under more realistic settings. Let us consider a different heterogeneity
+bound in place of (2):
+                        Ej∼G k∇fj (x) − ∇f (x)k2 ≤ B 2 k∇f (x)k2 , ∀x .                           (3)
+Note that at the optimum x? we have ∇f (x? ) = 0, and hence this assumption implies that
+∇fj (x? ) = 0 for all j ∈ G. This is satisfied if the model is sufficiently over-parameterized
+and typically holds in most realistic settings (Vaswani et al., 2019a).
+Theorem IV. Suppose we are given a (δmax , c)-ARAGG and n workers with loss functions
+                                                                                                 1
+{f1 , . . . , fn } satisfying the conditions in Theorem II with δ ≤ δmax and (3) for some B 2 < 60cδ .
+                0          0      ?
+Then, for F := f (x ) − f , the output of Algorithm 2 satisfies
+                    T
+                                                                r
+                 1X              t−1 2
+                                                  1             LF 0              LF 0 
+                        Ek∇f (x )k ≤ O                    ·   σ        (cδ + 1/n) +         .
+                T t=1                          1−60cδB 2           T                 T
+
+Remark 6 (Overparameterization fixes convergence). The rate inpTheorem IV not only goes to 0
+with T , but also matches that of the optimal iid rate of O( √σT · cδ + 1/n) (Karimireddy et al.,
+2021). Thus, using a stronger heterogeneity assumption allows us to circumvent lower bounds for the
+non-iid case and converge to a good solution even in the presence of Byzantine workers. This is the
+first result of its kind, and takes a major step towards realistic and practical robust algorithms.
+
+In the overparameterized setting, we can be sure that we will able to simultaneously optimize all
+worker’s losses. Hence, over time the agreement between all worker’s gradients increases. This in
+turn makes any attempts by the attackers to derail training stand out easily, especially towards the
+end of the training. To take advantage of this increasing closeness, we need an aggregator which
+automatically adapts the quality of its output as the good workers get closer. Thus, the agnostic robust
+aggregator is crucial to our overparameterized convergence result. We empirically demonstrate the
+effects of overparameterization in Appendix A.2.3.
+
+6       E XPERIMENTS
+In this section, we demonstrate the effects of bucketing on datasets distributed in a non-iid fashion.
+Throughout the section, we illustrate the tasks, attacks, and defenses by an example of training an
+MLP on a heterogeneous version of the MNIST dataset (LeCun et al., 1998). The dataset is sorted by
+labels and sequentially divided into equal parts among good workers; Byzantine workers have access
+to the entire dataset. Implementations are based on PyTorch (Paszke et al., 2019) and will be made
+publicly available.2 We defer details of setup, implementation, and runtime to Appendix A.
+    2
+        The code is available at this url.
+
+
+                                                   8
+Published as a conference paper at ICLR 2022
+
+
+
+                                                                KRUM | BF            KRUM | LF            KRUM | mimic           KRUM | IPM           KRUM | ALIE
+                                                      100
+
+
+
+
+Accuracy (%) Accuracy (%) Accuracy (%) Accuracy (%)
+                                                      50
+                                                       0
+                                                                  CM | BF              CM | LF             CM | mimic             CM | IPM             CM | ALIE
+                                                      100
+                                                      50
+                                                                                                                                                                           s
+                                                       0                                                                                                                   0
+                                                                 CClip | BF           CClip | LF          CClip | mimic          CClip | IPM          CClip | ALIE         2
+                                                      100
+                                                                                                                                                                           0.0
+                                                      50                                                                                                                   0.9
+                                                       0
+                                                                 RFA | BF             RFA | LF            RFA | mimic             RFA | IPM           RFA | ALIE
+                                                      100
+                                                      50
+                                                       0
+                                                            0   200 400       6000   200 400       6000   200 400         6000   200 400       6000   200 400        600
+                                                                 Iterations           Iterations           Iterations             Iterations           Iterations
+
+                    Figure 1: Top-1 test accuracies of K RUM, CM, CC LIP, RFA, under 5 attacks on non-iid datasets.
+
+
+
+Bucketing against the attacks on non-iid data. In Section 3 we have presented how heteroge-
+neous data can lead to failure of existing robust aggregation rules. Here we apply our proposed
+bucketing with s = 2 to the same aggregation rules, showing that bucketing overcomes the described
+failures. Results are presented in Table 3. Comparing Table 3 with Table 1, bucketing improves the
+aggregators’ top-1 test accuracy on long-tail and non-iid dataset by 4% to 14% and allows them to
+learn classes at the tail distribution. For non-iid balanced dataset, bucketing also greatly improves the
+performance of K RUM and CM and makes RFA and CC LIP close to ideal performance. Similarly,
+combining aggregators with bucketing also performs much better on non-iid dataset under mimic
+attack. In Table 4, RFA and CC LIP reach accuracy similar to the iid case, and the performance of
+K RUM, and CM are improved by around 15%.
+
+Bucketing against general Byzantine attacks. In Figure 1, we present thorough experiments on
+non-iid data over 25 workers with 5 Byzantine workers, under different attacks. In each subfigure, we
+compare an aggregation rule with its variant with bucketing. The aggregation rules compared are
+K RUM, CM, RFA, CC LIP. 5 different kinds of attacks are applied (one per column in the figure): bit
+flipping (BF), label flipping (LF), mimic attack, as well as inner product manipulation (IPM) attack
+(Xie et al., 2020) and the “a little is enough” (ALIE) attack (Baruch et al., 2019).
+                                     • Bit flipping: A Byzantine worker sends −∇f (x) instead of ∇f (x) due to hardware failures etc.
+                                     • Label flipping: Corrupt MNIST dataset by transforming labels by T (y) := 9 − y.
+                                     • Mimic: Explained in Section 3.2.
+                                                                  
+                                                                     P
+                                     • IPM: The attackers send − |G|    i∈G ∇f (xi ) where  controls the strength of the attack.
+                                     • ALIE: The attackers estimate the mean µG and standard deviation σG of the good gradients, and
+                                       send µG − zσG to the server where z is a small constant controlling the strength of the attack.
+Both IPM and ALIE are the state-of-the-art attacks in the iid distributed learning setups which takes
+advantage of the variances among workers. These attacks are much stronger in the non-iid setup.
+In the last two columns of Figure 1 we show that worker momentum and bucketing reduce such
+variance while momentum alone is not enough. Overall, Figure 1 shows that bucketing improves
+the performances of almost all aggregators under all kinds of attacks. Note that τ of CC LIP is not
+                                               10
+finetuned for each attack but rather fixed to 1−β  for all attacks. This scaling is required because
+CC LIP is not agnostic. We defer the discussion to Appendix A.2.1.
+
+Bucketing hyperparameter. Finally we study the influence of s and q on the heterogeneous
+MNIST dataset. We use CC LIP as the base aggregator and apply IPM attack. The Figure 2a confirms
+that larger s gives faster convergence but s = 2 can be good enough. The results in Figure 2b shows
+that s = 2 still behaves well when increasing q close to 25%. The complete evaluation of the results
+are deferred to Appendix A.
+
+
+                                                                                                                 9
+Published as a conference paper at ICLR 2022
+
+
+
+                        100                                 s                     100                                   q
+                         90                                 0                      90                                   1
+
+         Accuracy (%)                                              Accuracy (%)
+                         80                                 2                      80                                   6
+                                                            5                                                           12
+                         70                                                        70
+                         60                                 0.0                    60                                   0.0
+                         50                                 0.9                    50                                   0.9
+                              0   100 200 300 400 500 600                               0   100 200 300 400 500 600
+                                         Iterations                                                Iterations
+
+                  (a) Fixed q = 5 IPM attackers, varying s                          (b) Fixed s = 2, varying number q
+
+Figure 2: Top-1 accuracies of CC LIP with varying q and s when training on a cluster of n = 53 nodes
+Discussion. In all our experiments, we consistently observe: i) mild bucketing (s = 2) improves
+performance, ii) worker momentum further stabilizes training, and finally iii) CC LIP recovers the
+ideal performance. Given its ease of implementation, this leads us to strongly recommend using
+CC LIP in practical federated learning to safeguard against actively malicious agents or passive failures.
+RFA combined with bucketing and worker momentum also nearly recovers ideal performance and
+can instead be used when a proper radius τ is hard to find. Ideally, one would want to adaptively and
+automatically set τ so that it works in all instances without any tuning. Designing such a clipping
+operator as well as its large scale empirical study is left for future work.
+
+7    C ONCLUSION
+Heterogeneity poses unique challenges for Byzantine robust optimization. The first challenge is that
+existing defenses attempt to pick a “representative” update, which may not exist in the non-iid setting.
+This, we showed, can be overcome by using bucketing. A second more fundamental challenge is
+that it is difficult to distinguish between a “weird” but good worker from an actually Byzantine
+attacker. In fact, we proved strong impossibility results in such a setting. For this we showed how
+overparameterization (which is prevalent in real world deep learning) provides a solution, ensuring
+convergence to the optimum even in the presence of attackers. Together, our results yield a practical
+provably Byzantine robust algorithms for the non-iid setting.
+
+Acknowledgement. This project was supported by SNSF grant 200020_200342.
+
+R EFERENCES
+Anish Acharya, Abolfazl Hashemi, Prateek Jain, Sujay Sanghavi, Inderjit S Dhillon, and Ufuk Topcu.
+  Robust training in high dimensions via block coordinate geometric median descent. arXiv preprint
+  arXiv:2106.08882, 2021.
+Dan Alistarh, Zeyuan Allen-Zhu, and Jerry Li. Byzantine stochastic gradient descent. In NeurIPS -
+ Advances in Neural Information Processing Systems, pp. 4613–4623, 2018.
+Zeyuan Allen-Zhu, Faeze Ebrahimian, Jerry Li, and Dan Alistarh. Byzantine-resilient non-convex
+  stochastic gradient descent. In ICLR 2021 - International Conference of Learning Representations,
+  2021.
+Eugene Bagdasaryan, Andreas Veit, Yiqing Hua, Deborah Estrin, and Vitaly Shmatikov. How
+  to backdoor federated learning. In AISTATS - Proceedings of the Twenty Third International
+  Conference on Artificial Intelligence and Statistics, volume 108, pp. 2938–2948, 2020.
+Moran Baruch, Gilad Baruch, and Yoav Goldberg. A Little Is Enough: Circumventing Defenses For
+ Distributed Learning. NeurIPS, 2019.
+Jeremy Bernstein, Jiawei Zhao, Kamyar Azizzadenesheli, and Anima Anandkumar. signSGD with
+  majority vote is communication efficient and fault tolerant. arXiv preprint arXiv:1810.05291,
+  2018.
+Arjun Nitin Bhagoji, Supriyo Chakraborty, Prateek Mittal, and Seraphin Calo. Analyzing federated
+  learning through an adversarial lens, 2018.
+Peva Blanchard, El Mahdi El Mhamdi, Rachid Guerraoui, and Julien Stainer. Machine Learning with
+  Adversaries: Byzantine Tolerant Gradient Descent. In NeurIPS - Advances in Neural Information
+  Processing Systems 30, pp. 119–129, 2017.
+
+
+                                                                  10
+Published as a conference paper at ICLR 2022
+
+
+
+
+Keith Bonawitz, Hubert Eichner, Wolfgang Grieskamp, Dzmitry Huba, Alex Ingerman, Vladimir
+  Ivanov, Chloe Kiddon, Jakub Konecny, Stefano Mazzocchi, H Brendan McMahan, et al. Towards
+  federated learning at scale: System design. In SysML - Proceedings of the 2nd SysML Conference,
+  Palo Alto, CA, USA, 2019.
+Lingjiao Chen, Hongyi Wang, Zachary Charles, and Dimitris Papailiopoulos. Draco: Byzantine-
+  resilient distributed training via redundant gradients. arXiv preprint arXiv:1803.09877, 2018.
+Yudong Chen, Lili Su, and Jiaming Xu. Distributed statistical machine learning in adversarial settings.
+  Proceedings of the ACM on Measurement and Analysis of Computing Systems, 1(2):1–25, Dec
+  2017. ISSN 2476-1249. doi: 10.1145/3154503.
+Michael B Cohen, Yin Tat Lee, Gary Miller, Jakub Pachocki, and Aaron Sidford. Geometric median
+ in nearly linear time. In Proceedings of the forty-eighth annual ACM symposium on Theory of
+ Computing, pp. 9–21, 2016.
+Georgios Damaskinos, El Mahdi El Mhamdi, Rachid Guerraoui, Arsany Hany Abdelmessih Guirguis,
+  and Sébastien Louis Alexandre Rouault. Aggregathor: Byzantine machine learning via robust
+  gradient aggregation. Conference on Systems and Machine Learning (SysML) 2019, Stanford, CA,
+  USA, pp. 19, 2019.
+Deepesh Data and Suhas Diggavi. Byzantine-resilient sgd in high dimensions on heterogeneous data.
+  arXiv preprint arXiv:2005.07866, 2020.
+Deepesh Data and Suhas Diggavi. Byzantine-resilient high-dimensional sgd with local iterations on
+  heterogeneous data. In ICML 2021 - 37th International Conference on Machine Learning, 2021.
+Avishek Ghosh, Justin Hong, Dong Yin, and Kannan Ramchandran. Robust federated learning in a
+  heterogeneous environment. arXiv preprint arXiv:1906.06629, 2019.
+Nirupam Gupta and Nitin H Vaidya. Resilience in collaborative optimization: redundant and
+  independent cost functions. arXiv preprint arXiv:2003.09675, 2020.
+Peter Kairouz, H. Brendan McMahan, Brendan Avent, Aurélien Bellet, Mehdi Bennis, Arjun Nitin
+  Bhagoji, Keith Bonawitz, Zachary Charles, Graham Cormode, Rachel Cummings, Rafael G. L.
+  D’Oliveira, Salim El Rouayheb, David Evans, Josh Gardner, Zachary Garrett, Adrià Gascón, Badih
+  Ghazi, Phillip B. Gibbons, Marco Gruteser, Zaïd Harchaoui, Chaoyang He, Lie He, Zhouyuan
+  Huo, Ben Hutchinson, Justin Hsu, Martin Jaggi, Tara Javidi, Gauri Joshi, Mikhail Khodak, Jakub
+  Konecný, Aleksandra Korolova, Farinaz Koushanfar, Sanmi Koyejo, Tancrède Lepoint, Yang Liu,
+  Prateek Mittal, Mehryar Mohri, Richard Nock, Ayfer Özgür, Rasmus Pagh, Mariana Raykova,
+  Hang Qi, Daniel Ramage, Ramesh Raskar, Dawn Song, Weikang Song, Sebastian U. Stich, Ziteng
+  Sun, Ananda Theertha Suresh, Florian Tramèr, Praneeth Vepakomma, Jianyu Wang, Li Xiong,
+  Zheng Xu, Qiang Yang, Felix X. Yu, Han Yu, and Sen Zhao. Advances and open problems in
+  federated learning. arXiv preprint arXiv:1912.04977, 2019.
+Sai Praneeth Karimireddy, Quentin Rebjock, Sebastian U Stich, and Martin Jaggi. Error Feedback
+  Fixes SignSGD and other Gradient Compression Schemes. In ICML 2019 - Proceedings of the
+  36th International Conference on Machine Learning, 2019.
+Sai Praneeth Karimireddy, Satyen Kale, Mehryar Mohri, Sashank Reddi, Sebastian Stich, and
+  Ananda Theertha Suresh. SCAFFOLD: Stochastic controlled averaging for federated learning. In
+  ICML 2020 - International Conference on Machine Learning, 2020.
+Sai Praneeth Karimireddy, Li He, and Martin Jaggi. Learning from history for byzantine robust
+  optimization. In ICML 2021 - 37th International Conference on Machine Learning, 2021.
+Ahmed Khaled, Konstantin Mishchenko, and Peter Richtárik. Tighter theory for local sgd on identical
+  and heterogeneous data. In AISTATS 2020 - International Conference on Artificial Intelligence and
+  Statistics, 2020.
+Leslie Lamport, Robert Shostak, and Marshall Pease. The byzantine generals problem. In Concur-
+  rency: the Works of Leslie Lamport, pp. 203–226. 2019.
+
+
+                                                 11
+Published as a conference paper at ICLR 2022
+
+
+
+
+Yann LeCun, Léon Bottou, Yoshua Bengio, and Patrick Haffner. Gradient-based learning applied to
+  document recognition. Proceedings of the IEEE, 86(11):2278–2324, 1998.
+Liping Li, Wei Xu, Tianyi Chen, Georgios B Giannakis, and Qing Ling. RSA: Byzantine-robust
+  stochastic aggregation methods for distributed learning from heterogeneous datasets. In Proceed-
+  ings of the AAAI Conference on Artificial Intelligence, volume 33, pp. 1544–1551, 2019.
+Siyuan Ma, Raef Bassily, and Mikhail Belkin. The power of interpolation: Understanding the
+  effectiveness of sgd in modern over-parametrized learning. In International Conference on
+  Machine Learning, pp. 3325–3334. PMLR, 2018.
+H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson, and Blaise Agüera y Arcas.
+  Communication-efficient learning of deep networks from decentralized data. arXiv preprint
+  arXiv:1602.05629, 2016.
+Edward Meeds, Remco Hendriks, Said Al Faraby, Magiel Bruntink, and Max Welling. Mlitb:
+  machine learning in the browser. PeerJ Computer Science, 1:e11, Jul 2015. ISSN 2376-5992. doi:
+  10.7717/peerj-cs.11. URL http://dx.doi.org/10.7717/peerj-cs.11.
+Si Yi Meng, Sharan Vaswani, Issam Hadj Laradji, Mark Schmidt, and Simon Lacoste-Julien. Fast
+   and furious convergence: Stochastic second order methods under interpolation. In International
+  Conference on Artificial Intelligence and Statistics, pp. 1375–1386. PMLR, 2020.
+El Mahdi El Mhamdi, Rachid Guerraoui, and Sébastien Rouault. The hidden vulnerability of
+  distributed learning in byzantium. arXiv preprint arXiv:1802.07927, 2018.
+El Mahdi El Mhamdi, Rachid Guerraoui, and Sébastien Rouault. Distributed momentum for byzantine-
+   resilient stochastic gradient descent. In ICLR 2021 - International Conference on Learning
+   Representations, 2021.
+Stanislav Minsker et al. Geometric median and robust estimation in banach spaces. Bernoulli, 21(4):
+  2308–2335, 2015.
+Ken Miura and Tatsuya Harada. Implementation of a practical distributed calculation system
+  with browsers and javascript, and application to distributed deep learning. arXiv preprint
+  arXiv:1503.05743, 2015.
+Erkki Oja. Simplified neuron model as a principal component analyzer. Journal of mathematical
+  biology, 15(3):267–273, 1982.
+Adam Paszke, Sam Gross, Francisco Massa, Adam Lerer, James Bradbury, Gregory Chanan, Trevor
+  Killeen, Zeming Lin, Natalia Gimelshein, Luca Antiga, et al. Pytorch: An imperative style,
+  high-performance deep learning library. In Advances in Neural Information Processing Systems,
+  pp. 8024–8035, 2019.
+Krishna Pillutla, Sham M. Kakade, and Zaid Harchaoui. Robust Aggregation for Federated Learning.
+  arXiv preprint arXiv:1912.13445, 2019.
+Shashank Rajput, Hongyi Wang, Zachary Charles, and Dimitris Papailiopoulos. Detox: A redundancy-
+  based framework for faster and more robust gradient aggregation. arXiv preprint arXiv:1907.12205,
+  2019.
+F. Sattler, K. Müller, T. Wiegand, and W. Samek. On the byzantine robustness of clustered federated
+   learning. In ICASSP 2020 - 2020 IEEE International Conference on Acoustics, Speech and Signal
+   Processing (ICASSP), pp. 8861–8865, 2020.
+Mark Schmidt and Nicolas Le Roux. Fast convergence of stochastic gradient descent under a strong
+ growth condition. arXiv preprint arXiv:1308.6370, 2013.
+Ziteng Sun, Peter Kairouz, Ananda Theertha Suresh, and H Brendan McMahan. Can you really
+  backdoor federated learning? arXiv preprint arXiv:1911.07963, 2019.
+Sharan Vaswani, Francis Bach, and Mark Schmidt. Fast and faster convergence of sgd for over-
+  parameterized models and an accelerated perceptron. In AISTATS 2019 - The 22nd International
+  Conference on Artificial Intelligence and Statistics, 2019a.
+
+
+                                                12
+Published as a conference paper at ICLR 2022
+
+
+
+
+Sharan Vaswani, Aaron Mishkin, Issam Laradji, Mark Schmidt, Gauthier Gidel, and Simon Lacoste-
+  Julien. Painless stochastic gradient: Interpolation, line-search, and convergence rates. Advances in
+  neural information processing systems, 32, 2019b.
+Hongyi Wang, Kartik Sreenivasan, Shashank Rajput, Harit Vishwakarma, Saurabh Agarwal, Jy-yong
+  Sohn, Kangwook Lee, and Dimitris Papailiopoulos. Attack of the tails: Yes, you really can
+  backdoor federated learning. arXiv preprint arXiv:2007.05084, 2020.
+Zhaoxian Wu, Qing Ling, Tianyi Chen, and Georgios B Giannakis. Federated variance-reduced
+  stochastic gradient descent with robustness to byzantine attacks. IEEE Transactions on Signal
+  Processing, 68:4583–4596, 2020.
+Cong Xie, Oluwasanmi Koyejo, and Indranil Gupta. Zeno: Distributed stochastic gradient descent
+  with suspicion-based fault-tolerance. In ICML 2019 - 35th International Conference on Machine
+  Learning, 2019.
+Cong Xie, Oluwasanmi Koyejo, and Indranil Gupta. Fall of Empires: Breaking Byzantine-tolerant
+  SGD by Inner Product Manipulation. In UAI - Proceedings of The 35th Uncertainty in Artificial
+  Intelligence Conference, 2020.
+Yi-Rui Yang and Wu-Jun Li. Basgd: Buffered asynchronous sgd for byzantine learning. In Marina
+  Meila and Tong Zhang (eds.), Proceedings of the 38th International Conference on Machine
+  Learning, volume 139 of Proceedings of Machine Learning Research, pp. 11751–11761. PMLR,
+  18–24 Jul 2021. URL https://proceedings.mlr.press/v139/yang21e.html.
+Dong Yin, Yudong Chen, Kannan Ramchandran, and Peter Bartlett. Byzantine-robust distributed
+  learning: Towards optimal statistical rates. arXiv preprint arXiv:1803.01498, 2018.
+Hao Yu, Sen Yang, and Shenghuo Zhu. Parallel restarted sgd with faster convergence and less
+  communication: Demystifying why model averaging works for deep learning. In AAAI 2019 -
+  Conference on Artificial Intelligence, 2019.
+
+
+
+
+                                                 13
+Published as a conference paper at ICLR 2022
+
+
+
+
+A     E XPERIMENT SETUP AND ADDITIONAL EXPERIMENTS
+A.1     E XPERIMENT SETUP
+
+A.1.1    G ENERAL SETUP
+
+The default experiment setup is listed in Table 5.
+
+                          Table 5: Default experimental settings for MNIST
+
+                  Dataset                MNIST
+                  Architecture           CONV-CONV-DROPOUT-FC-DROPOUT-FC
+                  Training objective     Negative log likelihood loss
+                  Evaluation objective   Top-1 accuracy
+                  Batch size             32 × number of workers
+                  Momentum               0 or 0.9
+                  Learning rate          0.01
+                  LR decay               No
+                  LR warmup              No
+                  # Iterations           600 or 4500
+                  Weight decay           No
+                  Repetitions            3, with varying seeds
+                  Reported metric        Mean test accuracy over the last 150 iterations
+
+
+By default the hyperparameters of the aggregators are summarized as follows
+
+                                    Aggregators    Hyperparameters
+                                    K RUM          N/A
+                                    CM             N/A
+                                    RFA            T =8
+                                    TM             b=q
+                                                        10
+                                    CC LIP         τ = 1−β
+
+A.1.2    C ONSTRUCTING DATASETS
+
+The MNIST dataset has 10 classes each with similar amount of samples. In this part, we discuss how
+to process and distribute MNIST to each workers in order to achieve long-tailness and heterogeneity.
+
+Long-tailness. The long-tailness (*-LT) is achieved by sampling class with exponentially decreas-
+ing portions γ ∈ (0, 1]. That is, for class i ∈ [10], we only randomly sample γ i portion of all samples
+in class i. We define α as the ratio of the largest class over the smallest class, which can be written as
+α = γ19 . For example, if γ = 1, then all classes have same amount of samples and thus α = 1; if
+γ = 0.5 then α = 29 = 512. Note that the same procedure has to be applied to the test dataset.
+
+Heterogeneity. Steps to construct IID/non-iid dataset from MNIST dataset
+1. Sort the training dataset by its labels.
+2. Evenly divide the sorted training dataset into chunks of same size. The number of chunks equals
+   the number of good workers. If the last chunk has fewer samples, we augment it with samples
+   from itself.
+3. Shuffle the samples within the same worker.
+
+Heterogeneity + Long-tailness. First transform the training dataset into long-tail dataset, then feed
+it to the previous procedure to introduce heterogeneity.
+
+About dataset on Byzantine workers. The training set is divided by the number of good workers.
+So the good workers has to full information of training dataset. The Byzantine worker has access to
+the whole training dataset.
+
+
+                                                   14
+Published as a conference paper at ICLR 2022
+
+
+
+
+A.1.3    S ETUP FOR EACH EXPERIMENT
+
+In Table 6, we list the hyperparameters for the experiments.
+
+                                Table 6: Setups for each experiment.
+
+                    n    q     momentum                Iters    LT                 NonIID
+         Table 1    24   0     0                       4500     α = 1, α = 500     iid/ non-iid
+         Table 2    25   5     0                       600      α = 1 (balanced)   iid/ non-iid
+         Table 3    24   0     0                       4500     α = 1, α = 500     iid/ non-iid
+         Table 4    25   5     0                       600      α = 1 (balanced)   iid/ non-iid
+         Figure 1   25   5     0 / 0.9                 600      α = 1 (balanced)   non-iid
+         Figure 2   53   5     0 / 0.9                 600      α = 1 (balanced)   non-iid
+         Figure 3   25   5     0 / 0.5 / 0.9 / 0.99    600      α = 1 (balanced)   non-iid
+         Figure 4   25   5     0 / 0.5 / 0.9 / 0.99    1200     α = 1 (balanced)   non-iid
+         Figure 5   20   3     0                       1200     α = 1 (balanced)   non-iid
+         Figure 6   20   3     0                       3000     α = 1 (balanced)   non-iid
+         Figure 8   24   3     0                       1200     α = 1 (balanced)   non-iid
+
+
+IPM Attack in Figure 1 and Figure 2. We set the strength of the attack  = 0.1.
+
+ALIE Attack in in Figure 1.      The hyperparameter z for ALIE is computed according to (Baruch
+et al., 2019)
+                                                         
+                                                    n−q−s
+                                     z = max φ(z) <
+                                          z          n−q
+where s = b n2 + 1c − q and φ is the cumulative standard normal function. In our setup, the z ≈ 0.25.
+
+A.1.4    RUNNING ENVIRONMENT
+
+We summarize the running environment of this paper as in Table 7.
+
+                             Table 7: Runtime hardwares and softwares.
+
+  CPU
+    Model name               Intel (R) Xeon (R) Gold 6132 CPU @ 2.60 GHz
+    # CPU(s)                 56
+    NUMA node(s)             2
+  GPU
+    Product Name             Tesla V100-SXM2-32GB
+    CUDA Version             11.0
+  PyTorch
+    Version                  1.7.1
+
+
+A.2     A DDITIONAL EXPERIMENTS
+
+A.2.1    C LIPPING RADIUS SCALING
+
+The radius τ of CC LIP depends on the norm of good gradients. However, PyTorch implements SGD
+with momentum using the following formula
+                             mti = βmt−1
+                                     i   + gi (xt−1 )          for every i ∈ G
+which may leads to the increase in the gradient norm.
+
+
+                                                      15
+ Published as a conference paper at ICLR 2022
+
+
+
+
+ Gradient norms. In Figure 3 we present the averaged gradient norm from all good workers.
+                                                     10
+ Here we use CC LIP as the aggregator and τ = 1−β       . The norm of gradients are computed before
+ aggregation. Even though the dataset on workers are non-iid, the gradient norms are roughly of same
+ order. The gradient dissimilarity ζ 2 also increases accordingly.
+
+
+               102
+                                 ATK = BF                     ATK = LF                 ATK = mimic                     ATK = IPM                      ATK = ALIE
+
+
+Norm ratio
+               101                                                                                                                                                              0.0
+                                                                                                                                                                                0.5
+                                                                                                                                                                                0.9
+               100                                                                                                                                                              0.99
+                         0           10                0           10             0           10              0              10              0              10
+                                Worker ID                     Worker ID                  Worker ID                      Worker ID                     Worker ID
+
+ Figure 3: The ratio of norm of good gradients with momentum β over no momentum under different
+ attacks.
+
+
+
+ Scaled clipping radius. As the gradient norm increases with momentum β, the clipping radius
+ should increase accordingly. In Figure 4 we compare 3 schemes: 1) no scaling (τ = 10, β = 0); 2)
+                  10                     10
+ linear scaling 1−β  ; 3) sqrt scaling √1−β  . The no scaling scheme convergences but slower while
+ with momentum. The linear scaling is usually better than sqrt scaling and with bucketing it becomes
+ more stable. However, The scaled clipping radius fails for β = 0.99 under label flipping attack. This
+ is because the gradient can be very large and ζ 2 dominates. So in general, a linear scaling of clipping
+ radius with momentum β = 0.9 would be a good choice.
+
+
+               100
+                         Scaling = NA | ATK = BF       Scaling = NA | ATK = LF   Scaling = NA | ATK = mimic       Scaling = NA | ATK = IPM       Scaling = NA | ATK = ALIE
+
+
+
+Accuracy (%)
+                75
+                50
+                25
+                 0
+               100
+                     Scaling = linear | ATK = BF Scaling = linear | ATK = LF Scaling = linear | ATK = mimic Scaling = linear | ATK = IPM Scaling = linear | ATK = ALIE
+                                                                                                                                                                                0.0
+
+Accuracy (%)
+                75
+                                                                                                                                                                                0.5
+                50                                                                                                                                                              0.9
+                25                                                                                                                                                              0.99
+                                                                                                                                                                             Bucketing
+                 0                                                                                                                                                              0
+                   Scaling = sqrt | ATK = BF           Scaling = sqrt | ATK = LF Scaling = sqrt | ATK = mimic Scaling = sqrt | ATK = IPM Scaling = sqrt | ATK = ALIE            2
+               100
+
+
+Accuracy (%)
+                75
+                50
+                25
+                 0
+                     0       250 500 750 1000      0       250 500 750 1000      0    250 500 750 1000        0     250 500 750 1000         0      250 500 750 1000
+                                Iterations                    Iterations                  Iterations                     Iterations                     Iterations
+
+                                               10 √ 10
+ Figure 4: Convergence of CC LIP with τ = 10, 1−β , 1−β for β = 0, 0.5, 0.9, 0.99. The s is the
+ bucketing hyperparameter.
+
+
+
+  A.2.2                        D EMONSTRATION OF EFFECTS OF BUCKETING THROUGH THE SELECTIONS OF K RUM
+
+ In the main text we have theoretically show that bucketing helps aggregators alleviate the impact of
+ non-iid. In this section we empirically show that after bucketing aggregators can incorporate updates
+ more evenly from good workers and therefore the problem of non-iid among good workers is less
+ significant. Since K RUM outputs the id of the selected device, it is very convenient to record the
+ frequency of each worker being selected. Since bucketing replicates each worker for s times, we
+ divide their frequencies by s for normalization. From Figure 5, we can see that without bucketing
+ K RUM basically almost always selects updates from Byzantine workers while with larger s, the
+ selection becomes more evenly distributed.
+
+
+                                                                                               16
+ Published as a conference paper at ICLR 2022
+
+
+
+                                  700                                                                                                                                  s=0
+                                                                                                                               Benign        Byzantine                 s=2
+                                  600                                                                                                                                  s=3
+
+                                  500
+
+                                  400
+
+                    #Selections   300
+
+                                  200
+
+                                  100
+
+                                     0
+                                            0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
+                                                             Worker ID
+ Figure 5: The selected workers of K RUM for bucketing coefficient s = 0, 2, 3. There are 20 workers
+ and the last 2 workers (worker id=18,19) are Byzantine with label-flipping attack.
+
+ A.2.3                            OVERPARAMETERIZATION
+
+The architecture of the neural net used in the experiments can be scaled to make it overparameterized.
+We add more parameters to the model by multiplying the channels of 2D Conv layer and fully
+connected layer by a factor of ‘scale’. So the original model has a scale of 1. We show the training
+losses decrease faster for overparameterized models in Figure 6. As we can see, the convergence
+behaviors are similar for different model scales with overparameterized models having smaller
+training loss despite the existence of Byzantine workers.
+             1.00
+                             s = 0 | ATK = BF             s = 0 | ATK = LF            s = 0 | ATK = mimic            s = 0 | ATK = IPM            s = 0 | ATK = ALIE
+             0.75
+
+Train Loss
+             0.50
+             0.25
+             0.00
+             1.00
+                             s = 2 | ATK = BF             s = 2 | ATK = LF            s = 2 | ATK = mimic            s = 2 | ATK = IPM            s = 2 | ATK = ALIE
+             0.75                                                                                                                                                         Model Scale
+Train Loss
+             0.50                                                                                                                                                                1
+                                                                                                                                                                                 2
+             0.25                                                                                                                                                                4
+                                                                                                                                                                                 8
+             0.00
+             1.00
+                             s = 3 | ATK = BF             s = 3 | ATK = LF            s = 3 | ATK = mimic            s = 3 | ATK = IPM            s = 3 | ATK = ALIE
+             0.75
+
+Train Loss
+             0.50
+             0.25
+             0.00
+                    0             1000    2000   3000 0    1000     2000     3000 0      1000    2000       3000 0    1000     2000      3000 0     1000     2000      3000
+                                   Iterations                Iterations                   Iterations                    Iterations                    Iterations
+
+                                  Figure 6: The training loss of models of different levels of overparameterization.
+
+ In Figure 7, we explicitly investigate the influence of overparameterization on B 2 defined in (3).
+ As we can see, heterogeneity bound B 2 decreases with increasing level of overparameterization,
+ showcasing how overparameterization minimizes the local objectives in the presence of Byzantine
+ workers. It supports our theory in Section 5.4 that overparameterization can fix the convergence,
+
+
+                                                                                                17
+ Published as a conference paper at ICLR 2022
+
+
+
+
+ making it possible to achieve practical Byzantine-robust learning. The underlying base aggregator is
+ RFA.
+                          s = 0 | ATK = BF                  s = 0 | ATK = LF                s = 0 | ATK = mimic                s = 0 | ATK = IPM                s = 0 | ATK = ALIE
+               40
+B2             20
+
+                0
+                          s = 2 | ATK = BF                  s = 2 | ATK = LF                s = 2 | ATK = mimic                s = 2 | ATK = IPM                s = 2 | ATK = ALIE
+               40                                                                                                                                                                           Model Scale
+B2                                                                                                                                                                                          1
+               20                                                                                                                                                                           2
+                                                                                                                                                                                            4
+                                                                                                                                                                                            8
+                0
+                          s = 3 | ATK = BF                  s = 3 | ATK = LF                s = 3 | ATK = mimic                s = 3 | ATK = IPM                s = 3 | ATK = ALIE
+               40
+B2             20
+
+                0
+                    0      1000      2000      3000 0        1000     2000     3000 0          1000    2000       3000 0         1000    2000      3000 0         1000     2000      3000
+                             Iterations                         Iterations                       Iterations                       Iterations                        Iterations
+
+                                             Figure 7: The B 2 in (3) for different levels of overparameterization.
+
+  A.2.4                      R ESAMPLING - VARIANT OF BUCKETING
+
+ In the previous version of this work we repeat the gradients for s times and then put sn gradients into
+ n buckets. The results in Figure 8 suggest that the convergence rate of bucketing and resampling is
+ almost the same. So aggregators can benefit more from bucketing as it reduces the number of input
+ gradients and therefore reduce the complexity.
+                                ATK = BF                          ATK = LF                       ATK = Mimic                         ATK = IPM                        ATK = ALIE
+               100                                                                                                                                                                          Resampling
+
+
+Accuracy (%)
+                                                                                                                                                                                               0
+                75                                                                                                                                                                             2
+                50                                                                                                                                                                             3
+                                                                                                                                                                                            Bucketing
+                25                                                                                                                                                                             False
+                     0    250 500 750 1000              0   250 500 750 1000            0     250 500 750 1000             0    250 500 750 1000            0     250 500 750 1000             True
+                                Iterations                        Iterations                       Iterations                        Iterations                        Iterations
+
+ Figure 8: The convergence SGD with bucketing and resampling under different attacks. The
+ underlying aggregator is RFA.
+
+  B                      I MPLEMENTING THE MIMIC ATTACK
+The Section 3.2 describes the idea and formulation of the mimic attack. In this section, we discuss
+how to pick i? and implement the mimic attack efficiently. To pick i? , we use an initial phase (I 0 ≈
+1 epoch) to compute a direction z of maximum variance of the outputs of the good workers:
+                      XX                                                    1       X
+     z = argmax z >             (xti − µ)(xti − µ)> z where µ =                             xti .
+            kzk=1                                                          |G||I0 |
+                                                            t∈I0 i∈G                                                                                                       i∈G,t∈I0
+                                                            ?
+ Then we pick a worker i to mimic by computing
+                                                                                                                X
+                                                                                i? = argmax                            z > xti .
+                                                                                                 i∈G
+                                                                                                                t∈I0
+
+ In the following steps, we show how to solve the optimization problem.
+ First, rewrite the mimic attack in its online version at time t ∈ I0
+                                                                                        z t = argmax ht (z)
+                                                                                                      kzk=1
+
+                            t      1                                 τ
+                                              P             P
+ where µ                        = |G|t           τ ≤t           i∈G xi and
+                                                                                                     
+                                                                           XX
+                                                             ht (z) = z >    (xτi − µt )(xτi − µt )> z.
+                                                                                        τ ≤t i∈G
+
+
+
+                                                                                                          18
+Published as a conference paper at ICLR 2022
+
+
+
+
+Figure 9: Error with random vectors with variance ρ2 = d and δ fraction of Byzantine workers imitating a fixed
+good worker (say worker 1 ∈ G). RFA performs slightly better than CM and K RUM, but all have higher error
+than simply averaging across various settings of δ and ρ.
+
+Thus we can iteratively update µt by
+                                              t         1 1 X t+1
+                                    µt+1 =       µt +           xi ,
+                                             1+t      1 + t |G|
+                                                                       i∈G
+
+and then
+                                                                                    !
+                t+1          t   t    1           >
+                                                    X
+                                                          t+1     t+1    t+1  t+1 >
+      argmax h        (z) ≈     z +      argmax z       (xi − µ )(xi − µ ) z
+      kzk=1                 1+t     1 + t kzk=1
+                                                    i∈G
+                                                                            !
+                             t   t    1    X
+                                                t+1           t+1     t+1 >
+                          ≈     z +           (xi − µ )(xi − µ ) z t .
+                                                      t+1
+                            1+t     1+t
+                                                 i∈G
+
+The above algorithm corresponds to Oja’s method for computing the top eigenvector in a streaming
+fashion (Oja, 1982). Then, in each subsequent iteration t, we pick
+
+                                             it? = argmax z > xti .
+                                                       i∈G
+
+
+Example. Each of the good workers i ∈ G ⊆ [n] has an input a xi ∈ {±1}d where each coordinate
+is an independent Rademacher random variable. The inputs then have mean 0 and variance Ekxi k2 =
+ρ2 = d. Now, the Byzantine attackers j ∈ B have dual goals: i) escape detection, and ii) increase
+data imbalance. For this, we propose the following simple passive attack: pick some fixed worker
+i? ∈ G (say 1) and every Byzantine worker j ∈ B outputs xj = x1 . The attackers cannot be filtered
+as they imitate an existing good worker, but still can cause imbalance in the data distribution. This
+serves as the intuition for our attack.
+
+C     C ONSTRUCTING A ROBUST AGGREGATOR USING BUCKETING
+C.1    S UPPORTING LEMMAS
+
+We first start with proving the main bucketing Lemma 1 restated below.
+Lemma’ 1. Suppose we are given n independent (but not identical) random vectors {x1 , . . . , xn }
+such that a good subset G ⊆ [n] of size at least |G| ≥ n(1 − δ) satisfies:
+
+                              Ekxi − xj k2 ≤ ρ2 ,            for any fixed i, j ∈ G .
+               1
+                 P
+Define x̄ := |G|      j∈G xj and m = dn/se. Let the outputs after s-bucketing be {y1 , . . . , ym }. Then,
+a subset of the outputs G̃ ⊆ {1, . . . , m} of size at least |G̃| ≥ m(1 − δs) satisfies
+
+                   E[yi ] = E[x̄]    and     Ekyi − yj k ≤ ρ2 /s for any fixed i, j ∈ G̃ .
+
+Proof. Let us define the buckets used to compute yi as
+                             Bi := {π(s(i − 1) + 1), . . . , π(min{s · i, n})} .
+
+
+                                                        19
+Published as a conference paper at ICLR 2022
+
+
+
+
+Recall that for some permutation π over [n] and for every i = {1, . . . , m}, we defined m = dn/se
+and
+                                              min(n , i·s)
+                                         1       X
+                                 yi ←                      xπ(k) .
+                                        |Bi |
+                                                          k=(i−1)·s+1
+
+Then, define the new good set
+                                            G̃ = {i ∈ [m] | Bi ⊆ G}
+G̃ contains the set of all the resampled vectors which are made up of only good vectors i.e. are
+uninfluenced by any Byzantine vector. Since |B| ≤ δn and each can belong to only 1 bucket, we have
+that |G̃| ≥ (1 − δs)m. Now, for any fixed i ∈ G̃, let us look at the conditional expectation over the
+random permutation π we have
+                                         min(n , i·s)
+                                  1          X                                      1 X
+             Eπ [yi |i ∈ G̃] =                            Eπ [xπ(k) |π(k) ∈ G] =        xj = x̄ .
+                                 |Bi |                                             |G|
+                                         k=(i−1)·s+1                                   j∈G
+
+
+  P yields the first part of the lemma. Now we analyze the variance. Thus, we can write yi =
+This
+1
+s    k∈Bi xk . Further, |Bi | = s for any i, and Bi ⊆ G if i ∈ G̃. With this, for any fixed i, j ∈ G̃ the
+variance can be written as
+                                                                                   2
+                                            1 X  2   1 X
+                            Ekyi − yj k = E     xk −     xl
+                                            s        s
+                                                               k∈Bi      l∈Bj
+                                                          2
+                                                         ρ
+                                                     =     .
+                                                         s
+
+
+This additional lemma about the maximum expected distance between good workers will also be
+useful later.
+Lemma 7 (maximum good distance). Suppose we are given the output of bucketing y1 , . . . , ym
+which for m = dn/se satisfy for any fixed i ∈ G̃, E[yi ] = µ and Ekyi − µk2 ≤ ρ2 /s. Then, we have
+                                                     
+                                 E maxkyi − µk ≤ nρ2 /s2 .
+                                                    2
+                                            i∈G̃
+
+Further, there exist instances where
+                                              
+                                 E maxkyi − µk2 ≥ Ω(nρ2 /s2 ) .
+                                          i∈G̃
+
+
+Proof. For the upper bound, we simply use
+                                         X
+                                       2
+                       E maxkyi − µk ≤       Ekyi − µk2 ≤ mρ2 /s .
+                             i∈G̃
+                                                              i∈G̃
+                                                           √             1
+For the lower bound, let G̃ = [m] and consider yi ∼ ρ̃ mBern(p = m         ). This means yi is either 0
+     √                                                  2
+or ρ̃ m. Further, its variance
+                         √     is clearly bounded by ρ̃   . Upon drawing m   samples, the probability of
+seeing at least 1 yj = ρ̃ m is
+                                                       1 m
+                    1 − Pr(yi = 0 ∀i ∈ [m]) = 1 − (1 − m ) ≥ 1 − 1/e ≥ 0.5 .
+Thus, with probability at least 0.5 we have
+                                          maxkyi − µk2 ≥ mρ̃2 /2 .
+                                           i∈[n]
+
+This directly proves our lower bound by defining ρ̃2 := ρ2 /s and recalling that m = dn/se.
+Note that this lemma can be tightened if we make stronger assumptions on the noise such as
+                   √ r
+Ekyi − µkr ≤ (ρ/ s) for some large r ≥ 2. However, we focus on using standard stochastic
+assumptions (r = 2) in this work.
+
+
+                                                               20
+Published as a conference paper at ICLR 2022
+
+
+
+
+C.2      P ROOFS OF ROBUSTNESS
+
+Let {y1 . . . , ym } be the resampled vectors with bucketing using s = δmaxδ . By Lemma 1, we have
+that there is a G̃ ⊆ [m] of size |G̃| > m(1 − δmax ) which satisfies for any fixed i, j ∈ G̃
+                                                                  δρ2
+                                           Ekyi − yj k2 ≤             =: ρ̃2 .
+                                                                 δmax
+This observation will be combined with each of the algorithms to obtain robustness guarantees.
+
+Robustness of K RUM. We now prove that K RUM when combined with bucketing is a robust
+aggregator. We can rewrite the output of K RUM as the following for δmax = 1/4 − ν for some
+arbitrarily small positive number ν ∈ (0, 1/4):
+                                                            X
+                       K RUM(y1 , . . . , ym ) = argmin min   kyi − yj k2 .
+                                                          yi     |S|=3m/4
+                                                                            j∈S
+
+Let S ? and k ? be the quantities which minimize the optimization problem solved by K RUM.
+The main difficulty of analyzing K RUM is that even if we succeed in selecting a k ? ∈ G̃, k ? depends
+on the sampling. Hence, we cannot claim that the error is bounded by ρ̃2 i.e 3
+                                  Ekyk? − yj k2  ρ̃2 for some fixed j ∈ G̃ .
+This is because the variance is bounded by ρ̃2 only for a fixed i, and not a data dependent k ? . Instead,
+we will have to rely on Lemma 7 that
+                                Ekyk? − yj k2 ≤ E maxkyi − yj k2 ≤ mρ̃2 .
+                                                          i∈G̃
+
+Lemma 7 shows that this inequality is essentially tight and hence relying on it necessarily incurs an
+extra factor of m which can be very large. Instead, we show an alternate analysis which works for a
+smaller breakdown point of δmax = 1/4, but does not incur the extra m factor.
+For any good input i ∈ G̃, we have
+                                    kyk? − x̄k2 ≤ 2kyk? − yi k2 + 2kyi − x̄k2
+                              ⇒ 2kyk? − yi k2 ≥ kyk? − x̄k2 − 2kyi − x̄k2 .
+Further, for a bad worker j ∈ B̃ we can write
+                                2kyk? − yj k2 ≥ kyj − x̄k2 − 2kyk? − x̄k2 .
+Combining both and summing over S ? ,
+           X                     X                    X
+                2kyk? − yi k2 =       2kyk? − yi k2 +   2kyk? − yj k2
+                 i∈S ?                     i∈G̃∩S ?                      j∈B̃∩S ?
+                                             X                           X
+                                       ≥              kyj − x̄k2 − 2              kyi − x̄k2
+                                           j∈B̃∩S ?                    i∈G̃∩S ?
+
+                                                         + (|G̃ ∩ S ? | − 2|B̃ ∩ S ? |)kyk? − x̄k2 .
+We can rearrange the above equation as
+                                         1               X                       X
+           kyk? − x̄k2 ≤                               (      2kyk? − yi k2 +           2kyi − x̄k2 )
+                           (|G̃ ∩ S ? | − 2|B̃ ∩ S ? |) i∈S ?
+                                                                               i∈G̃∩S ?
+                                   1         X                        X
+                         ≤                 (      2kyk? − yi k2 +            2kyi − x̄k2 )
+                           (|S ? | − 3|B̃|) i∈S ?
+                                                                    i∈G̃∩S ?
+                                   1                      X                   X
+                         ≤                 (2 min              kyk − yi k2 +       2kyi − x̄k2 ).
+                               ?
+                           (|S | − 3|B̃|) k,|S|=3m/4 i∈S
+                                                                                      i∈G̃
+
+   3
+       This issue was incorrectly overlooked in the original analysis of K RUM (Blanchard et al., 2017)
+
+
+                                                           21
+Published as a conference paper at ICLR 2022
+
+
+
+
+Taking expectation now on both sides yields
+                                                                 4mρ̃2
+                                    Ekyk? − x̄k2 ≤                             .
+                                                              |S ? | − 3|B̃|
+Now, recall that we used a bucketing value of s = δmax/δ where for K RUM we have δmax = 1/4 − ν.
+Then, the number of Byzantine workers can be bounded as |B̃| ≤ m(1/4 − ν). This gives the final
+result that
+                                        4mρ̃2             4ρ̃2         4
+               Ekyk? − x̄k2 ≤                           =      ≤              δρ2 .
+                               3m/4 − 3(m/4 − νm)          3ν     3ν(1/4 − ν)
+Thus, K RUM with bucketing indeed satisfies Definition A with δmax = (1/4 − ν) and c = 4/(3ν(1/4 −
+ν)).
+
+Robustness of Geometric median. Geometric median computes the minimum of the following
+optimization problem                      X
+                             y ? = argmin   ky − yi k2 .
+                                                 y
+                                                         i∈[m]
+We will adapt Lemma 24 of Cohen et al. (2016), which itself is based on (Minsker et al., 2015). For a
+good bucket i ∈ G̃ and bad bucket j ∈ B̃:
+                       ky ? − yi k2 ≥ ky ? − x̄k2 − kyi − x̄k2 for i ∈ G̃, and
+                      ky ? − yj k2 ≥ kyj − x̄k2 − ky ? − x̄k2 for j ∈ B̃ .
+Summing this over all buckets we have
+     X                                           X             X
+         ky ? − yi k ≥ (|G̃| − |B̃|)ky ? − x̄k +   kyj − x̄k −  kyi − x̄k
+       i∈[n]                                              j∈B̃                     i∈G̃
+                                                                                           
+                              1         X                  X                 X
+         ⇒ ky ? − x̄k ≤                    ky ? − yi k −       kyj − x̄k +       kyi − x̄k
+                        (|G̃| − |B̃|) i∈[n]
+                                                           j∈B̃              i∈G̃
+                                                                                               
+                              1              X                 X                  X
+                      =               min        ky − yi k −       kyj − x̄k +        kyi − x̄k
+                        (|G̃| − |B̃|)   y
+                                            i∈[n]              j∈B̃               i∈G̃
+                                                    
+                              2         X
+                                       kyi − x̄k .
+                      ≤
+                        (|G̃| − |B̃|)
+                                          i∈G̃
+
+The last step we substituted y = x̄. Squaring both sides, expanding, and then taking expectation
+gives
+                                                                   2
+                                            4            X
+                       Eky ? − x̄k2 ≤                E kyi − x̄k
+                                      (|G̃| − |B̃|)2
+                                                         i∈G̃
+                                                                         
+                                            4              X
+                                    ≤                |G̃|    Ekyi − x̄k2 
+                                      (|G̃| − |B̃|)2
+                                                                     i∈G̃
+                                                     2
+                                             4|G̃|
+                                      ≤                ρ̃2 .
+                                          (n − 2|B̃|)2
+Now, recall that we used a bucketing value of s = δmax/δ where for K RUM we have δmax = 1/2 − ν.
+Then, the number of Byzantine workers can be bounded as |B̃| ≤ n(1/2 − ν). This gives the final
+result that
+                                         4n2        ρ̃2        1
+                       Eky ? − x̄k2 ≤ 2 2 ρ̃2 ≤ 2 ≤                   δρ2 .
+                                       4n ν         ν     ν(1/2 − ν)
+Thus, geometric median with bucketing indeed satisfies Definition A with δmax = (1/2 − ν) and
+c = 1/(ν(1/2 − ν)). Note that geometric median has better theoretical performance than K RUM.
+
+
+                                                         22
+Published as a conference paper at ICLR 2022
+
+
+
+
+Robustness of Coordinate-wise median. The proof of coordinate-wise median largely follows
+that of the geometric median. First, we note that we can separate out the objective by coordinates
+                                                        d
+                                                        X                                            2
+                 EkCM(y1 , . . . , ym ) − x̄k2 =              E(CM([y1 ]l , . . . , [ym ]l ) − [x̄]l ) .
+                                                        l=1
+
+Then note that, for any fixed coordinate l ∈ [d] and fixed good worker i ∈ G, we have E([yi ]l −
+[x̄]l )2 ≤ Ekyi − x̄k2 ≤ ρ̃2 . Thus, we can simply analyze coordinate-wise median as d separate
+(geometric) median problems on scalars. Thus for any fixed coordinate l ∈ [d], we have
+                                      2      ρ̃2                                  dρ̃2     d
+E(CM([y1 ]l , . . . , [ym ]l ) − [x̄]l ) ≤     2
+                                                 ⇒ EkCM(y1 , . . . , ym ) − x̄k2 ≤ 2 ≤            δρ2 .
+                                             ν                                     ν   ν(1/2 − ν)
+Thus, coordinate-wise median with bucketing indeed satisfies Definition A with δmax = (1/2 − ν)
+and c = d/(ν(1/2 − ν)).
+
+D     L OWER BOUNDS ON NON - IID DATA (P ROOF OF T HEOREM III)
+Our proof builds two sets of functions {fi1 (x) | i ∈ G 1 } and {fi2 (x) | i ∈ G 2 } and will show that in
+the presence of δ-fraction of Byzantine workers, no algorithm can distinguish between them. Since
+the problems have different optima, this means that the algorithm necessarily has an error on at least
+one of them.
+For the first set of functions, let there be no bad workers and hence G 1 = [n]. Then, we define the
+following functions for any i ∈ [n]:
+                                  µ 2
+                                      x − ζδ −1/2 x for i ∈ {1, . . . , δn}
+                        fi1 (x) = µ2 2
+                                     2x               for i ∈ {δn + 1, . . . , n} .
+Defining G := ζδ 1/2 , the average function which is our objective is
+                                                    n
+                                                1X 1        µ
+                                    f 1 (x) =        f (x) = x2 − Gx .
+                                                n i=1 i     2
+
+The optimum of our f 1 (x) is at x = G
+                                     µ . Note that the gradient heterogeneity amongst these workers
+is bounded as
+             Ei∼[n] k∇fi1 (x) − ∇f 1 (x)k2 =δ(ζδ −1/2 − ζδ 1/2 )2 + (1 − δ)(ζδ 1/2 )2
+                                                =ζ 2 (1 − δ)2 + ζ 2 (1 − δ)δ = ζ 2 (1 − δ) ≤ ζ 2 .
+
+Now, we define the second set of functions. Here, suppose that we have δn Byzantine attackers with
+B 2 = {1, . . . , δn}. Then, the functions of the good workers are defined as
+                                          µ
+                              fi2 (x) = x2 for i ∈ G 2 = {δn + 1, . . . , n} .
+                                          2
+We then have that the second average objective is
+                                                1 X 2           µ
+                                     f 2 (x) = 2        fi (x) = x2 .
+                                              |G |    2
+                                                                2
+                                                        i∈G
+
+Here, we have gradient heterogeneity of 0 and hence is smaller than ζ 2 . The optimum of f 2 (x) is at
+x = 0. The Byzantine attackers simply imitate as if they have the functions:
+                               µ
+                      fj2 (x) = x2 − ζδ −1/2 x for j ∈ B 2 = {1, . . . , δn} .
+                                2
+
+Note that the set of functions, {f11 (x), . . . , fn1 (x)} is exactly identical to the set {f12 (x), . . . , fn2 (x)}.
+Only the identity of the good workers G 1 and G 2 are different, leading to different objective functions
+f 1 (x) and f 2 (x). However, since the algorithm does not have access to G, its output on each of them
+is identical i.e.
+                      xout = A LG(f11 (x), . . . , fn1 (x)) = A LG(f12 (x), . . . , fn2 (x)) .
+
+
+                                                          23
+Published as a conference paper at ICLR 2022
+
+
+
+
+However, the leads to making a large error in least one of f 1 and f 2 since they have different optimum.
+This proves a lower bound error of
+                                                             2
+                                   k out        k ?            G          δζ 2
+                           max f (x ) − f (x ) ≥ µ                    =        .
+                         k∈{1,2}                               2µ         4µ
+Similarly, we can also bound the gradient norm error bound as
+                                                       2
+                                                        G       δζ 2
+                            max k∇f k (xout )k2 ≥ µ2          =      .
+                           k∈{1,2}                      2µ       4
+
+
+
+E    C ONVERGENCE OF ROBUST OPTIMIZATION ON NON - IID DATA
+     (T HEOREMS II AND IV)
+We will prove a more general convergence theorem which generalizes Theorems II and IV.
+Theorem V. Suppose we are given a (δmax , c)-ARAGG satisfying Definition A, and n workers of
+which a subset G of size at least |G| ≥ n(1 − δ) faithfully follow the algorithm for δ ≤ δmax . Further,
+for any good worker i ∈ G let fi be a possibly non-convex function with L-Lipschitz gradients, and
+the stochastic gradients on each worker be independent, unbiased and satisfy
+    Eξi kgi (x) − ∇fi (x)k2 ≤ σ 2 and Ej∼G k∇fj (x) − ∇f (x)k2 ≤ ζ 2 + B 2 k∇f (x)k2 ,          ∀x ,
+                    2
+        ≤ 1/(60cB
+where δ    q        ). Then,  for F 0 := f (x0 ) − f ? , the output of Algorithm 2 with step-size
+                  0        2
+               LF +cδ(ζ +σ )   2
+                                     1
+η = min O      T L2 σ 2 (n−1 +cδ) , 8L    and momentum parameter β = (1 − 8Lη) satisfies
+          T
+                                                                r
+       1X              t−1 2
+                                           1       
+                                                         2         LF 0              LF 0 
+             Ek∇f (x )k ≤ O                      2
+                                                   · cδζ + σ            (cδ + 1/n) +         .
+       T t=1                          1−60cδB                       T                 T
+
+Notes on δ ≤ 1/(60cB 2 ). In practice the upper bound δ ≤ 1/(60cB 2 ) does not put an extra
+strict constraint on δ. This is because one can always decrease B 2 and increase ζ 2 such that
+Ej∼G k∇fj (x) − ∇f (x)k2 ≤ ζ 2 + B 2 k∇f (x)k2 holds for a sufficiently large domain of x.
+
+Definitions. Recall our algorithm which performs for t ≥ 2 the following update with (1 − β) = α:
+                       mti = (1 − α)mt−1
+                                     i   + αgi (xt−1 )          for every i ∈ G ,
+                          t
+                        x =x    t−1
+                                      − ηARAGG(mt1 , . . . , mtn ) .
+For t = 1, we use α = 0 i.e. m1i = gi (x0 ). Let us also define the actual and ideal momentum
+aggregates as
+                                                                  1 X t
+                  mt := ARAGG(mt1 , . . . , mtn ) and m̄t :=            mi .
+                                                                 |G|
+                                                                           i∈G
+
+We state several supporting lemmas before proving our main Theorem V. We will loosely follow the
+proof of Byzantine robustness in the iid case by Karimireddy et al. (2021), with the key difference of
+Lemma 8 which accounts for the non-iid error.
+Lemma 8 (Aggregation error). Given that ARAGG satisfies Definition A holds, the error between
+the ideal average momentum m̄t and the output of the robust aggregation rule mt for any t ≥ 2 can
+be bounded as
+                                       Ekmt − m̄t k2 ≤ cδρ2t ,
+where we define for t ≥ 2
+                                                              t
+                                                              X
+     ρ2t := 4(6ασ 2 + 3ζ 2 ) + 4(6σ 2 − 3ζ 2 )(1 − α)t + 12       (1 − α)t−k αB 2 Ek∇f (xk−1 )k2 .
+                                                              k=1
+
+For t = 1 we can simplify the bound as ρ21 := 24cδσ 2 + 12cδζ 2 + 12cδB 2 k∇f (x0 )k2 .
+
+
+                                                   24
+Published as a conference paper at ICLR 2022
+
+
+
+
+Proof. Let Eξt := Eξt ,...,ξt ,ξt−1 ,...,ξnt−1 ,...,ξ0 ,...,ξ0 be the expectation with respect to all of the ran-
+                     1      n 1                      1       n
+domness until time t and let Ei := Ei∈G and E = Eξt Ei . Expanding the definition of the worker
+momentum for a fixed good workers i ∈ G,
+    Eξt kmti − Eξt [mti ]k2 = Eξt kα(gi (xt−1 ) − ∇fi (xt−1 )) + (1 − α)(mt−1
+                                                                          i   − Eξt [mt−1
+                                                                                      i   ])k2
+                             ≤ Eξt−1 k(1 − α)(mt−1
+                                               i   − E[mt−1
+                                                        i   ])k2 + α2 σ 2
+                             ≤ (1 − α) Eξt−1 kmt−1
+                                               i   − E[mt−1
+                                                        i   ]k2 + α2 σ 2 .
+Unrolling the recursion above yields
+                                   t
+                                                       !
+                                   X
+    Eξt kmti − Eξt [mti ]k2 ≤               (1 − α)t−` α2 σ 2 + (1 − α)t−1 σ 2 ≤ σ 2 (α + (1 − α)t−1 ) .
+                                   `=2
+
+Similar computation also shows
+                                                                σ2
+                             Eξt km̄t − Eξt [m̄t ]k2 ≤             (α + (1 − α)t−1 ) .
+                                                                n
+So far, the expectation was only over the stochasticity of the gradients of worker i. Note that we have
+Eξt [mti ] = Eξt−1 [α∇fi (xt−1 ) + (1 − α)mt−1i  ]. Now, suppose we sample i uniformly at random
+from G. Then,
+                                        2
+          Ei Eξt [mti ] − Eξt [m̄t ]
+       =Ei kα Eξt−1 [∇fi (xt−1 ) − ∇f (xt−1 )] + (1 − α)(Eξt−1 [mt−1
+                                                                 i   ] − Eξt−1 [m̄t−1 ])k2
+       ≤(1 − α) Ei kEξt−1 [mt−1
+                            i   ]−Eξt−1 [m̄t−1 ]k2 +α Ei kEξt−1 [∇fi (xt−1 )−∇f (xt−1 )]k2
+       ≤(1 − α) Ei kEξt−1 [mt−1
+                            i   ]−Eξt−1 [m̄t−1 ]k2 +α Ei Eξt−1 k∇fi (xt−1 )−∇f (xt−1 )k2
+       ≤(1 − α) Ei kEξt−1 [mt−1
+                            i   ] − Eξt−1 [m̄t−1 ]k2 + αζ 2 + αB 2 Ek∇f (xt−1 )k2
+where the second inequality uses the probabilistic Jensen’s inequality. Note that here we only get
+α instead of α2 as before. This is because the randomness in the sampling i of ∇fi (xt−1 ) is not
+independent of the second term Eξt−1 [mt−1
+                                        i  ] − Eξt−1 [m̄t−1 ]. Expanding this we get,
+                                                                    t
+                                   2                                X
+      Ei Eξt [mti ] − Eξt [m̄t ]       ≤ ζ 2 (1 − (1 − α)t ) +          (1 − α)t−k αB 2 Ek∇f (xk−1 )k2 .
+                                                                    k=1
+
+
+We can combine all three bounds above as
+Ekmti − m̄t k2 ≤ 3 Ekmti − Eξt [mti ]k2 + 3 Ekm̄t − Eξt [m̄t ]k2 + 3 Ei kEξt [mti ] − Eξt [m̄t ]k2
+                 = 3 Ei Eξt kmti − Eξt [mti ]k2 + 3 Eξt km̄t − Eξt [m̄t ]k2 + 3 Ei kEξt [mti ] − Eξt [m̄t ]k2
+                                                                          t
+                                                                          X
+                 ≤ (6ασ 2 + 3ζ 2 ) + (6σ 2 − 3ζ 2 )(1 − α)t + 3               (1 − α)t−k αB 2 Ek∇f (xk−1 )k2 .
+                                                                          k=1
+
+Therefore for i, j ∈ G
+Ekmti − mtj k2 ≤ 2 Ekmti − m̄t k2 + 2 Ekmtj − m̄t k2
+                                                                                t
+                                                                                X
+                  ≤ 4(6ασ 2 + 3ζ 2 ) + 4(6σ 2 − 3ζ 2 )(1 − α)t + 12                 (1 − α)t−k αB 2 Ek∇f (xk−1 )k2 .
+                                                                                k=1
+
+Recall that the right hand side was defined to be ρ2t . Using Definition A, we can show that the output
+of the aggregation rule ARAGG satisfies the condition in the lemma.
+
+One major caveat in the above lemma is that here ρ2 cannot be known to the robust aggregation since
+it involves Ek∇f (xk−1 )k2 whose value we do not have access to. However, this does not present a
+hurdle to agnostic aggregation rules which are automatically adaptive to the value of ρ2 . Deriving a
+similarly provable adaptive clipping method is a very important open problem.
+
+
+                                                           25
+Published as a conference paper at ICLR 2022
+
+
+
+
+Lemma 9 (Descent bound). For any α ∈ [0, 1] for t ≥ 2, η ≤ L1 , and an L-smooth function f we
+have for any t ≥ 1
+                                     η
+             E[f (xt )] ≤ f (xt−1 ) − k∇f (xt−1 )k2 + η Ekēt k2 + η Ekmt − m̄t k2 .
+                                     2
+where ēt := m̄t − ∇f (xt−1 ).
+
+Proof. By the smoothness of the function f and the server update,
+                                                       Lη 2
+               f (xt ) ≤ f (xt−1 ) − ηh∇f (xt−1 ), mt i +   kmt k2
+                                                         2
+                                                       η
+                     ≤ f (xt−1 ) − ηh∇f (xt−1 ), mt i + kmt k2
+                                                       2
+                           t−1     η                        η
+                     = f (x ) + km − ∇f (x )k − k∇f (xt−1 )k2
+                                        t          t−1 2
+                                   2                        2
+                                   η                             η
+                     = f (xt−1 ) + kmt ± m̄t − ∇f (xt−1 )k2 − k∇f (xt−1 )k2
+                                   2                             2
+                           t−1        t 2         t    t 2    η
+                     ≤ f (x ) + ηkē k + ηkm − m̄ k − k∇f (xt−1 )k2 .
+                                                              2
+Here we used the identities that −2ab = (a − b)2 − a2 − b2 , and Young’s inequality that (a + b)2 ≤
+(1 + γ)a2 + (1 + γ1 )b2 for any positive constant γ ≥ 0 (here we used γ = 1). Taking conditional
+expectation on both sides yields the lemma.
+Lemma 10 (Error bound). Using any constant momentum and step-sizes such that 1 ≥ α ≥ 8Lη for
+                                                             2
+t ≥ 2, we have for an L-smooth function f that Ekē1 k2 ≤ 2σn and for t ≥ 2
+                                                                                                     2
+     Ekēt k2 ≤ (1 − 2α
+                      5 ) Ekē
+                              t−1 2  α
+                                 k + 10 Ek∇f (xt−2 )k2 + 10
+                                                         α
+                                                            Ekmt−1 − m̄t−1 k2 + α2 2σn .
+
+                               1
+                                    P
+Proof. Let us define ḡ(x) := |G|         i∈G gi (x). This implies that
+
+                                                              σ2    2σ 2
+                                 Ekḡ(x) − ∇f (x)k2 ≤             ≤      .
+                                                              |G|    n
+
+Then by definition of m̄, we can expand the error as:
+     Ekēt k2 = Ekm̄t − ∇f (xt−1 )k2
+             = Ekαḡ(xt−1 ) + (1 − α)m̄t−1 − ∇f (xt−1 )k2
+                                                                           2α2 σ 2
+             ≤ Ekα∇f (xt−1 ) + (1 − α)m̄t−1 − ∇f (xt−1 )k2 +
+                                                                             n
+                                                                                           2α2 σ 2
+             = (1 − α)2 Ek(m̄t−1 − ∇f (xt−2 )) + (∇f (xt−2 ) − ∇f (xt−1 ))k2 +
+                                                                                             n
+             ≤ (1 − α)(1 + α2 ) Ek(m̄t−1 − ∇f (xt−2 ))k2
+                                                                                     2α2 σ 2
+                           + (1 − α)(1 + α2 ) Ek∇f (xt−2 ) − ∇f (xt−1 )k2 +
+                                                                                       n
+                                              2             2α2 σ 2
+             ≤ (1 − α2 ) Ekēt−1 k2 + 2L
+                                       α Ekx
+                                             t−2
+                                                 − xt−1 k2 +
+                                                              n
+                                                          2 2
+                                        2 2            2α  σ
+             = (1 − α2 ) Ekēt−1 k2 + 2Lαη Ekmt−1 k2 +
+                                                         n
+                                        2 2
+             ≤ (1 − α2 ) Ekēt−1 k2 + 6Lαη kēt−1 k2
+                                    2 2                              2 2                   2α2 σ 2
+                           + 6Lαη Ekmt−1 − m̄t−1 k2 + 6Lαη Ek∇f (xt−2 )k2 +                        .
+                                                                                             n
+Our choice of the momentum parameter α implies 64L2 η 2 ≤ α2 and yields the lemma statement.
+
+
+
+                                                      26
+Published as a conference paper at ICLR 2022
+
+
+
+
+                                                           5η
+Proof of Theorem V. Scale the error bound Lemma 10 by 2α      and add it to the descent bound
+Lemma 9 taking expectations on both sides to get for t ≥ 2
+                5η
+   E[f (xt )] + 2α Ekēt k2 ≤ E[f (xt−1 )] − η2 Ek∇f (xt−1 )k2 + η Ekēt k2 + η Ekmt − m̄t k2 +
+                                            5η
+                                            2α Ekē    k − η Ekēt−1 k2 + η4 Ek∇f (xt−2 )k2
+                                                    t−1 2
+
+                                                                             σ2
+                                            + η4 Ekmt−1 − m̄t−1 k2 + 5ηα .
+                                                                             n
+Now, let use the aggregation error Lemma 8 to bound Ekmt−1 − m̄t−1 k2 and Ekmt − m̄t k2 in the
+above expression to get
+              5η
+ E[f (xt )] + 2α Ekēt k2 ≤ E[f (xt−1 )] − η2 Ek∇f (xt−1 )k2 + η Ekēt k2
+                                          5η                                                      2
+                                        + 2α Ekēt−1 k2 − η Ekēt−1 k2 + η4 Ek∇f (xt−2 )k2 + 5ηα σn
+                                        + 5ηcδ((6ασ 2 + 3ζ 2 ) + 6σ 2 (1 − α)t−2 )
+                                              Xt−1                                  
+                                        + ηcδ 3     (1 − α)t−1−k αB 2 Ek∇f (xk−1 )k2
+                                                 k=1
+                                               Xt                               
+                                        + 4ηcδ 3   (1 − α)t−k αB 2 Ek∇f (xk−1 )k2 .
+                                                  k=1
+
+                      Pt          t−k
+Let us define St :=    k=1 (1 − α)    αB 2 Ek∇f (xk−1 )k2 . Then, St satisfies the recursion:
+                                1        1             2        t−1 2
+                                α St = ( α − 1)St−1 + B Ek∇f (x    )k .
+               5
+         3ηcδ( α −4)
+Adding       α       St on both sides to the bound above and rearranging gives the following for t ≥ 2
+
+
+
+                     5η                  η               3ηcδ( α5 − 4)
+ E f (xt ) − f ? + ( 2α − η) Ekēt k2 + Ek∇f (xt−1 )k2 +               St
+ |                                     {z4                    α         }
+                                         =:Et
+
+                                     5η                    η               3ηcδ( α5 − 4)
+             ≤ E f (xt−1 ) − f ? + ( 2α − η) Ekēt−1 k2 + Ek∇f (xt−2 )k2 +               St−1
+               |                                        {z 4                    α           }
+                                                         =:Et−1
+
+                       (− η4 + 15ηcδB 2 ) Ek∇f (xt−1 )k2
+                               5ηα 2
+                                  σ + 5ηcδ (6ασ 2 + 3ζ 2 ) + 6σ 2 (1 − α)t−2
+                                                                             
+                           +
+                                n
+                     η
+             ≤ Et−1 − (1 − 60cδB 2 ) Ek∇f (xt−1 )k2
+                     4
+                     + 5ηασ 2 n1 + 6cδ(1 + α1 (1 − α)t−2 ) + 15ηcδζ 2 .
+                                                          
+                       |                     {z                     }
+                                                      2
+                                                  =:ηξt−1
+
+
+Further, specializing the descent bound Lemma 9 and error bound Lemma 10 for t = 1 we have
+
+                        3η            η                         5
+E1 = E f (x1 ) − f ? +     Ekē1 k2 + Ek∇f (x0 )k2 + 3ηcδB 2 ( − 4)k∇f (x0 )k2
+                         2            4                         α
+                     5η             η
+   ≤ f (x0 ) − f ? +     Ekē1 k2 − (1 − 60cδB 2 ) Ek∇f (x0 )k2 + η Ekm1 − m̄1 k2
+                      2             4
+                     η                               5ησ 2
+   ≤ f (x0 ) − f ? − (1 − 60cδB 2 ) Ek∇f (x0 )k2 +         + 12cδη(2σ 2 + ζ 2 + B 2 k∇f (x0 )k2 )
+                     4                                n
+                     η
+   = f (x0 ) − f ? − (1 − 60cδB 2 ) Ek∇f (x0 )k2 + ηξ02 .
+                     4
+
+
+                                                    27
+Published as a conference paper at ICLR 2022
+
+
+
+                              2
+Above, we defined ξ02 := 5σn + 12cδ(2σ 2 + ζ 2 + B 2 k∇f (x0 )k2 ). Summing over t from 2 until T ,
+again rearranging our recursion for Et , and adding (1 − 3cδB 2 ) Ek∇f (x0 )k2 on both sides gives
+                    T                                      T
+                 1X
+                 2            t−1 2 4(f (x0 ) − f ? )   1X 2
+    (1 − 60cδB )       Ek∇f (x )k ≤                   +      4ξ
+                 T t=1                    ηT            T t=1 t−1
+                                               4(f (x0 ) − f ? ) 4ξ02
+                                           =                    +
+                                                     ηT            T
+                                                              T
+                                                          1X
+                                                                 20ασ 2 n1 + 6cδ(1 + α1 (1 − α)t−2 )
+                                                                                                     
+                                                       +
+                                                          T t=2
+                                                             T
+                                                          1X
+                                                      +         60cδζ 2
+                                                          T t=2
+                                             4(f (x0 ) − f ? ) 4ξ02
+                                           ≤                   +     + 60cδζ 2
+                                                   ηT             T
+                                                                           120cδσ 2
+                                                      + 20ασ 2 n1 + 6cδ +
+                                                                                 αT
+                                             4(f (x0 ) − f ? ) 120cδσ 2
+                                                                            + η160Lσ 2 n1 + 6cδ
+                                                                                                
+                                          =                    +
+                                                   ηT             η8LT
+                                                        4ξ02
+                                                      +       + 60cδζ 2 .
+                                                         T
+The last equality substituted the value of α = 8Lη. Next, let us use the appropriate step-size of
+                                  s                                            !
+                                     4(f (x0 ) − f ? ) + 15cδ
+                                                          L (ζ +
+                                                                2   2σ 2 ) 1
+                      η = min                                             ,      .
+                                           T (160Lσ 2 ) n1 + 6cδ
+                                                                  
+                                                                            8L
+This gives the following final rate of convergence:
+      T
+1X
+      Ek∇f (xt−1 )k2
+T t=1
+                                      s
+                                        160Lσ 2 n1 + 6cδ q
+                                                          
+                   1             2
+            ≤             · 60cδζ +                          · 4(f (x0 ) − f ? ) + 15cδ 2    2
+                                                                                    L (ζ + 2σ )
+              1 − 60cδB 2                        T
+                                32L(f (x0 ) − f ? ) 15cδσ 2
+                              +                    +
+                                        T                 T
+                                20σ 2           2      2
+                                                            B 2 k∇f (x0 )k2 )
+                                                                              
+                                      + 12cδ(2σ    + ζ   +
+                              + n                                               .
+                                                     T
+
+
+
+F      U PDATES WITH RESPECT TO REVIEWS .
+F.1       A DDITIONAL R ELATED WORK
+
+In this section, we add comments on works which are very close to this paper.
+
+    • Li et al. (2019) propose RSA for Byzantine-resilient distributed learning on heterogeneous data.
+      They introduce an additional `p -norm regularized term to the objective to penalize the difference
+      between local iterates and server iterate and show convergence of RSA for strongly convex local
+      objectives and penalized term. However, RSA cannot defend the state-of-the-art attacks like
+      (Baruch et al., 2019; Xie et al., 2020) as they didn’t utilize the temporal information. Compared
+      to RSA, our method does not assume strongly convexity and we consider more general cost
+      functions with no explicit regularized term. In addition, our method is shown to defend the
+      state-of-the-art attacks.
+
+
+                                                    28
+Published as a conference paper at ICLR 2022
+
+
+
+
+ • (Yang & Li, 2021) is a parallel work which uses buffer for asynchronous Byzantine-resilient
+   training (BASGD). The buffer and bucketing are similar techniques with vastly different motiva-
+   tions. The key difference between buffer and bucketing is that buffer is only reassigned when
+   timer exceeds a threshold while bucketing reshuffles in each iteration. Therefore, buffer does not
+   guarantee that partial aggregated gradients are identically distributed while bucketing does. In
+   addition, our theoretical analysis does not require bounded gradient assumption k∇f (x)k ≤ D
+   for all x.
+ • Wu et al. (2020) uses ByrdSAGA for Byzantine-resilient SAGA approach for distributed learning.
+   The key differences between ByrdSAGA and our work are as follows. In our setting, there are
+   two sources of variances of the gradients - intra-worker variance σ 2 and inter-client variance ζ 2 .
+   We show that simply using worker momentum suffices to tackle the former and handling the
+   latter ζ 2 is the main challenge. ByrdSAGA assumes that each worker only has finite data points
+   as opposed to the stochastic setting we consider. Hence they can use SAGA on the worker in
+   place of worker momentum to reduce the intra-client variance σ 2 . The effect of ζ 2 (which is our
+   main focus) remains unaffected.
+   Further, they consider the strongly convex setting whereas we analyze non-convex functions.
+   Ignoring µ for sake of comparison, their Theorem 1 proves convergence to a radius of ∆1 = O(ζ 2 )
+   since always Cα ≥ 2. Thus, their rates are similar to (Acharya et al., 2021) and do not converge
+   to the optimum even when δ = 0. In contrast, our Theorem II proves convergence to a radius
+   of O(δζ 2 ). We believe our improved handling of ζ 2 can be combined with their usage of
+   SAGA/variance reduction to yield even faster rates. This we leave for future work.
+
+
+
+
+                                                  29
+

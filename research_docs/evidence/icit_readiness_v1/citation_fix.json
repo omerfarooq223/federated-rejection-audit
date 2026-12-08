@@ -1,0 +1,4 @@
+{
+  "cause": "Editorial insertion of spaces before numerals also changed citation keys in two newly written source files. Restored exact BibTeX keys; retained failed check.",
+  "scientific_values_changed": false
+}

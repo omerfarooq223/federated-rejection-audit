@@ -1,0 +1,34 @@
+# Acceptance-gap research plan
+
+26 November 2026. Authorized by the user's request to execute feasible gap-filling research. Previous confirmation criteria, raw results and RC1–RC4 remain unchanged. This plan does not guarantee acceptance or convert defects into future work.
+
+| Task | Evidence required | Initial status |
+|---|---|---|
+| L1: trace future-work leads forward | Read named primary full texts; search later work; distinguish addressed, unresolved and search-inconclusive directions | In progress |
+| D1: new participant collection | Complete valid archive, source/license/identity audit and leakage checks before training | PASS: complete official UCI archive retrieved;22 used input files byte-identical to mirror; all processed arrays rebuild bitwise |
+| M1: time-series model with learning-quality check | Fixed development-only CNN choices using six reserved participants; validation only; development people/seeds excluded from external evaluation | PASS: selected lr.05/60rounds on reserved IDs1–6; minimum mean-policy validation accuracy .8795177045;3 targeted checks pass |
+| U1: crossed omission and continuation-policy diagnostic | Common fork; six equal-count omissions plus full-cohort reference; original BRAE versus filter-disabled future, explicit utility endpoints | COMPLETE:128cases; all traces checked; direct utility counterexamples and conservative uncertainty reported |
+| V1: external-cohort evidence | Use remaining24 participants in four disjoint six-client cohorts; report all persons, not just focal client; full trace audits and selected exact replays | PASS scoped: all24participants, complete audit,7 exact selected replays; known-person blocks,not population inference |
+| W1: manuscript/claim audit | Add only checked findings; separate current limitations from genuinely untested extensions; keep old failed decisions | COMPLETE at source level; current limits remain explicit, no TeX build |
+
+## Development protocol fixed before any new model outcomes
+
+Use UCI-HAR signals from the validated archive with explicit subject IDs, nine channels and128 readings/window. Remove any half-window reuse conservatively, then split source-order windows within participant/activity60/20/20 with a one-window gap at each boundary. All six classes must have at least10 training windows and at least3 validation/test windows. Source preprocessing predates this study; our learned channel normalization uses training records only. No invented timestamp/physical deployment guarantee.
+
+Development subjects are IDs1–6, permanently excluded from the external24-person evaluation. Candidate CNN: Conv1d(9,16,k5,s2,p2),ReLU,Conv1d(16,32,k5,s2,p2),ReLU,AdaptiveAvgPool1d(4),Flatten,Linear(128,6). No dropout,batch normalization or persistent local optimizer. SGD momentum.9,batch32,2localepochs,60 balanced training windows/client (10/class). Learning rates{.02,.05}; warm-up horizons{30,60}; development seed2026112602. Evaluate both natural BRAE and all-client aggregation; choose the candidate with greatest minimum of the two policies' mean-client validation accuracy. Tie-break: fewer rounds,then smaller learning rate. Validation quality gate is minimum mean-client accuracy≥.60 for both policies. This is an engineering eligibility gate, not a general accuracy claim. No test predictions used for selection. If it fails, retain failure and do not call the CNN adequately learned; no silent extra grid.
+
+## External diagnostic question
+
+After development, freeze the selected training protocol, unique seed list, all cohort assignments and statistical analysis before external outcomes. Primary scientific question: how much does the continuation of filtering change the utility consequence of a single honest aggregation omission? From the same naturally filtered warm-up state, fork into all six one-client omissions and a full-cohort reference. Cross these with future unchanged BRAE and future filter-disabled participation. All clients remain online/honest and compute locally in every arm. This is a diagnostic factorial, not a new defense, trust update or threshold change.
+
+For client i, define U_i(p)=mean_{j≠i} accuracy_i(omit j,p)−accuracy_i(omit i,p), using held-out own-client windows at the fixed endpoint. Positive U_i means own omission reduces accuracy relative to another omission with the same contributor count. The primary crossed quantity is G=mean_i[U_i(BRAE)−U_i(all)]. Full-cohort references separately show the total single-omission response and do not supply an equal-count control. Also report later rejection sensitivity, per-person U_i/G_i, all paired signs/trajectories and whether rejection/utility directions agree. Focal training atypicality is secondary; no demographic claim.
+
+Inference conditions on the fixed collection/cohorts and randomized training seeds; people/rounds within seed are not independent trials. The new utility target does not rescue the old rejection-specific confirmation. A32-seed fixed study is feasible in principle; uncertainty/power and stopping must be fixed before evaluation rather than chosen to obtain a positive result. No utility-harm decision from rejection alone.
+
+## Frozen external execution update
+
+Configuration: `experiments/configs/har_utility_external_v1.json`,SHA-256`0b851b49845cf3784a62c512f6bd0d56ecf17acdffd48c7da2be6e6b5bdf3a2d`. Exactly32 fresh seed families,4 disjoint cohorts of6 participants,14 arms/case and horizon10. Primary G is the mean utility interaction averaged over horizons1–10,clients and cohorts; the independent randomization unit is a shared seed family,not individual rounds/people/arms. Empirical-Bernstein uncertainty uses known range[-2,2] and is expected to be conservative at32 seeds; no new positive-mean confirmation criterion or precise harm margin is invented. Paired t intervals are secondary/model-based descriptions only. An absolute accuracy change .02 is an operational descriptive reference,not a validated clinical/fairness tolerance. The endpoints and stopping rule were frozen before external outcomes; no sample extension to obtain a favorable result.
+
+Source identity is now resolved by complete official archive`c00b803081a5c797cd5e4b83700a9810b38d53d9d84e01917e090e1fdbc81031`. All18 signal files plus4 participant/label files exactly match the training mirror. README notices differ by2012/2013version and are preserved separately. The official-derived signals NPZ and all eight arrays match bitwise; split/overlap audit CSVs match byte-for-byte. Failed official600-second and120-second downloads, incomplete prefix verification and the initial README mismatch assertion remain recorded. No incomplete archive supplied training records.
+
+Completed evidence, measured results and present limitations: **GAP_CLOSURE_REPORT.md**. No further automatic seed extension is pending.

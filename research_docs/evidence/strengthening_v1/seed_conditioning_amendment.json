@@ -1,0 +1,18 @@
+{
+  "status": "Conservative structural-inference amendment before confirmatory outcome analysis",
+  "utc": "2026-11-25T18:15:37.033230+00:00",
+  "reason": "Seeds are sampled uniquely, so the iid bound requires a conditioning correction. The adjustment only widens intervals; registered nominal intervals will also be reported.",
+  "excluded_old_seed_count": 296,
+  "excluded_old_seeds_sha256": "b879d3f781328aa4276792ff8d9fe758789e574549f38e1fa899e3be6db0d7c5",
+  "allowed_population_size": 2147483352,
+  "draws": 512,
+  "probability_iid_allowed_draws_all_distinct": 0.9999390858951461,
+  "log_probability": -6.091596019328378e-05,
+  "nominal_domain_alpha": 0.025,
+  "conditional_domain_error_target": 0.025,
+  "iid_tail_alpha": 0.024998477147378656,
+  "adjusted_log_constant": 5.07523473119402,
+  "decision": "Require the more conservative corrected interval for any claimed decision. No seed, endpoint, sample size, margin or learning parameter changes.",
+  "reference": "Condition iid draws on their all-distinct event A: Pr(failure|A)<=Pr(failure)/Pr(A). Rejection of prior seeds simply defines the allowed finite seed population.",
+  "interim_outcomes_inspected": false
+}

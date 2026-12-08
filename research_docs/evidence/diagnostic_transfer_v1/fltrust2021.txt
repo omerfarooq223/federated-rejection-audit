@@ -1,0 +1,1483 @@
+    FLTrust: Byzantine-robust Federated Learning via
+                  Trust Bootstrapping
+
+                                Xiaoyu Cao∗1 , Minghong Fang∗2 , Jia Liu2 , Neil Zhenqiang Gong1
+                                          1
+                                            Duke University, {xiaoyu.cao, neil.gong}@duke.edu
+                                      2
+                                          The Ohio State University, {fang.841, liu.1736}@osu.edu
+
+     Abstract—Byzantine-robust federated learning aims to enable       provider enables the clients to jointly learn a model (called
+a service provider to learn an accurate global model when a            global model) without sharing their raw local training data
+bounded number of clients are malicious. The key idea of existing      with the service provider. Due to its potential promise of
+Byzantine-robust federated learning methods is that the service        protecting private/proprietary client data, particularly in the
+provider performs statistical analysis among the clients’ local        age of emerging privacy regulations such as General Data
+model updates and removes suspicious ones, before aggregating
+them to update the global model. However, malicious clients can
+                                                                       Protection Regulation (GDPR), FL has been deployed by high-
+still corrupt the global models in these methods via sending           profile companies. For instance, Google has deployed FL for
+carefully crafted local model updates to the service provider. The     next-word prediction on Android Gboard [1]; WeBank uses
+fundamental reason is that there is no root of trust in existing       FL for credit risk prediction [3]; and more than 10 leading
+federated learning methods, i.e., from the service provider’s          pharmaceutical companies leverage FL for drug discovery in
+perspective, every client could be malicious.                          the project MELLODDY [2]. Roughly speaking, FL iteratively
+                                                                       performs the following three steps: the server provided by the
+     In this work, we bridge the gap via proposing FLTrust, a
+new federated learning method in which the service provider
+                                                                       service provider sends the current global model to the clients
+itself bootstraps trust. In particular, the service provider itself    or a selected subset of them; each selected client trains a
+collects a clean small training dataset (called root dataset) for      model (called local model) via fine-tuning the global model
+the learning task and the service provider maintains a model           using its own local training data and sends the local model
+(called server model) based on it to bootstrap trust. In each          updates back to the server1 ; and the server aggregates the local
+iteration, the service provider first assigns a trust score to each    model updates to be a global model update according to an
+local model update from the clients, where a local model update        aggregation rule and uses it to update the global model. For
+has a lower trust score if its direction deviates more from the        instance, FedAvg [28], a popular FL method in non-adversarial
+direction of the server model update. Then, the service provider       settings developed by Google, computes the average of the
+normalizes the magnitudes of the local model updates such that         local model updates weighted by the sizes of local training
+they lie in the same hyper-sphere as the server model update
+in the vector space. Our normalization limits the impact of
+                                                                       datasets as the global model update.
+malicious local model updates with large magnitudes. Finally,              However, due to its distributed nature, FL is vulnerable to
+the service provider computes the average of the normalized local      adversarial manipulations on malicious clients, which could
+model updates weighted by their trust scores as a global model
+                                                                       be fake clients injected by an attacker or genuine clients
+update, which is used to update the global model. Our extensive
+evaluations on six datasets from different domains show that           compromised by an attacker. For instance, malicious clients
+our FLTrust is secure against both existing attacks and strong         can corrupt the global model via poisoning their local training
+adaptive attacks. For instance, using a root dataset with less than    data (known as data poisoning attacks [8], [32]) or their local
+100 examples, FLTrust under adaptive attacks with 40%-60% of           model updates sent to the server (called local model poisoning
+malicious clients can still train global models that are as accurate   attacks [15], [7], [5], [43]). The corrupted global model makes
+as the global models trained by FedAvg under no attacks, where         incorrect predictions for a large number of testing examples
+FedAvg is a popular method in non-adversarial settings.                indiscriminately (called untargeted attacks) [15], or it predicts
+                                                                       attacker-chosen target labels for attacker-chosen target testing
+                          I.   I NTRODUCTION                           examples while the predicted labels for other non-target testing
+                                                                       examples are unaffected (called targeted attacks) [5], [7], [43].
+    Federated learning (FL) [22], [28] is an emerging dis-             For instance, the global model in FedAvg can be arbitrarily
+tributed learning paradigm on decentralized data. In FL, there         manipulated by a single malicious client [9], [48].
+are multiple clients (e.g., smartphones, IoT devices, and edge
+devices) and a service provider (e.g., Google, Apple, and IBM).            Byzantine-robust FL methods [9], [12], [29], [46], [48]
+Each client holds a local training dataset; and the service            aim to address malicious clients. The goal therein is to learn
+                                                                       an accurate global model when a bounded number of clients
+  ∗ Equal contribution.                                                are malicious. Their key idea is to leverage Byzantine-robust
+                                                                       aggregation rules, which essentially compare the clients’ local
+                                                                       model updates and remove statistical outliers before using
+Network and Distributed Systems Security (NDSS) Symposium 2021
+                                                                       them to update the global model. For instance, Median [48]
+21-25 February 2021, Virtual                                           computes the coordinate-wise median of the clients’ local
+ISBN 1-891562-66-5
+https://dx.doi.org/10.14722/ndss.2021.24434                               1 It is algorithmically equivalent to send local models instead of their updates
+www.ndss-symposium.org                                                 to the server.
+model updates as the global model update. However, recent                these attacks even if the root dataset has less than 100 training
+studies [7], [15] showed that existing Byzantine-robust FL               examples, while existing Byzantine-robust FL methods are
+methods are still vulnerable to local model poisoning attacks            vulnerable to them or a subset of them. For instance, a CNN
+on malicious clients. The fundamental reason is that they have           global model learnt using FLTrust has a testing error rate of
+no root of trust. Specifically, from the server’s perspective,           0.04 under all the evaluated attacks on MNIST-0.1. However,
+every client could be malicious, providing no root of trust for          the Krum attack can increase the testing error rate of the CNN
+the server to decide which local model updates are suspicious.           global model learnt by Krum from 0.10 to 0.90. Moreover, we
+                                                                         treat FedAvg under no attacks as a baseline and compare our
+Our work: In this work, we propose a new Byzantine-robust                FLTrust under attacks with it. Our results show that FLTrust
+FL method called FLTrust. Instead of completely relying on the           under attacks achieves similar testing error rates to FedAvg
+local model updates from clients, the server itself bootstraps           under no attacks. We also study different variants of FLTrust
+trust in FLTrust. Specifically, the service provider manually            and the impact of different system parameters on FLTrust. For
+collects a small clean training dataset (called root dataset) for        instance, our results show that FLTrust works well once the
+the learning task. The server maintains a model (called server           root dataset distribution does not diverge too much from the
+model) for the root dataset just like how a client maintains a           overall training data distribution of the learning task.
+local model. In each iteration, the server updates the global
+model by considering both its server model update and the                FLTrust can defend against adaptive attacks: An at-
+clients’ local model updates.                                            tacker can adapt its attack to FLTrust. Therefore, we also
+                                                                         evaluate FLTrust against adaptive attacks. Specifically, Fang
+Our new Byzantine-robust aggregation rule: Specifically,                 et al. [15] proposed a general framework of local model
+we design a new Byzantine-robust aggregation rule in FLTrust             poisoning attacks, which can be applied to optimize the attacks
+to incorporate the root of trust. A model update can be                  for any given aggregation rule. An attacker can substitute the
+viewed as a vector, which is characterized by its direction and          aggregation rule of FLTrust into the framework and obtain an
+magnitude. An attacker can manipulate both the directions and            adaptive attack that is particularly optimized against FLTrust.
+magnitudes of the local model updates on the malicious clients.          Our empirical results show that FLTrust is still robust against
+Therefore, our aggregation rule takes both the directions and            such adaptive attacks. For instance, even when 60% of the
+magnitudes into considerations when computing the global                 clients are malicious and collude with each other, FLTrust can
+model update. Specifically, the server first assigns a trust score       still learn a CNN global model with testing error rate 0.04 for
+(TS) to a local model update, where the trust score is larger            MNIST-0.1. This testing error rate is the same as that of the
+if the direction of the local model update is more similar to            CNN global model learnt by FedAvg under no attacks.
+that of the server model update. Formally, we use the cosine
+similarity between a local model update and the server model                Our contributions can be summarized as follows:
+update to measure the similarity of their directions. However,
+the cosine similarity alone is insufficient because a local model           •    We propose the first federated learning method
+update, whose cosine similarity score is negative, can still                     FLTrust that bootstraps trust to achieve Byzantine
+have a negative impact on the aggregated global model update.                    robustness against malicious clients.
+Therefore, we further clip the cosine similarity score using the            •    We empirically evaluate FLTrust against existing at-
+popular ReLU operation. The ReLU-clipped cosine similarity                       tacks. Our results show that FLTrust can defend
+is our trust score. Then, FLTrust normalizes each local model                    against them.
+update by scaling it to have the same magnitude as the server
+model update. Such normalization essentially projects each                  •    We design adaptive attacks against FLTrust and eval-
+local model update to the same hyper-sphere where the server                     uate their performance. Our results show that FLTrust
+model update lies in the vector space, which limits the impact                   is also robust against the adaptive attacks.
+of the poisoned local model updates with large magnitudes.
+Finally, FLTrust computes the average of the normalized local                     II.   BACKGROUND AND R ELATED W ORK
+model updates weighted by their trust scores as the global
+model update, which is used to update the global model.                  A. Background on Federated Learning (FL)
+
+FLTrust can defend against existing attacks: We per-                         Suppose we have n clients and each client hasSa local
+                                                                                                                                 n
+form extensive empirical evaluation on six datasets from                 training dataset Di , i = 1, 2, · · · , n. We use D = i=1 Di
+different domains, including five image classification datasets          to denote the joint training data. Each training example in D
+(MNIST-0.1, MNIST-0.5, Fashion-MNIST, CIFAR-10, and                      is drawn from an unknown distribution X . The clients aim to
+CH-MNIST) and a smartphone-based human activity recog-                   collaboratively learn a shared global model with the help of a
+nition dataset (Human Activity Recognition). We compare                  service provider. The optimal global model w∗ is a solution to
+FLTrust with multiple existing Byzantine-robust FL methods               the following optimization problem: w∗ = arg minw F (w),
+including Krum [9], Trimmed mean [48], and Median [48].                  where F (w) = ED∼X [f (D, w)] is the expectation of the
+Moreover, we evaluate multiple poisoning attacks including               empirical loss f (D, w) on the joint training dataset D. Since
+label flipping attack (a data poisoning attack), Krum attack and         the expectation is hard to evaluate, the global model is often
+Trim attack (untargeted local model poisoning attacks) [15],             learnt via minimizing the empirical loss in practice, i.e.,
+as well as Scaling attack2 (targeted local model poisoning               arg minw f (D, w) is the learnt global model. Specifically,
+attack) [5]. Our results show that FLTrust is secure against             each client maintains a local model for its local training
+                                                                         dataset. Moreover, a service provider’s server maintains the
+  2 The Scaling attack is also known as a backdoor attack.               global model via aggregating the local model updates from
+
+                                                                     2
+                                                                   Step Ⅲ. The server aggregates local model updates
+                                                                   and uses them to update the global model.
+
+
+
+
+              Step Ⅱ. The clients
+              train local models
+              and send local model
+              updates to the server.
+
+
+                                                               Step Ⅰ. The server sends the global model to the clients.
+
+                                           Fig. 1: Illustration of the three steps in FL.
+
+the clients. Specifically, FL iteratively performs the following       rules include Krum [9], Trimmed mean [48], and Median [48],
+three steps (illustrated in Figure 1):                                 which we discuss next.
+
+   •    Step I: Synchronizing the global model with clients.           Krum [9]: Krum selects one of the n local model updates in
+        The server sends the current global model w to the             each iteration as the global model update based on a square-
+        clients or a subset of them.                                   distance score. Suppose at most f clients are malicious. The
+                                                                       score for the ith client is computed as follows:
+   •    Step II: Training local models. Each client trains a                                       X
+        local model via fine-tuning the global model using its                          si =             kgj − gi k22 ,          (1)
+        local training dataset. Formally, the ith client solves                                  gj ∈Γi,n−f −2
+        the optimization problem minwi f (Di , wi ), where wi
+        is the client’s local model. In particular, the client         where Γi,n−f −2 is the set of n−f −2 local model updates that
+        initializes its local model as the global model and uses       have the smallest Euclidean distance to gi . The local model
+        stochastic gradient descent to update the local model          update of the client with the minimal score will be chosen as
+        for one or more iterations. Then, each client sends its        the global model update to update the global model.
+        local model update gi = wi − w (i.e., the difference
+        between its local model and the current global model)          Trimmed Mean (Trim-mean) [48]: Trimmed mean is a
+        to the server.                                                 coordinate-wise aggregation rule that considers each model
+                                                                       parameter individually. For each model parameter, the server
+   •    Step III: Updating the global model via aggregating            collects its values in all local model updates and sorts them.
+        the local model updates. The server computes a                 Given a trim parameter k < n2 , the server removes the largest
+        global model update g via aggregating the local model          k and the smallest k values, and then computes the mean of
+        updates according to some aggregation rule. Then,              the remaining n − 2k values as the value of the corresponding
+        the server updates the global model using the global           parameter in the global model update. The trim parameter k
+        model update, i.e., w = w − α · g, where α is the              should be at least the number of malicious clients to make
+        global learning rate.                                          Trim-mean robust. In other words, Trim-mean can tolerate less
+                                                                       than 50% of malicious clients.
+    The aggregation rule plays a key role in FL. Different FL
+methods essentially use different aggregation rules. Next, we          Median [48]: Median is another coordinate-wise aggregation
+discuss popular aggregation rules.                                     rule. Like Trim-mean, in Median, the server also sorts the
+                                                                       values of each individual parameter in all local model updates.
+    1) FedAvg: FedAvg [28] was proposed by Google. FedAvg              Instead of using the mean value after trim, Median considers
+computes the average of the clients’ local model updates as            the median value of each parameter as the corresponding
+the global model update, where each client is P    weighted by         parameter value in the global model update.
+its number of training examples. Formally, g = i=1 |D      i|
+                                                     n
+                                                          N gi ,
+where |Di | is the local training dataset size on the ith client          Existing FL methods suffer from a key limitation: they are
+and N is the total number of training examples. FedAvg                 vulnerable to sophisticated local model poisoning attacks on
+is the state-of-the-art FL method in non-adversarial settings.         malicious clients, which we discuss in the next section.
+However, the global model in FedAvg can be arbitrarily
+manipulated by a single malicious client [9], [48].                    B. Poisoning Attacks to Federated Learning
+    2) Byzantine-robust Aggregation Rules: Most Byzantine-                 Poisoning attacks generally refer to attacking the training
+robust FL methods use Byzantine-robust aggregation rules               phase of machine learning. One category of poisoning attacks
+(see, e.g., [9], [12], [29], [34], [44], [47], [48], [31]) that        called data poisoning attacks aim to pollute the training data
+aim to tolerate Byzantine client failures. One exception is            to corrupt the learnt model. Data poisoning attacks have been
+that Li et al. [26] introduced a norm regularization term into         demonstrated to many machine learning systems such as spam
+the loss function. Examples of Byzantine-robust aggregation            detection [32], [35], SVM [8], recommender systems [16],
+
+                                                                   3
+[17], [25], [45], neural networks [11], [18], [27], [30], [36],          update because it is aggregated over all clients’ local model
+[37], and graph-based methods [20], [41], [49], as well as               updates. For instance, in FedAvg, the effect of the attack will
+distributed privacy-preserving data analytics [10], [14]. FL is          be diluted after the averaging [5]. Therefore, the attack further
+also vulnerable to data poisoning attacks [38], i.e., malicious          scales the poisoned local model updates on malicious clients
+clients can corrupt the global model via modifying, adding,              by a factor that is much larger than 1. The scaled poisoned
+and/or deleting examples in their local training datasets. For           local model updates are then sent to the server.
+instance, a data poisoning attack known as label flipping attack
+changes the labels of the training examples on malicious clients                             III.   P ROBLEM S ETUP
+while keeping their features unchanged.
+    Moreover, unlike centralized learning, FL is further vul-            Attack model: We follow the attack model in previous
+nerable to local model poisoning attacks [5], [7], [15], [43],           works [5], [7], [15]. Specifically, an attacker controls some
+in which the malicious clients poison the local models or                malicious clients, which can be fake clients injected by the at-
+their updates sent to the server. Depending on the attacker’s            tacker or genuine ones compromised by the attacker. However,
+goal, local model poisoning attacks can be categorized into              the attacker does not compromise the server. The malicious
+untargeted attacks [15] and targeted attacks [5], [7], [43].             clients can send arbitrary local model updates to the server in
+Untargeted attacks aim to corrupt the global model such that             each iteration of the FL training process. Typically, an attacker
+it makes incorrect predictions for a large number of testing             has the following partial knowledge about an FL system:
+examples indiscriminately, i.e., the testing error rate is high.         local training data and local model updates on the malicious
+Targeted attacks aim to corrupt the global model such that it            clients, loss function, and learning rate. We notice that the
+predicts attacker-chosen target labels for attacker-chosen target        Scaling attack [5] only requires such partial knowledge. The
+testing examples while the predicted labels for other non-target         Krum and Trim attacks [15] are also applicable in this partial-
+testing examples are unaffected.                                         knowledge setting. However, they are stronger in the full-
+                                                                         knowledge setting [15], where the attacker knows everything
+    Note that any data poisoning attack can be transformed               about the FL training process, including the local training data
+to a local model poisoning attack, i.e., we can compute the              and local model updates on all clients in each iteration, as well
+local model update on a malicious client’s poisoned local                as the FL’s aggregation rule. Therefore, we consider such full-
+training dataset and treat it as the poisoned local model update.        knowledge setting to show that our method can defend against
+Moreover, recent studies [7], [15] showed that local model poi-          strong attacks. Moreover, the attacker can perform adaptive
+soning attacks are more effective than data poisoning attacks            attacks to FLTrust, which we discuss in Section V.
+against FL. Therefore, we focus on local model poisoning
+attacks in this work. Next, we discuss two state-of-the-art              Defense goals: We aim to design an FL method that achieves
+untargeted attacks (i.e., Krum attack and Trim attack) [15] and          Byzantine robustness against malicious clients without sacri-
+one targeted attack (i.e., Scaling attack) [5].                          ficing the fidelity and efficiency. In particular, we treat FedAvg
+                                                                         under no attacks as a baseline to discuss fidelity and efficiency,
+Krum attack and Trim attack [15]: Fang et al. [15]                       i.e., our method should be robust against malicious clients
+proposed a general framework for local model poisoning                   while being as accurate and efficient as FedAvg under no
+attacks, which can be applied to optimize the attacks for any            attacks. Specifically, we aim to design a Byzantine-robust FL
+given aggregation rule. Assuming the global model update                 method that achieves the following defense goals:
+without attack is g, Fang et al. [15] formulate the attack
+as an optimization problem that aims to change the global                   •    Fidelity. The method should not sacrifice the classi-
+model update the most along the opposite direction of g, by                      fication accuracy of the global model when there is
+optimizing the poisoned local model updates sent from the                        no attack. In particular, under no attacks, the method
+malicious clients to the server. Different aggregation rules lead                should be able to learn a global model that is as
+to different instantiations of the optimization problem. Fang et                 accurate as the global model learnt by FedAvg, a
+al. applied the framework to optimize local model poisoning                      popular FL method in non-adversarial settings.
+attacks for Krum (called Krum attack) as well as Trim-mean                  •    Robustness. The method should preserve the classifi-
+and Median (called Trim attack).                                                 cation accuracy of the global model in the presence of
+                                                                                 malicious clients performing strong poisoning attacks.
+Scaling attack [5]: This attack aims to corrupt the global                       In particular, we aim to design a method that can learn
+model to predict attacker-chosen target labels for attacker-                     a global model under attacks that is as accurate as
+chosen target testing examples, while the predicted labels                       the global model learnt by FedAvg under no attacks.
+for other testing examples are unaffected (i.e., the normal                      Moreover, for targeted attacks, our goal further in-
+testing error rate remains the same). For instance, the attacker-                cludes that the global model is unlikely to predict the
+chosen target testing examples can be normal testing examples                    attacker-chosen target labels for the attacker-chosen
+embedded with a predefined backdoor trigger (e.g., a logo, a                     target testing examples.
+specific feature pattern). To achieve the goal, the Scaling attack
+adds trigger-embedded training examples with the attacker-                  •    Efficiency. The method should not incur extra compu-
+chosen target label to the local training data of malicious                      tation and communications overhead, especially to the
+clients. The local model updates on malicious clients are then                   clients. Clients in FL are often resource-constrained
+computed based on the local training datasets augmented with                     devices. Therefore, we aim to design a method that
+the trigger-embedded examples. However, the poisoned local                       does not increase the workload of the clients, com-
+model updates may have limited impact on the global model                        pared to FedAvg under no attacks.
+
+                                                                     4
+                                               ReLU-clipped cosine similarity based trust score
+              Local model updates 𝒈𝒈1 , 𝒈𝒈2                𝒈𝒈1                                                            Aggregation
+                          &                                                    ⟨𝒈𝒈1 , 𝒈𝒈0 ⟩
+                                                              𝑐𝑐1 = cos 𝜃𝜃1 =                   𝑇𝑇𝑇𝑇1 = ReLU 𝑐𝑐1 = 𝑐𝑐1
+               server model update 𝒈𝒈0                    𝒈𝒈0                 𝒈𝒈1 � 𝒈𝒈0
+                                                                               ⟨𝒈𝒈2 , 𝒈𝒈0 ⟩
+                                                              𝑐𝑐2 = cos 𝜃𝜃2 =                   𝑇𝑇𝑇𝑇2 = ReLU 𝑐𝑐2 = 0
+                                                    𝜃𝜃2                       𝒈𝒈2 � 𝒈𝒈0
+                                  𝒈𝒈1
+                                              𝒈𝒈2                                                                                     1
+                                                                                                                         𝒈𝒈 =                          � 1 + 𝑇𝑇𝑇𝑇2 � 𝒈𝒈
+                                                                                                                                              (𝑇𝑇𝑇𝑇1 � 𝒈𝒈            � 2)
+                                                                                                                                𝑇𝑇𝑇𝑇1 + 𝑇𝑇𝑇𝑇2
+                                𝒈𝒈0                               �1
+                                                                  𝒈𝒈                           𝒈𝒈0
+                                                                                       �1 =
+                                                                                       𝒈𝒈          � 𝒈𝒈1
+                                                                                               𝒈𝒈1
+                                                                       𝒈𝒈0
+                          𝜃𝜃2                                                                  𝒈𝒈0
+                                                                                       �2 =
+                                                                                       𝒈𝒈          � 𝒈𝒈2
+                   𝒈𝒈2                                                                         𝒈𝒈2
+                                                          �2
+                                                          𝒈𝒈
+
+                                                Normalizing the magnitudes of local model updates
+
+
+                         Fig. 2: Illustration of our aggregation rule, which is applied in each iteration of FLTrust.
+
+
+
+    Existing Byzantine-robust FL methods such as Krum,                                        FLTrust considers both the server model update and the clients’
+Trim-mean, and Median do not satisfy the fidelity and robust-                                 local model updates to update the global model.
+ness goals. Moreover, Krum does not satisfy the efficiency goal
+                                                                                                  Specifically, an attacker can manipulate the directions of
+because it requires the server to compute pairwise distances
+                                                                                              the local model updates on the malicious clients such that the
+of the clients’ local model updates, which is computationally
+                                                                                              global model is updated towards the opposite of the direction
+expensive when the number of clients is large.
+                                                                                              along which it should be updated; or the attacker can scale
+Defender’s knowledge and capability: We consider the                                          up the magnitudes of the local model updates to dominate
+defense is performed on the server side. The server does not                                  the aggregated global model update. Therefore, we take both
+have access to the raw local training data on the clients, and                                the directions and the magnitudes of the model updates into
+the server does not know the number of malicious clients.                                     consideration. In particular, FLTrust first assigns a trust score
+However, the server has full access to the global model as well                               (TS) to a local model update based on its direction similarity
+as the local model updates from all clients in each iteration.                                with the server model update. Formally, our trust score of
+Moreover, the server itself can collect a clean small training                                a local model update is its ReLU-clipped cosine similarity
+dataset (we call it root dataset) for the learning task. We require                           with the server model update. Then, FLTrust normalizes each
+the root dataset to be clean from poisoning. The server can                                   local model update by scaling it to have the same magnitude
+collect a clean root dataset by manual labeling. For instance,                                as the server model update. Such normalization essentially
+Google enlists its employees to type with Gboard to create                                    projects each local model update to the same hyper-sphere
+the root dataset for its federated next-word prediction [1];                                  where the server model update lies in the vector space, which
+when the learning task is digit recognition, the service provider                             limits the impact of the poisoned local model updates with
+can hire human workers to label some digits. Since we only                                    large magnitudes. Finally, FLTrust computes the average of
+require a small root dataset, e.g., 100 training examples, it is                              the normalized local model updates weighted by their trust
+often affordable for the server to perform manual collection                                  scores as the global model update, which is used to update the
+and labeling. The root dataset may or may not follow the                                      global model.
+same distribution as the overall training data distribution of the
+learning task. Our experimental results show that our method                                  B. Our New Aggregation Rule
+is effective once the root dataset distribution does not deviate                                 Our new aggregation rule considers both the directions and
+too much from the overall training data distribution.                                         magnitudes of the local model updates and the server model
+                                                                                              update to compute the global model update. Figure 2 illustrates
+                                                                                              our aggregation rule.
+                          IV.   O UR FLT RUST
+A. Overview of FLTrust                                                                        ReLU-clipped cosine similarity based trust score: An
+                                                                                              attacker can manipulate the directions of the local model
+    In our FLTrust, the server itself collects a small clean                                  updates on the malicious clients such that the global model
+training dataset (called root dataset) and maintains a model                                  update is driven to an arbitrary direction that the attacker
+(called server model) for it just like how a client maintains a                               desires. Without root of trust, it is challenging for the server
+local model. In each iteration, our FLTrust follows the general                               to decide which direction is more “promising” to update the
+three steps of FL discussed in Section II-A. However, our                                     global model. In our FLTrust, the root trust origins from the
+FLTrust is different from existing FL methods in Step II and                                  direction of the server model update. In particular, if the
+Step III. Specifically, in Step II, each client trains its local                              direction of a local model update is more similar to that of
+model in existing FL methods, while the server also trains its                                the server model update, then the direction of the local model
+server model via fine-tuning the current global model using                                   update may be more “promising”. Formally, we use the cosine
+the root dataset in FLTrust. In Step III, existing FL methods                                 similarity, a popular metric to measure the angle between two
+only consider the clients’ local model updates to update the                                  vectors, to measure the direction similarity between a local
+global model, which provides no root of trust. On the contrary,                               model update and the server model update.
+
+                                                                                        5
+Algorithm 1 ModelUpdate(w, D, b, β, R)                                        Algorithm 2 FLTrust
+Output: Model update.                                                         Input: n clients with local training datasets Di , i =
+ 1: w 0 ← w.                                                                      1, 2, · · · , n; a server with root dataset D0 ; global learning
+ 2: for r = 1, 2, · · · , R do                                                    rate α; number of global iterations Rg ; number of clients
+ 3:     Randomly sample a batch Db from D.                                        τ sampled in each iteration; local learning rate β; number
+ 4:     wr ← wr−1 − β∇Loss(Db ; w).                                               of local iterations Rl ; and batch size b.
+ 5: end for                                                                   Output: Global model w.
+ 6: return w R − w.                                                            1: w ← random initialization.
+                                                                               2: for r = 1, 2, · · · , Rg do
+                                                                               3:     // Step I: The server sends the global model to clients.
+    However, the cosine similarity alone faces a challenge.                    4:     The server randomly samples τ clients C1 , C2 , · · · , Cτ
+Specifically, if a local model update and the server model                        from {1, 2, · · · , n} and sends w to them.
+update are in opposite directions, their cosine similarity is neg-
+ative, which still has negative impact on the aggregated global                5:     // Step II: Training local models and server model.
+model update (see our experimental results in Section VI-B).                   6:     // Client side.
+Therefore, we exclude such local model updates from the                        7:     for i = C1 , C2 , · · · , Cτ do in parallel
+aggregation by clipping the cosine similarity. In particular, we               8:         gi = M odelU pdate(w, Di , b, β, Rl ).
+use the popular ReLU operation for clipping. Formally, our                     9:         Send gi to the server.
+trust score is defined as follows:                                            10:     end for
+                                                                              11:     // Server side.
+                        T Si = ReLU (ci ),                         (2)
+                                                                              12:     g0 = M odelU pdate(w, D0 , b, β, Rl ).
+where T Si is the trust score for the ith local model update gi ,
+and ci is the cosine similarity between gi and the server model               13:     // Step III: Updating the global model via aggregating
+update g0 , i.e., ci = ||ghgi ||·||g
+                               i ,g0 i
+                                     0 ||
+                                          . ReLU is defined as follows:           the local model updates.
+ReLU (x) = x if x > 0 and ReLU (x) = 0 otherwise.                             14:     for i = C1 , C2 , · · 
+                                                                                                            · , Cτ do 
+                                                                              15:         T Si = ReLU kghgiikkg   ,g0 i
+                                                                                                                     0k
+                                                                                                                        .
+Normalizing the magnitudes of local model updates: An
+attacker can also scale the magnitudes of the local model                     16:        ḡi = ||g0 ||
+                                                                                               ||gi || · gi .
+updates on the malicious clients by a large factor such that they             17:     end for          τ
+                                                                                              1
+                                                                                                       P
+dominate the global model update. Therefore, we normalize the                 18:     g= P  τ             T S Ci · ḡCi .
+magnitude of each local model update. Without root of trust,                                      T SCj i=1
+                                                                                            j=1
+it is challenging to decide what quantity we should normalize                 19:     w ← w − α · g.
+to. However, the server has the root dataset to bootstrap trust               20: end for
+in FLTrust. Therefore, we normalize each local model update                   21: return w.
+such that it has the same magnitude as the server model update.
+Such normalization means that we rescale local model updates                                                  n
+to be the same hyper-sphere where the server model update lies                                       1        X                   ||g0 ||
+in the vector space. Formally, we have the following:                                   = P
+                                                                                          n                        ReLU (ci ) ·           · gi ,   (4)
+                                                                                                                                  ||gi ||
+                                                                                                  ReLU (cj ) i=1
+                                  ||g0 ||                                                  j=1
+                          ḡi =           · gi ,                   (3)
+                                  ||gi ||                                     where g is the global model update. Note that if the server
+where gi is the local model update of the ith client in the                   selects a subset of clients in an iteration, the global model
+current iteration, ḡi is the normalized local model update of                update is aggregated from the local model updates of the
+the ith client, g0 is the server model update, and || · || means              selected clients. In principle, the server model update can
+`2 norm of a vector. Our normalization ensures that no single                 be treated as a local model update with a trust score of 1
+local model update has too much impact on the aggregated                      and the global model update can be weighted average of the
+global model update. Note that our normalization also enlarges                clients’ local model updates together with the server model
+a local model update with a small magnitude to have the                       update. However, such variant may negatively impact the
+same magnitude as the server model update. This is based on                   global model because the root dataset is small and may not
+the intuition that local model updates with small magnitudes                  have the same distribution as the training data, but the server
+are more likely from benign clients, and thus enlarging their                 model update derived from it has a trust score of 1, reducing
+magnitudes helps reduce the impact of the poisoned local                      the contributions of the benign clients’ local model updates
+model updates from the malicious clients, leading to a better                 (see our experimental results in Section VI-B). Finally, we
+global model (see our experimental results in Section VI-B).                  update the global model as follows:
+Aggregating the local model updates: We compute the                                                      w ← w − α · g,                            (5)
+average of the normalized local model updates weighted by                     where α is the global learning rate.
+their trust scores as the global model update:
+                        n
+                 1     X                                                      C. Complete FLTrust Algorithm
+         g= P  n           T S i · ḡi
+                  T Sj i=1                                                        Algorithm 2 shows our complete FLTrust method. FLTrust
+              j=1                                                             performs Rg iterations and has three steps in each iteration.
+
+                                                                          6
+In Step I, the server sends the current global model to the            Assumption 3. Each client’s local training dataset Di (i =
+clients or a subset of them. In Step II, the clients compute the       1, 2, · · · , n) and the root dataset D0 are sampled indepen-
+local model updates based on the global model and their local          dently from the distribution X .
+training data, which are then sent to the server. Meanwhile, the
+                                                                       Theorem 1. Suppose Assumption 1-3 hold and FLTrust uses
+server itself computes the server model update based on the
+                                                                       Rl = 1 and β = 1. For an arbitrary number of malicious
+global model and the root dataset. The local model updates
+                                                                       clients, the difference between the global model learnt by
+and the server model update are computed by the function
+                                                                       FLTrust and the optimal global model w∗ under no attacks
+ModelUpdate in Algorithm 1 via performing stochastic gra-
+                                                                       is bounded. Formally, we have the following with probability
+dient descent for Rl iterations with a local learning rate β.
+                                                                       at least 1 − δ:
+In Step III, the server computes the global model update by
+                                                                                                             t
+aggregating the local model updates and uses it to update the                  wt − w∗ ≤ (1 − ρ)                    w0 − w∗ + 12α∆1 /ρ,
+global model with a global learning rate α.
+                                                                       where wt    is the global model in the            tth iteration,
+                                                                                      p
+D. Formal Security Analysis                                            ρ = 1 −          1 − µ2 /(4L2 ) + 24α∆2 + 2αL , α is the
+                                                                                                  q      p
+    As we discussed in Section II-A, the optimal global model          learning rate, ∆1 = σ1 |D20 | d log 6 + log(3/δ), ∆2 =
+w∗ is a solution to the following optimization problem:                         s                                          √      
+                                                                                                                      6σ22 r |D0 |
+                                                                          q
+w∗ = arg minw∈Θ F (w) , ED∼X [f (D, w)], where      Sn Θ is            σ2 |D0 | d log 18L
+                                                                              2
+                                                                                         σ2
+                                                                                            2
+                                                                                              + 1
+                                                                                                2 d log |D0 |
+                                                                                                         d    + log      γ2 σ1 δ    ,
+the parameter space of the global model, D = i=1 Di is
+the joint training dataset of the n clients, X is the training         |D0 | is the size of the root dataset, d is the dimension
+data distribution, f (D, w) is the empirical loss function on          of w, L2 = max {L, L1 }, √ and r is some positive number
+the training data D, and F (w) is the expected loss function.          such that kw − w∗ k ≤ r d for any w ∈ Θ (i.e., the
+Our FLTrust is an iterative algorithm to find a global model to        parameter space Θ is constrained). When |1 − ρ| < 1, we
+minimize the empirical loss function f (D, w). We show that,           have limt→∞ kwt − w∗ k ≤ 12α∆1 /ρ.
+under some assumptions, the difference between the global
+model learnt by FLTrust under attacks and the optimal global                Proof: See Appendix A.
+model w∗ is bounded. Next, we first describe our assumptions
+and then describe our theoretical results.                                                 V.      A DAPTIVE ATTACKS
+Assumption 1. The expected loss function F (w) is µ-strongly               When an attacker knows our FLTrust is used to learn the
+convex and differentiable over the space Θ with L-Lipschitz            global model, the attacker can adapt its attacks to FLTrust.
+continuous gradient. Formally, we have the following for any           Therefore, in this section, we design strong adaptive attacks
+   b ∈ Θ:
+w, w                                                                   to FLTrust. In particular, Fang et al. [15] proposed the state-
+                                           µ                           of-the-art framework that can optimize local model poisoning
+       w) ≥ F (w) + h∇F (w), w
+     F( b                        b − wi + kw   b − wk2 ,               attacks for any given aggregation rule. We generate adaptive
+                                           2
+            k∇F (w) − ∇F ( b w)k ≤ L kw − b wk ,                       attacks to FLTrust via instantiating this framework with our
+                                                                       aggregation rule. Next, we first describe the general attack
+where ∇ represents gradient, k·k represents `2 norm, and h·, ·i        framework in [15], then we discuss how to design adaptive
+represents inner product of two vectors. Moreover, the empir-          attacks to FLTrust based on the framework.
+ical loss function f (D, w) is L1 -Lipschitz probabilistically.
+Formally, for any δ ∈ (0, 1), there exists an L1 such that:            A. Local Model Poisoning Attack Framework
+   (                                               )
+                  k∇f (D, w) − ∇f (D, b   w)k                δ             The framework of local model poisoning attacks introduced
+Pr        sup                                 ≤ L1 ≥ 1 − .             in [15] is general to all aggregation rules. Specifically, in each
+     w, b
+       w∈Θ:w6=w b         kw − b wk                          3
+                                                                       iteration of FL, the attacker aims to change the global model
+Assumption 2. The gradient of the empirical loss function              update the most along the opposite direction of the global
+∇f (D, w∗ ) at the optimal global model w∗ is bounded.                 model update under no attacks, by carefully crafting the local
+Moreover, the gradient difference h(D, w) = ∇f (D, w) −                model updates on the malicious clients. Assuming the first
+∇f (D, w∗ ) for any w ∈ Θ is bounded. Specifically, there              m clients are malicious. The local model poisoning attack is
+exist positive constants σ1 and γ1 such that for any unit              formulated as the following optimization problem3 :
+vector v, h∇f (D, w∗ ), vi is sub-exponential with σ1 and
+γ1 ; and there exist positive constants σ2 and γ2 such that                                         max             sT (g − g 0 ),
+                                                                                                g10 ,g20 ,··· ,gm
+                                                                                                                0
+
+for any w ∈ Θ with w 6= w∗ and any unit vector v,
+                                                                                  subject to g = A(g1 , · · · , gm , gm+1 , gn ),
+hh(D, w) − E [h(D, w)] , vi / kw − w∗ k is sub-exponential
+with σ2 and γ2 . Formally, for ∀ |ξ| ≤ 1/γ1 , ∀ |ξ| ≤ 1/γ2 ,                                 g 0 = A(g10 , · · · , gm
+                                                                                                                    0
+                                                                                                                      , gm+1 , gn ),       (6)
+we have:                                                               where A is the aggregation rule of the FL method, gi0 is the
+                                                2 2
+          sup E [exp(ξ h∇f (D, w∗ ), vi)] ≤ eσ1 ξ /2 ,         poisoned local model update on the ith malicious client for
+         v∈B                                                   i = 1, 2, · · · , m, g is the global model update before attack,
+                                                           g 0 is the global model update after attack, and s is a column
+              ξ hh(D, w) − E [h(D, w)] , vi       σ22 ξ 2 /2
+  sup E exp                                    ≤e            , vector of the sign of the global model update before attack.
+w∈Θ,v∈B                kw − w∗ k
+                                                                         3 Fang et al. formulates the framework based on local models, which is
+where B is the unit sphere B = {v : kvk = 1}.                          equivalent to formulating the framework based on local model updates.
+
+
+                                                                   7
+Algorithm 3 Our Adaptive Attack to FLTrust.                                    where h(e01 , e02 , · · · , e0m ) is defined as follows:
+Input: g0 ; gi for i = 1, 2, · · · , n; m; σ; η; γ; Q; V .                                                             
+Output: e0i for i = 1, 2, · · · , m.                                                                                    X n
+                                                                                                                               ReLU (ci )
+ 1: Compute e0 , ei , ci for i = 1, 2, · · · , n.                               h(e01 , e02 , · · · , e0m ) = ||g0 ||sT      n            ei
+ 2: Initialize e0i using Trim attack for i = 1, 2, · · · , m.
+                                                                                                                             P
+                                                                                                                          i=1   ReLU (cj )
+ 3: for v = 1, 2, · · · , V do                                                                                              j=1
+ 4:     for i = 1, 2, · · · , m do                                                    b
+                                                                                      X            ReLU (he0i , e0 i)
+ 5:          for t = 1, 2, · · · , Q do                                           −      m                        n              e0i
+ 6:              Randomly sample u ∼ N (0, σ 2 I).                                  i=1
+                                                                                        P           0
+                                                                                            ReLU (hej , e0 i) +
+                                                                                                                  P
+                                                                                                                      ReLU (cj )
+ 7:              Compute ∇e0i h according to (11).                                      j=1                     j=m+1
+                 Update e0i = e0i + η∇e0i h.
+                                                                                                                                                
+ 8:
+ 9:              Normalize e0i such that ke0i k = 1.                                  n
+                                                                                      X                       ReLU (ci )                 
+10:          end for                                                              −         m                            n               , (10)
+                                                                                                                                      ei 
+                                                                                                  ReLU (he0j , e0 i) +
+                                                                                            P                           P
+11:     end for                                                                    i=m+1                                   ReLU (cj )
+12: end for                                                                                 j=1                         j=m+1
+13: return e0i for i = 1, 2, · · · , m.
+                                                                               where sT = sgn(g)T is the sign of the global model update
+                                                                               without attacks. Solving the optimization problem generates
+                                                                               an adaptive attack to FLTrust. We consider a strong adap-
+B. Adaptive Attack to Our FLTrust                                              tive attacker who has full knowledge about the FL sys-
+                                                                               tem when solving the optimization problem. In particular,
+    We leverage the state-of-the-art framework to design adap-                 ||g0 ||, s, ci (i = 1, 2, · · · , n), e0 , and ei (i = 1, 2, · · · , n) are
+tive attacks to our FLTrust. The idea is to instantiate the                    all available to the attacker.
+aggregation rule A with our aggregation rule in FLTrust in the
+framework. We denote by ei = ||ggii || the unit vector whose                   Solving the optimization problem: We use a standard
+direction is the same as gi . Then, our aggregation rule in                    gradient ascent approach to solve the optimization problem.
+Equation (4) can be rewritten as follows:                                      Specifically, we can compute the gradient ∇e0i h of the objec-
+                                                                               tive function h with respect to each e0i and move e0i a small
+                                  n
+                                  X    ReLU (ci )                              step along the gradient. Since the gradient ∇e0i h involves a
+                 g = ||g0 ||          n
+                                      P            ei .              (7)       Jacobian matrix of e0i , it is not practical to directly compute
+                                  i=1   ReLU (cj )                             the gradient. Therefore, we leverage a zeroth-order method
+                                       j=1                                     [13], [33] to compute the gradient, which is a standard method
+                                                                               to solve such optimization problems with computationally
+Suppose there are m malicious clients, and without loss of                     intractable objective functions. Specifically, we compute the
+generality, we assume the first m clients are malicious. These                 gradient ∇e0i h as follows:
+malicious clients send poisoned local model updates gi0 , i =
+1, 2, · · · , m to the server. Let e0i (i = 1, 2, · · · , m) be the                                        h(e0i + γu) − h(e0i )
+                                                                                                ∇e0i h ≈                         · u,                (11)
+corresponding unit vectors. We note that the cosine similarity                                                      γ
+c0i between a poisoned local model update gi0 and the server
+model update g0 is the same as the cosine similarity between                   where u is a random vector sampled from the multivariate
+the corresponding unit vectors, i.e., c0i = he0i , e0 i, where h·, ·i          Gaussian distribution N (0, σ 2 I) with zero mean and diagonal
+means the inner product of two vectors. Therefore, we have                     covariance matrix, and γ > 0 is a smoothing parameter.
+the poisoned global model update g 0 under attacks as follows:                       We optimize e0i one by one following the standard co-
+                                                                              ordinate ascent approach, i.e., when optimizing e0i , all other
+                 m
+                                                                               e0j , j 6= i are fixed. Specifically, we use projected gradient
+               X               ReLU (he0i , e0 i)                             ascent to iteratively optimize e0i . In the beginning, we initialize
+ g 0 = ||g0 ||                                               e0i
+                  m
+                   P             0
+                                               n
+                                               P                               e0i using the Trim attack, i.e., we use the Trim attack to com-
+                 i=1     ReLU (hej , e0 i) +       ReLU (cj )                  pute the poisoned local model updates and initialize e0i as the
+                     j=1                     j=m+1
+                                                                              corresponding unit vector. Then, in each iteration, we sample
+         n                                                                     a random vector u from N (0, σ 2 I) and compute the gradient
+         X                        ReLU (ci )                 
+                                                                               ∇e0i h following Equation (11). We multiply the gradient by
+    +           m                            n            ei
+                                                             . (8)
+        i=m+1
+                P
+                      ReLU (he0j , e0 i) +
+                                            P
+                                               ReLU (cj )
+                                                                              a step size η and add it to e0i to get the new e0i . Finally, we
+                j=1                              j=m+1                         project e0i to the unit sphere to ensure that e0i is a valid unit
+                                                                               vector. We repeat the gradient ascent process for Q iterations.
+                                                                               Moreover, we repeat the iterations over the unit vectors for
+   Substituting Equations (7) and (8) into (6), and notic-                     V iterations. Algorithm 3 shows our adaptive attack. We let
+ing that optimizing gi0 is equivalent to optimizing e0i for                    gi0 = kg0 k · e0i after e0i is solved for i = 1, 2, · · · , m.
+i = 1, 2, · · · , m, we can instantiate the attack framework in
+Equation (6) as the following optimization problem:
+                                                                                                        VI.    E VALUATION
+                       max            h(e01 , e02 , · · · , e0m ),   (9)           We evaluate our FLTrust against both existing poisoning
+                 e01 ,e02 ,··· ,e0m                                            attacks to FL and adaptive attacks in this section.
+
+                                                                           8
+A. Experimental Setup                                                   clients in this dataset, as each user is naturally considered as a
+                                                                        client. HAR represents a real-world FL scenario, where each
+    1) Datasets: We use multiple datasets from different do-
+                                                                        user is considered as a client. We use 75% of each client’s data
+mains in our evaluation, including five image classification
+                                                                        as training examples and the rest 25% as testing examples. We
+datasets and a human activity recognition dataset. We follow
+                                                                        note that HAR has unbalanced local training data on clients:
+previous work [15] to distribute the training examples in a
+                                                                        the maximum number of training examples on a client is 409,
+dataset among clients. Assuming there are M classes in a
+                                                                        the minimum number is 281, and the mean is 343.
+dataset. We randomly split the clients into M groups. A
+training example with label l is assigned to group l with               CH-MNIST: CH-MNIST [21] is a medical image classifi-
+probability q > 0 and to any other group with probability               cation dataset consisting of 5,000 images of histology tiles
+ 1−q
+M −1 . Within the same group, data are uniformly distributed            collected from colorectal cancer patients. Each example has
+to each client. q controls the distribution difference of the           64 × 64 gray-scale pixels and belongs to one of the 8 classes.
+clients’ local training data. If q = 1/M , then the clients’            We use 4,000 images selected randomly as the training exam-
+local training data are independent and identically distributed         ples and use the other 1,000 images as the testing examples. To
+(IID), otherwise the clients’ local training data are non-IID.          simulate non-IID local training data, we distribute the training
+Moreover, a larger q indicates a higher degree of non-IID               examples to clients with q = 0.5.
+among the clients’ local training data. One characteristic of
+FL is that clients often have non-IID local training data [22],            2) Evaluated Poisoning Attacks: We consider both data
+[28]. Therefore, we will set q > 1/M by default to simulate             poisoning attacks and local model poisoning attacks. For data
+the non-IID settings.                                                   poisoning attack, we consider the popular label flipping attack.
+                                                                        For local model poisoning attacks, we evaluate Krum attack,
+    Next, we use the MNIST dataset as an example to show                Trim attack, and our adaptive attack (untargeted attacks) [15],
+the distribution process. Assume we have 100 clients in total           as well as Scaling attack (targeted attack) [5].
+and set q = 0.5. M = 10 for the MNIST dataset. We first
+randomly split the clients into 10 groups, each containing 10           Label flipping (LF) attack: We use the same label flipping
+clients. For a training image of digit l (e.g., l = 5), we first        attack setting as [15]. In particular, for each training example
+assign it to group 5 with probability 0.5, and to any other group       on the malicious clients, we flip its label l to M − l − 1, where
+with probability 1−0.5                                                  M is the total number of labels and l ∈ {0, 1, · · · , M − 1}.
+                  10−1 ≈ 0.056. Once the group is determined,
+e.g., group 5 is chosen, we will select a client from group             Krum attack: Krum attack is an untargeted local model
+5 uniformly at random and assign this training image to the             poisoning attack optimized for the Krum aggregation rule. We
+selected client.                                                        use the default parameter settings in [15] for the Krum attack.
+MNIST-0.1: MNIST [24] is a 10-class digit image classi-                 Trim attack: Trim attack is an untargeted local model
+fication dataset, which consists of 60,000 training examples            poisoning attack optimized for the Trim-mean and Median
+and 10,000 testing examples. We set q = 0.1 in MNIST-0.1,               aggregation rules. We use the default parameter settings in
+which indicates local training data are IID among clients. We           [15] for the Trim attack.
+use MNIST-0.1 to show that FLTrust is also effective in the
+IID setting.                                                            Scaling attack: Scaling attack is a targeted local model
+                                                                        poisoning attack. Specifically, we consider the attacker-chosen
+MNIST-0.5: In MNIST-0.5, we simulate non-IID local train-               target testing examples are normal testing examples with a
+ing data among the clients via setting q = 0.5.                         predefined feature-pattern trigger embedded. Following [5],
+                                                                        we use the data augmentation scheme in [18] to implement
+Fashion-MNIST: Fashion-MNIST [42] is a 10-class fashion                 the Scaling attack. Specifically, each malicious client copies p
+image classification task, which has a predefined training set          fraction of its local training examples, embeds the trigger to
+of 60,000 fashion images and a testing set of 10,000 fashion            them, changes their labels to the attacker-chosen target label,
+images. Like the MNIST-0.5 dataset, we distribute the training          and uses them to augment its local training data. Then, in each
+examples to the clients with q = 0.5 to simulate non-IID local          iteration of FL, each malicious client computes its local model
+training data.                                                          update based on the augmented local training data and scales
+CIFAR-10: CIFAR-10 [23] is a color image classification                 it by a factor λ  1 before sending it to the server.
+dataset consisting of predefined 50,000 training examples and               Specifically, we use the same pattern trigger in [18] as
+10,000 testing examples. Each example belongs to one of                 our trigger for MNIST-0.1, MNIST-0.5, Fashion-MNIST, and
+the 10 classes. To simulate non-IID local training data, we             CH-MNIST, and we set the attacker-chosen target label as
+distribute the training examples to clients with q = 0.5.               0; for CIFAR-10, we consider the same pattern trigger and
+                                                                        target label (i.e., “bird”) in [5]; and for HAR, we create a
+Human activity recognition (HAR): The HAR dataset [4]                   feature-pattern trigger by setting every 20th feature to 0 and
+consists of human activity data collected from the smartphones          we set the target label as “WALKING UPSTAIRS”. Following
+of 30 real-world users. The data are signals from multiple              previous work [5], we set the scaling factor λ = n, where n
+sensors on a user’s smartphone, and the task is to predict              is the number of clients. In each dataset, the attacker-chosen
+the user’s activity among 6 possible activities, i.e., WALK-            target testing examples consist of the trigger-embedded normal
+ING, WALKING UPSTAIRS, WALKING DOWNSTAIRS,                              testing examples whose true labels are not the target label.
+SITTING, STANDING, and LAYING. Each example includes
+561 features and there are 10,299 examples in total. Unlike             Adaptive attack: We evaluate the adaptive attack proposed
+the previous datasets, we don’t need to distribute the data to          in Section V. Our adaptive attack leverages an zeroth-order
+
+                                                                    9
+                                                  TABLE I: The default FL system parameter settings.
+                                Explanation             MNIST-0.1 MNIST-0.5 Fashion-MNIST     CIFAR-10   HAR                  CH-MNIST
+           n                      # clients                                 100                           30                     40
+           τ       # clients selected in each iteration                                             n
+           Rl                # local iterations                                                      1
+           Rg               # global iterations                2,000             2,500         1,500     1,000                    2,000
+            b                    batch size                            32                       64                           32
+                                                                                                                  3 × 10−4 (decay at the 1500th and
+           α·β          combined learning rate             3 × 10−4            6 × 10−3       2 × 10−4 3 × 10−3
+                                                                                                                    1750th iterations with factor 0.9)
+           m/n      fraction of malicious clients (%)                                              20
+            m               # malicious clients                           20                              6                        8
+            f                 Krum parameter                                                       m
+            k              Trim-mean parameter                                                     m
+           |D0 |          size of the root dataset                                                 100
+
+
+
+TABLE II: The CNN architecture of the global model used for                         Specifically, for MNIST-0.1, MNIST-0.5, and Fashion-MNIST,
+MNIST-0.1, MNIST-0.5, and Fashion-MNIST.                                            we train a convolutional neural network (CNN) as the global
+                                                                                    model. Table II shows the architecture of the CNN. And we
+                            Layer                    Size                           train a logistic regression (LR) classifier as the global model
+                            Input                28 × 28 × 1
+                     Convolution + ReLU           3 × 3 × 30
+                                                                                    for HAR. For CIFAR-10 and CH-MNIST, we consider the
+                         Max Pooling                2×2                             widely used ResNet20 architecture [19] as the global model.
+                     Convolution + ReLU           3 × 3 × 50
+                         Max Pooling                2×2                             Parameter settings of the FL methods: We compare
+                   Fully Connected + ReLU            100                            FLTrust with FedAvg [22], [28], Krum [9], Trim-mean [48],
+                           Softmax                    10
+                                                                                    and Median [48]. Details of these FL methods can be found
+                                                                                    in Section II-A. FedAvg is a popular FL method in non-
+optimization method. Following the suggestions by previous                          adversarial settings, while Krum, Trim-mean, and Median are
+work [13], [33], we set σ 2 = 0.5 and γ = 0.005 in the zeroth-                      Byzantine-robust FL methods. These methods all follow the
+order method. Moreover, we set η = 0.01 and V = Q = 10                              three-step framework described in Algorithm 2, though they
+so that the adaptive attack converges.                                              use different aggregation rules. Therefore, they all use the
+                                                                                    parameters τ , Rl , Rg , α, β, and b. Following previous work
+    3) Evaluation Metrics: For the LF attack, Krum attack,                          [15], we set τ = n, i.e., all clients are selected in each iteration;
+Trim attack, and adaptive attack, we use the standard testing                       and we set Rl = 1, in which we can treat the product of
+error rate of the global model to evaluate an FL method since                       the global learning rate α and the local learning rate β as a
+these attacks aim to increase the testing error rate. Specifically,                 single learning rate. We set this combined learning rate on
+the testing error rate of a global model is the fraction of testing                 each dataset to achieve small training error rates and fast
+examples whose labels are incorrectly predicted by the global                       convergence. We set the batch size b = 32 for all datasets
+model. An FL method is more robust against these attacks if                         except CIFAR-10, where we set b = 64. We set the number
+its global models achieve lower testing error rates under these                     of global iterations Rg such that the FL methods converge.
+attacks. The Scaling attack is a targeted attack, which aims to                     Specifically, Rg = 2, 000 for MNIST-0.1, MNIST-0.5, and
+preserve the testing error rate of normal testing examples while                    CH-MNIST; Rg = 2, 500 for Fashion-MNIST; Rg = 1, 500
+making the global model predict the attacker-chosen target                          for CIFAR-10; and Rg = 1, 000 for HAR.
+label for the attacker-chosen target testing examples. There-
+fore, other than the testing error rate, we further use attack                          Krum further has the parameter f and Trim-mean further
+success rate to measure the Scaling attack. Specifically, the                       has the trim parameter k, both of which are an upper bound
+attack success rate is the fraction of the attacker-chosen target                   of the number of malicious clients. We set f = k = m, which
+testing examples whose labels are predicted as the attacker-                        assumes that the server knows the exact number of malicious
+chosen target label by the global model. An FL method is more                       clients and gives advantages to Krum and Trim-mean.
+robust against the Scaling attack if its global model achieves
+                                                                                    Root dataset: Our FLTrust requires a small root dataset.
+a lower attack success rate.
+                                                                                    By default, we assume the root dataset has only 100 training
+    4) FL System Settings: By default, we assume there are                          examples. Moreover, we consider the following two cases
+n = 100 clients in total for each dataset except HAR and                            depending on how the root dataset is created.
+CH-MNIST. For HAR, the data are collected from 30 users,                                  •    Case I. We assume the service provider can collect
+each of which is treated as a client. Therefore, HAR has 30                                    a representative root dataset for the learning task,
+clients in total. For CH-MNIST, there are only 4,000 training                                  i.e., the root dataset has the same distribution as
+examples in total and thus we assume 40 clients such that each                                 the overall training data distribution of the learning
+client has 100 training examples on average. Unless otherwise                                  task. In particular, we sample the root dataset from
+mentioned, we assume 20% of the clients are malicious for                                      the union of the clients’ clean local training data
+each dataset. However, we will also explore the impact of the                                  uniformly at random. For instance, for MNIST-0.5,
+fraction of malicious clients. Table I shows the default FL                                    we sample the root dataset from its 60,000 training
+system settings that we will use unless otherwise mentioned.                                   examples uniformly at random.
+Global models: We train different types of global models                                  •    Case II. We assume the root dataset has a distribution
+on different datasets to show the generality of our method.                                    different from the overall training data distribution of
+
+                                                                               10
+        the learning task. In particular, we assume the root              TABLE III: The testing error rates of different FL methods
+        dataset is biased towards a certain class. Specifically,          under different attacks and the attack success rates of the
+        we sample a fraction of the examples in the root                  Scaling attacks. The results for the Scaling attacks are in the
+        dataset from a particular class (class 1 in our experi-           form of “testing error rate / attack success rate”.
+        ments) in the union of the clients’ clean local training
+        data and the remaining examples are sampled from                                     (a) CNN global model, MNIST-0.1
+        the remaining classes uniformly at random, where we                                    FedAvg       Krum     Trim-mean Median          FLTrust
+                                                                                No attack       0.04        0.10        0.06        0.06        0.04
+        call the fraction bias probability. Note that, for all                  LF attack       0.06        0.10        0.05        0.05        0.04
+        the datasets except HAR and CH-MNIST, the root                         Krum attack      0.10        0.90        0.07        0.07        0.04
+        dataset has the same distribution as the overall training              Trim attack      0.16        0.10        0.13        0.13        0.04
+                                                                              Scaling attack 0.02 / 1.00 0.10 / 0.00 0.05 / 0.01 0.05 / 0.01 0.03 / 0.00
+        data, i.e., Case II reduces to Case I, when the bias                  Adaptive attack   0.08        0.10        0.11        0.13        0.04
+        probability is 0.1 because they have 10 classes; for
+        HAR and CH-MNIST, Case II reduces to Case I                                         (b) CNN global model, MNIST-0.5
+        when the bias probability is 0.17 and 0.125 because                                    FedAvg       Krum     Trim-mean Median          FLTrust
+                                                                                No attack       0.04        0.10        0.06        0.06        0.05
+        they have 6 and 8 classes, respectively. The root data                  LF attack       0.06        0.10        0.06        0.06        0.05
+        distribution deviates more from the overall training                   Krum attack      0.10        0.91        0.14        0.15        0.05
+        data distribution when the bias probability is larger.                 Trim attack      0.28        0.10        0.23        0.43        0.06
+                                                                              Scaling attack 0.02 / 1.00 0.09 / 0.01 0.06 / 0.02 0.06 / 0.01 0.05 / 0.00
+                                                                              Adaptive attack   0.13        0.10        0.22        0.90        0.06
+    In both cases, we exclude the sampled root dataset from
+the clients’ local training data, indicating that the root dataset                        (c) CNN global model, Fashion-MNIST
+is collected independently by the service provider. Unless                                     FedAvg       Krum     Trim-mean Median          FLTrust
+otherwise mentioned, we consider Case I.                                        No attack       0.10        0.16        0.14        0.14        0.11
+                                                                                LF attack       0.14        0.15        0.26        0.21        0.11
+                                                                               Krum attack      0.13        0.90        0.18        0.23        0.12
+B. Experimental Results                                                        Trim attack      0.90        0.16        0.24        0.27        0.14
+                                                                              Scaling attack 0.90 / 1.00 0.16 / 0.03 0.17 / 0.85 0.16 / 0.05 0.11 / 0.02
+                                                                              Adaptive attack   0.90        0.18        0.34        0.24        0.14
+Our FLTrust achieves the three defense goals: Recall
+that we have three defense goals (discussed in Section III):                              (d) ResNet20 global model, CIFAR-10
+fidelity, robustness, and efficiency. Table III shows the testing                              FedAvg       Krum     Trim-mean Median          FLTrust
+error rates of different FL methods under different attacks                     No attack       0.16        0.54        0.24        0.25        0.18
+                                                                                LF attack       0.21        0.56        0.27        0.45        0.18
+including our adaptive attack, as well as the attack success                   Krum attack      0.24        0.90        0.52        0.64        0.18
+rate of the Scaling attack on the six datasets. Our results show               Trim attack      0.81        0.51        0.72        0.75        0.20
+that FLTrust achieves the three goals.                                        Scaling attack 0.90 / 1.00 0.44 / 0.07 0.22 / 0.96 0.25 / 0.96 0.18 / 0.02
+                                                                              Adaptive attack   0.90        0.58        0.69        0.82        0.20
+    First, when there is no attack, our FLTrust has testing
+error rates similar to FedAvg, achieving the fidelity goal.                                      (e) LR global model, HAR
+                                                                                               FedAvg       Krum     Trim-mean Median          FLTrust
+However, existing Byzantine-robust FL methods may have                          No attack       0.03        0.12        0.04        0.05        0.04
+higher or much higher testing error rates under no attacks. For                 LF attack       0.17        0.10        0.05        0.05        0.04
+instance, on MNIST-0.1, the testing error rates for FedAvg                     Krum attack      0.03        0.22        0.05        0.05        0.04
+                                                                               Trim attack      0.32        0.10        0.36        0.13        0.05
+and FLTrust are both 0.04, while they are 0.10, 0.06, and                     Scaling attack 0.04 / 0.81 0.10 / 0.03 0.04 / 0.36 0.05 / 0.13 0.05 / 0.01
+0.06 for Krum, Trim-mean, and Median, respectively; On CH-                    Adaptive attack   0.04        0.19        0.05        0.06        0.05
+MNIST, FedAvg, Trim-mean, and FLTrust achieve testing error
+rates 0.10, while Krum and Median achieve testing error rates                             (f) ResNet20 global model, CH-MNIST
+                                                                                               FedAvg       Krum     Trim-mean Median          FLTrust
+0.24 and 0.11, respectively. Our results indicate that FLTrust is               No attack       0.10        0.24        0.10        0.11        0.10
+more accurate than existing Byzantine-robust FL methods in                      LF attack       0.12        0.39        0.15        0.13        0.12
+non-adversarial settings. This is because existing Byzantine-                  Krum attack      0.11        0.95        0.13        0.13        0.12
+                                                                               Trim attack      0.64        0.21        0.55        0.44        0.13
+robust FL methods exclude some local model updates when                       Scaling attack 0.26 / 0.20 0.34 / 0.03 0.14 / 0.02 0.11 / 0.01 0.14 / 0.03
+aggregating them as the global model update, while FLTrust                    Adaptive attack   0.14        0.29        0.50        0.47        0.13
+considers all of them with the help of the root dataset.
+    Second, our FLTrust achieves the robustness goal, while               for FedAvg. Previous work [9] showed that FedAvg can be
+existing FL methods do not. Specifically, the testing error rates         arbitrarily manipulated by a single malicious client.
+of FLTrust under the untargeted attacks including our adaptive
+attack are at most 0.04 higher than those of FedAvg under no                  Moreover, for the Scaling attack, FLTrust substantially
+attacks on the six datasets. On the contrary, every existing              reduces its attack success rates. Specifically, the attack success
+Byzantine-robust FL method has much higher testing error                  rates for FLTrust are at most 0.03. On the contrary, the attack
+rates, especially under the untargeted attack that is optimized           success rates for FedAvg are always high on the six datasets,
+for the method. For instance, on MNIST-0.5, Krum attack in-               and they are also high for the existing Byzantine-robust FL
+creases the testing error rate of Krum from 0.10 to 0.91, while           methods on multiple datasets, indicating that existing FL meth-
+Trim attack increases the testing error rates of Trim-mean                ods are not robust against the Scaling attack. One interesting
+and Median from 0.06 to 0.23 and 0.43, respectively. FedAvg               observation is that the Scaling attack may decrease the testing
+may have lower testing error rates than existing Byzantine-               error rates in some cases. We suspect the reason may be that
+robust FL methods under the evaluated untargeted attacks.                 the data augmentation in the Scaling attack positively impacts
+This is because these untargeted attacks are not optimized                the aggregation of the local model updates. Specifically, the
+
+                                                                     11
+TABLE IV: The testing error rates of different variants of FLTrust under different attacks and the attack success rates of the
+Scaling attacks on MNIST-0.5. The results for the Scaling attacks are in the form of “testing error rate / attack success rate”.
+“–” means that the attacks are not applicable.
+                                                            No attack   LF attack   Krum attack                    Trim attack     Scaling attack    Adaptive attack
+                                        FLTrust-Server        0.21          –            –                             –                 –                 –
+                                      FLTrust-withServer      0.07        0.08         0.09                           0.10          0.08 / 0.01           0.94
+                                       FLTrust-NoReLU         0.28        0.90         0.90                           0.90          0.94 / 0.08           0.90
+                                       FLTrust-NoNorm         0.05        0.06         0.06                           0.08          0.94 / 0.08           0.06
+                                       FLTrust-ParNorm        0.06        0.06         0.06                           0.06          0.06 / 0.01           0.06
+                                           FLTrust            0.05        0.05         0.05                           0.06          0.05 / 0.00           0.06
+
+
+                               1.0                                                                             1.0                                       1.0
+                                                  FedAvg w/o attacks                                                      FedAvg w/o attacks                                     FedAvg w/o attacks
+
+
+
+                                                                                                                                                       Attack success rate
+                                                                                                               0.8                                       0.8
+
+
+                                                                                              Testing error rate
+                               0.8
+
+
+             Training error rate
+                                                  LF attack                                                               LF attack                                              Scaling attack
+                                                  Krum attack                                                  0.6        Krum attack                    0.6
+                               0.6                Trim attack                                                             Trim attack
+                               0.4                Scaling attack                                               0.4        Scaling attack                 0.4
+                                                  Adaptive attack                                                         Adaptive attack
+                               0.2                                                                             0.2                                       0.2
+                                                                                                               0.050       100 200 300               500 0.050                   100 200 300 500
+                               0.00    500
+                                 1000 1500 2000                                                                           Size of the root dataset                              Size of the root dataset
+                               Iteration                                                                               (a) Testing error rate                                (b) Attack success rate
+Fig. 3: The training error rates vs. the number of iterations for
+FLTrust under different attacks and FedAvg without attacks on                                    Fig. 4: Impact of the root dataset size on FLTrust under
+MNIST-0.5.                                                                                       different attacks for MNIST-0.5.
+
+
+                                                                                                                   •     FLTrust-withServer. In this variant, the server com-
+data augmentation in the Scaling attack improves the diversity                                                           putes the weighted average of the clients’ local model
+of the training data, and thus helps the learned global model                                                            updates together with the server model update whose
+better generalize to the testing dataset.                                                                                trust score is 1.
+    Third, FLTrust achieves the efficiency goal. Specifically,                                                     •     FLTrust-NoReLU. In this variant, the server does not
+in each iteration, FLTrust does not incur extra overhead to                                                              use ReLU to clip the cosine similarity scores of the
+the clients; and compared to FedAvg, the extra computation                                                               local model updates when computing their trust scores.
+incurred to the server by FLTrust includes computing a server
+model update, computing the trust scores, and normalizing the                                                      •     FLTrust-NoNorm. In this variant, the server does not
+local model updates, which are negligible for the powerful                                                               normalize the local model updates to have the same
+server. Moreover, Figure 3 shows the training error rates versus                                                         magnitude as the server model update.
+the global iteration number for FLTrust under different attacks                                                    •     FLTrust-ParNorm. In this variant, the server applies
+and FedAvg under no attack on MNIST-0.5. Our results show                                                                partial normalization, i.e., only normalizes the local
+that FLTrust converges as fast as FedAvg, which means that                                                               model updates whose magnitudes are larger than that
+FLTrust also does not incur extra communications cost for                                                                of the server model update to have the same magnitude
+the clients (each iteration of FL requires communications                                                                as the server model update.
+between clients and server), compared to FedAvg under no
+attacks. We note that Krum, Trim-mean, and Median do not                                             Table IV compares the variants with respect to their testing
+incur extra overhead to the clients. However, Krum incurs                                        error rates under different attacks and the attack success rates
+significant computational overhead to the server when there                                      of the Scaling attacks on MNIST-0.5. The attacks are not appli-
+are a large number of clients. This is because Krum requires                                     cable to FLTrust-Server as it does not require communications
+calculating pairwise distance between local model updates in                                     from the clients. Our results show that FLTrust outperforms
+each iteration.                                                                                  the five variants. FLTrust outperforms FLTrust-Server and
+                                                                                                 FLTrust-withServer because the root dataset is small. The fact
+Comparing different variants of FLTrust: FLTrust has three                                       that FLTrust outperforms FLTrust-NoReLU, FLTrust-NoNorm,
+key features: a root dataset, using ReLU to clip the cosine                                      and FLTrust-ParNorm indicates the necessity of our ReLU
+similarity scores, and normalizing each local model update.                                      operation and normalization.
+Depending on how each feature is used, we consider the
+following five variants of FLTrust:                                                              Impact of the root dataset: Our root dataset can be
+                                                                                                 characterized by its size and how it is sampled (i.e., Case I vs.
+   •    FLTrust-Server. In this variant, the server only uses                                    Case II). Therefore, we study the impact of the root dataset
+        the root dataset to train the global model. Therefore,                                   on FLTrust with respect to its size and how it is sampled.
+        there is no communications between the clients and                                       Figure 4 shows the testing error rates of FLTrust under different
+        the server during the training process. We use this                                      attacks and the attack success rates under the Scaling attack on
+        variant to show that the server cannot obtain a good                                     MNIST-0.5 when the size of the root dataset increases from
+        model using its root dataset alone. In other words,                                      50 to 500, where the root dataset is sampled uniformly in
+        even if some clients are malicious, communicating                                        Case I. We observe that a root dataset with only 100 training
+        with clients still improves the global model.                                            examples is sufficient for FLTrust to defend against the attacks.
+
+                                                                                         12
+                                                                                                                 1.0                                               1.0
+TABLE V: The testing error rates of FLTrust under different                                                              FedAvg w/o attacks
+                                                                                                                 0.8                                               0.8
+
+
+                                                                                                Testing error rate                                                Testing error rate
+                                                                                                                         Krum                                                            FedAvg w/o attacks
+attacks and the attack success rates of the Scaling attacks when                                                         Trim-mean                                                       Krum
+                                                                                                                 0.6     Median
+                                                                                                                                                                   0.6                   Trim-mean
+the root dataset is sampled with different bias probabilities in                                                                                                                         Median
+                                                                                                                 0.4     FLTrust                                   0.4
+Case II.                                                                                                                                                                                 FLTrust
+                                                                                                                 0.2                                               0.2
+                                  (a) MNIST-0.1                                                                  0.050    100 200 300                          400 0.050                  100 200 300          400
+ Bias probability    0.1         0.2         0.4         0.6         0.8         1.0                                       Number of clients                                               Number of clients
+    No attack       0.04        0.04        0.04        0.05        0.05        0.34                                     (a) LF attack                                                  (b) Krum attack
+    LF attack       0.04        0.04        0.04        0.05        0.78        0.84
+   Krum attack      0.04        0.04        0.07        0.89        0.89        0.89
+                                                                                                                 1.0                                               1.0
+                                                                                                                         FedAvg w/o attacks                                              FedAvg w/o attacks
+
+
+
+                                                                                                                                                                  Attack success rate
+                                                                                                                 0.8                                               0.8
+
+
+                                                                                                Testing error rate
+   Trim attack      0.04        0.05        0.08        0.12        0.46        0.89                                     Krum                                                            Krum
+  Scaling attack 0.03 / 0.00 0.03 / 0.01 0.04 / 0.00 0.04 / 0.00 0.06 / 0.01 0.42 / 0.01                         0.6     Trim-mean                                 0.6                   Trim-mean
+ Adaptive attack    0.04        0.05        0.08        0.12        0.90        0.90                                     Median                                                          Median
+                                                                                                                 0.4     FLTrust                                   0.4                   FLTrust
+                                  (b) MNIST-0.5                                                                  0.2                                               0.2
+ Bias probability    0.1         0.2         0.4         0.6         0.8         1.0
+    No attack       0.05        0.05        0.06        0.08        0.11        0.80
+                                                                                                                 0.050    100 200 300                          400 0.050                  100 200 300          400
+    LF attack       0.05        0.05        0.08        0.10        0.25        0.89                                       Number of clients                                               Number of clients
+   Krum attack      0.05        0.05        0.08        0.12        0.86        0.89                                     (c) Trim attack                                                (d) Scaling attack
+   Trim attack      0.06        0.06        0.08        0.12        0.16        0.89
+                                                                                                                                                 1.0
+  Scaling attack 0.05 / 0.00 0.05 / 0.01 0.06 / 0.00 0.07 / 0.01 0.12 / 0.00 0.86 / 0.01                                                                   FedAvg w/o attacks
+                                                                                                                                                 0.8
+
+
+                                                                                                                                Testing error rate
+ Adaptive attack    0.06        0.07        0.08        0.13        0.90        0.90                                                                       Krum
+                                                                                                                                                 0.6       Trim-mean
+                               (c) Fashion-MNIST                                                                                                           Median
+ Bias probability    0.1         0.2         0.4         0.6         0.8         1.0                                                             0.4       FLTrust
+    No attack       0.11        0.11        0.12        0.15        0.16        0.90                                                             0.2
+    LF attack       0.11        0.11        0.12        0.12        0.14        0.90
+                                                                                                                                                 0.050      100 200 300                      400
+   Krum attack      0.12        0.12        0.16        0.90        0.90        0.90
+   Trim attack      0.14        0.14        0.15        0.21        0.90        0.90
+                                                                                                                                                             Number of clients
+  Scaling attack 0.11 / 0.02 0.12 / 0.04 0.12 / 0.04 0.13 / 0.02 0.15 / 0.03 0.90 / 0.00
+                                                                                                                                                         (e) Adaptive attack
+ Adaptive attack    0.14        0.14        0.16        0.90        0.90        0.90
+                                                                                                   Fig. 5: Impact of the total number of clients on the testing
+                                   (d) CIFAR-10                                                    error rates of different FL methods under different attacks ((a)-
+ Bias probability    0.1         0.2         0.4         0.6         0.8         1.0               (c)) and the attack success rates of the Scaling attacks, where
+    No attack       0.18        0.18        0.18        0.21        0.90        0.90               MNIST-0.5 is used. The testing error rates of all the compared
+    LF attack       0.18        0.19        0.20        0.24        0.90        0.90
+                                                                                                   FL methods are similar and small under the Scaling attacks,
+   Krum attack      0.18        0.18        0.19        0.33        0.90        0.90
+   Trim attack      0.20        0.20        0.24        0.63        0.90        0.90
+                                                                                                   which we omit for simplicity.
+  Scaling attack 0.18 / 0.02 0.18 / 0.00 0.18 / 0.03 0.22 / 0.04 0.90 / 0.00 0.90 / 0.00
+ Adaptive attack    0.20        0.20        0.27        0.68        0.90        0.90
+                                                                                                   attacks when the bias probability varies. The second column in
+                                      (e) HAR                                                      each table corresponds to the bias probability with which Case
+ Bias probability   0.17         0.2         0.4         0.6         0.8         1.0               II reduces to Case I. We increase the bias probability up to 1.0
+    No attack       0.04        0.04        0.06        0.06        0.07        0.48               to simulate larger difference between the root data distribution
+    LF attack       0.04        0.05        0.06        0.05        0.07        0.48
+   Krum attack      0.04        0.05        0.05        0.05        0.09        0.48
+                                                                                                   and the overall training data distribution. We observe that
+   Trim attack      0.05        0.05        0.06        0.09        0.14        0.48               FLTrust is accurate and robust when the bias probability is
+  Scaling attack 0.05 / 0.01 0.05 / 0.01 0.06 / 0.02 0.06 / 0.03 0.07 / 0.05 0.48 / 0.34           not too large. For instance, when the bias probability is no
+ Adaptive attack    0.05        0.05        0.06        0.09        0.48        0.48               more than 0.4 for MNIST-0.5, the testing error rates of FLTrust
+                                                                                                   under attacks are at most 0.08, compared to 0.05 when the bias
+                                  (f) CH-MNIST
+ Bias probability 0.125          0.2         0.4         0.6         0.8         1.0
+                                                                                                   probability is 0.1. Our results show that FLTrust works well
+    No attack       0.10        0.10        0.11        0.13        0.13        0.89               when the root data distribution does not diverge too much from
+    LF attack       0.12        0.12        0.12        0.17        0.21        0.89               the overall training data distribution.
+   Krum attack      0.12        0.12        0.14        0.17        0.19        0.89
+   Trim attack      0.13        0.13        0.14        0.20        0.20        0.89
+                                                                                                   Impact of the total number of clients: Figure 5 shows
+  Scaling attack 0.14 / 0.03 0.14 / 0.02 0.15 / 0.02 0.16 / 0.06 0.14 / 0.01 0.89 / 0.01
+ Adaptive attack    0.13        0.14        0.14        0.89        0.89        0.89               the testing error rates of different FL methods under different
+                                                                                                   attacks, as well as the attack success rates of the Scaling
+                                                                                                   attacks, when the total number of clients n increases from 50 to
+Specifically, when the root dataset has 100 training examples,                                     400. We set the fraction of malicious clients to be m n = 20%.
+the testing error rates of FLTrust under attacks are similar to                                    We observe that FLTrust can defend against the attacks for all
+that of FedAvg without attacks, and the attack success rate                                        considered total number of clients. Specifically, FLTrust under
+of the Scaling attack is close to 0. When the size of the root                                     attacks achieves testing error rates similar to FedAvg under no
+dataset increases beyond 100, the testing error rates and attack                                   attacks, while the attack success rates of the Scaling attacks
+success rates of FLTrust further decrease slightly.                                                are close to 0 for FLTrust. Existing methods can defend against
+                                                                                                   the Scaling attacks on MNIST-0.5, i.e., the attack success
+    We also evaluate the impact of the bias probability in Case                                    rates are close to 0. However, they cannot defend against the
+II. Table V shows the testing error rates of FLTrust under                                         Krum attack, Trim attack, and/or our adaptive attack, i.e., their
+different attacks and the attack success rates of the Scaling                                      corresponding testing error rates are large.
+
+                                                                                           13
+                 1.0                                                                1.0                                                            1.0                                                   1.0
+                                                                                                                                                             FedAvg w/o attacks                                    FedAvg w/o attacks
+                 0.8                                                                0.8                                                            0.8                                                   0.8
+
+
+Testing error rate                                                Testing error rate                                              Testing error rate                                    Testing error rate
+                           FedAvg w/o attacks                                                          FedAvg w/o attacks                                    FLTrust                                               FLTrust
+                           Krum                                                                        Krum
+                 0.6       Trim-mean
+                                                                                    0.6                Trim-mean                                   0.6                                                   0.6
+                 0.4       Median                                                   0.4                Median                                      0.4                                                   0.4
+                           FLTrust                                                                     FLTrust
+                 0.2                                                                0.2                                                            0.2                                                   0.2
+                 0.0 0 10 20 40 60 80 90 95                                         0.0 0 10 20 40 60 80 90 95                                     0.0 0 10 20 40 60 80 90 95                            0.0 0 10 20 40 60 80 90 95
+                      Fraction of malicious clients (%)                                  Fraction of malicious clients (%)                              Fraction of malicious clients (%)                     Fraction of malicious clients (%)
+                           (a) LF attack                                                    (b) Krum attack                                                 (a) MNIST-0.1                                        (b) MNIST-0.5
+                 1.0                                                                1.0                                                            1.0                                                   1.0
+                           FedAvg w/o attacks                                                 FedAvg w/o attacks                                             FedAvg w/o attacks                                    FedAvg w/o attacks
+
+
+
+                                                                  Attack success rate
+                 0.8                                                                0.8                                                            0.8                                                   0.8
+
+
+Testing error rate                                                                                                                Testing error rate                                    Testing error rate
+                           Krum                                                               Krum                                                           FLTrust                                               FLTrust
+                 0.6       Trim-mean                                                0.6       Trim-mean                                            0.6                                                   0.6
+                           Median                                                             Median
+                 0.4       FLTrust                                                  0.4       FLTrust                                              0.4                                                   0.4
+                 0.2                                                                0.2                                                            0.2                                                   0.2
+                 0.0 0 10 20 40 60 80 90 95                                         0.0 0 10 20 40 60 80 90 95                                     0.0 0 10 20 40 60 80 90 95                            0.0 0 10 20 40 60 80 90 95
+                      Fraction of malicious clients (%)                                  Fraction of malicious clients (%)                              Fraction of malicious clients (%)                     Fraction of malicious clients (%)
+                         (c) Trim attack                                                   (d) Scaling attack                                            (c) Fashion-MNIST                                        (d) CIFAR-10
+                                                  1.0                                                                                              1.0                                                   1.0
+                                                            FedAvg w/o attacks                                                                               FedAvg w/o attacks                                    FedAvg w/o attacks
+                                                  0.8                                                                                              0.8                                                   0.8
+
+
+                                 Testing error rate                                                                               Testing error rate                                    Testing error rate
+                                                            Krum                                                                                             FLTrust                                               FLTrust
+                                                  0.6       Trim-mean                                                                              0.6                                                   0.6
+                                                            Median
+                                                  0.4       FLTrust                                                                                0.4                                                   0.4
+                                                  0.2                                                                                              0.2                                                   0.2
+                                                  0.0 0 10 20 40 60 80 90 95                                                                       0.0 0 10 20 40 60 80 90 95                            0.0 0 10 20 40 60 80 90 95
+                                                       Fraction of malicious clients (%)                                                                Fraction of malicious clients (%)                     Fraction of malicious clients (%)
+                                                        (e) Adaptive attack                                                                                    (e) HAR                                           (f) CH-MNIST
+
+   Fig. 6: Impact of the fraction of malicious clients on the testing                                                                Fig. 7: Impact of the fraction of malicious clients on the testing
+   error rates of different FL methods under different attacks ((a)-                                                                 error rates of FLTrust under the adaptive attacks.
+   (c)) and the attack success rates of the Scaling attacks, where
+   MNIST-0.5 is used. The testing error rates of all the compared
+   FL methods are similar and small under the Scaling attacks,
+   which we omit for simplicity.                                                                                                     Our results show that FLTrust is robust against adaptive
+                                                                                                                                     attacks even if a large fraction of clients are malicious on
+                                                                                                                                     all datasets. Specifically, for MNIST-0.1 (MNIST-0.5, Fashion-
+                                                                                                                                     MNIST, CIFAR-10, HAR, or CH-MNIST), FLTrust under
+   Impact of the number of malicious clients: Figure 6 shows                                                                         adaptive attacks with over 60% (over 40%, up to 60%, up
+   the testing error rates of different FL methods under different                                                                   to 60%, up to 40%, or over 40%) of malicious clients can still
+   attacks and the attack success rates of the Scaling attacks on                                                                    achieve testing error rates similar to FedAvg under no attack.
+   MNIST-0.5, when the fraction of malicious clients increases
+   from 0 to 95%. Trim-mean cannot be applied when the fraction                                                                                                VII.     D ISCUSSION AND L IMITATIONS
+   of malicious clients exceeds 50% because the number of local
+   model updates removed by Trim-mean is twice of the number                                                                         FLTrust vs. fault-tolerant computing: Fault-tolerant com-
+   of malicious clients. Therefore, for Trim-mean, we only show                                                                      puting [6] aims to remain functional when there are malicious
+   the results when the malicious clients are less than 50%.                                                                         clients. However, conventional fault-tolerant computing and
+       We observe that, under existing attacks and our adaptive                                                                      federated learning have the following key difference: the
+   attacks, FLTrust can tolerate up to 90% of malicious clients.                                                                     clients communicate with each other to compute results in
+   Specifically, FLTrust under these attacks still achieves testing                                                                  fault-tolerant computing [6], while clients only communi-
+   error rates similar to FedAvg without attacks when up to 90%                                                                      cate with a cloud server in federated learning. Our FLTrust
+   of the clients are malicious, while the attack success rates of                                                                   leverages such unique characteristics of federated learning to
+   the Scaling attacks for FLTrust are still close to 0 when up to                                                                   bootstrap trust, i.e., the server collects a root dataset, and uses
+   95% of the clients are malicious. However, existing Byzantine-                                                                    it to guide the aggregation of the local model updates.
+   robust FL methods can tolerate much less malicious clients.
+                                                                                                                                     Different ways of using the root dataset: Fang et al. [15]
+   For instance, under Krum attack, the testing error rate of the
+                                                                                                                                     also proposed to use a root dataset (they called it validation
+   global model learnt by Krum increases to 0.90 when only 10%
+                                                                                                                                     dataset). However, we use the root dataset in a way that is
+   of the clients are malicious, while the testing error rates of the
+                                                                                                                                     different from theirs. In particular, they use the root dataset
+   global models learnt by Trim-mean and Median become larger
+                                                                                                                                     to remove potentially malicious local model updates in each
+   than 0.85 when the fraction of malicious clients reaches 40%.
+                                                                                                                                     iteration, while we use it to assign trust scores to clients and
+      Figure 7 further shows the testing error rates of the global                                                                   normalize local model updates. As shown by Fang et al. [15],
+   models learnt by FLTrust as a function of the fraction of                                                                         their way of using the root dataset is not effective in many
+   malicious clients under the adaptive attacks on all datasets.                                                                     cases.
+
+                                                                                                                             14
+Poisoned root dataset: Our FLTrust requires a clean root                                [7]   A. N. Bhagoji, S. Chakraborty, P. Mittal, and S. Calo, “Analyzing
+dataset. We acknowledge that FLTrust may not be robust                                        federated learning through an adversarial lens,” in ICML, 2019, pp.
+                                                                                              634–643.
+against poisoned root dataset. The root dataset may be poi-
+soned when it is collected from the Internet or by an insider                           [8]   B. Biggio, B. Nelson, and P. Laskov, “Poisoning attacks against support
+                                                                                              vector machines,” in ICML, 2012.
+attacker. However, since FLTrust only requires a small root
+dataset, a service provider can collect a clean one by itself                           [9]   P. Blanchard, E. M. E. Mhamdi, R. Guerraoui, and J. Stainer, “Machine
+                                                                                              learning with adversaries: Byzantine tolerant gradient descent,” in NIPS,
+with a small cost, e.g., asking its employees to generate and                                 2017.
+manually label a clean root dataset.                                                   [10]   X. Cao, J. Jia, and N. Z. Gong, “Data poisoning attacks to local
+                                                                                              differential privacy protocols,” arXiv preprint arXiv:1911.02046, 2019.
+Adaptive attacks and hierarchical root of trust: We                                    [11]   X. Chen, C. Liu, B. Li, K. Lu, and D. Song, “Targeted backdoor attacks
+considered an adaptive attack via extending the state-of-the-art                              on deep learning systems using data poisoning,” in arxiv, 2017.
+framework of local model poisoning attacks to our FLTrust.                             [12]   Y. Chen, L. Su, and J. Xu, “Distributed statistical machine learning in
+We acknowledge that there may exist stronger local model                                      adversarial settings: Byzantine gradient descent,” in POMACS, 2017.
+poisoning attacks to FLTrust, which is an interesting future                           [13]   M. Cheng, T. Le, P.-Y. Chen, J. Yi, H. Zhang, and C.-J. Hsieh, “Query-
+work to explore. Moreover, it is an interesting future work                                   efficient hard-label black-box attack: An optimization-based approach,”
+to consider a hierarchical root of trust. For instance, the root                              in ICLR, 2019.
+dataset may contain multiple subsets with different levels of                          [14]   A. Cheu, A. Smith, and J. Ullman, “Manipulation attacks in local
+trust. The subsets with higher trust may have a larger impact                                 differential privacy,” arXiv preprint arXiv:1909.09630, 2019.
+on the aggregation.                                                                    [15]   M. Fang, X. Cao, J. Jia, and N. Z. Gong, “Local model poisoning
+                                                                                              attacks to byzantine-robust federated learning,” in USENIX Security
+                                                                                              Symposium, 2020.
+           VIII.     C ONCLUSION AND F UTURE W ORK                                     [16]   M. Fang, N. Z. Gong, and J. Liu, “Influence function based data
+                                                                                              poisoning attacks to top-n recommender systems,” in Proceedings of
+    We proposed and evaluated a new federated learning                                        The Web Conference 2020, 2020, pp. 3019–3025.
+method called FLTrust to achieve Byzantine robustness against                          [17]   M. Fang, G. Yang, N. Z. Gong, and J. Liu, “Poisoning attacks to
+malicious clients. The key difference between our FLTrust                                     graph-based recommender systems,” in Proceedings of the 34th Annual
+and existing federated learning methods is that the server                                    Computer Security Applications Conference, 2018, pp. 381–392.
+itself collects a clean small training dataset (i.e., root dataset)                    [18]   T. Gu, B. Dolan-Gavitt, and S. Garg, “Badnets: Identifying vulnerabili-
+to bootstrap trust in FLTrust. Our extensive evaluations on                                   ties in the machine learning model supply chain,” in Machine Learning
+six datasets show that FLTrust with a small root dataset                                      and Computer Security Workshop, 2017.
+can achieve Byzantine robustness against a large fraction of                           [19]   K. He, X. Zhang, S. Ren, and J. Sun, “Deep residual learning for image
+                                                                                              recognition,” in CVPR, 2016, pp. 770–778.
+malicious clients. In particular, FLTrust under adaptive attacks
+with a large fraction of malicious clients can still train global                      [20]   J. Jia, B. Wang, X. Cao, and N. Z. Gong, “Certified robustness of
+                                                                                              community detection against adversarial structural perturbation via
+models that are as good as the global models learnt by FedAvg                                 randomized smoothing,” in Proceedings of The Web Conference 2020,
+under no attacks. Interesting future work includes 1) designing                               2020, pp. 2718–2724.
+stronger local model poisoning attacks to FLTrust and 2)                               [21]   J. N. Kather, C.-A. Weis, F. Bianconi, S. M. Melchers, L. R. Schad,
+considering a hierarchical root of trust.                                                     T. Gaiser, A. Marx, and F. G. Zöllner, “Multi-class texture analysis in
+                                                                                              colorectal cancer histology,” Scientific reports, vol. 6, p. 27988, 2016.
+                                                                                       [22]   J. Konečný, H. B. McMahan, F. X. Yu, P. Richtárik, A. T. Suresh,
+                        ACKNOWLEDGEMENT                                                       and D. Bacon, “Federated learning: Strategies for improving communi-
+                                                                                              cation efficiency,” in NIPS Workshop on Private Multi-Party Machine
+   We thank the anonymous reviewers for their constructive                                    Learning, 2016.
+comments. This work was supported in part by NSF grants
+                                                                                       [23]   A. Krizhevsky, G. Hinton et al., “Learning multiple layers of features
+No. 1937786, 1943226, and 2110252, an IBM Faculty Award,                                      from tiny images,” 2009.
+and a Google Faculty Research Award.                                                   [24]   Y. LeCun, C. Cortes, and C. Burges, “Mnist handwritten digit database,”
+                                                                                              Available: http://yann. lecun. com/exdb/mnist, 1998.
+                              R EFERENCES                                              [25]   B. Li, Y. Wang, A. Singh, and Y. Vorobeychik, “Data poisoning attacks
+                                                                                              on factorization-based collaborative filtering,” in NIPS, 2016.
+ [1] Federated        Learning:      Collaborative      Machine         Learn-         [26]   L. Li, W. Xu, T. Chen, G. B. Giannakis, and Q. Ling, “Rsa: Byzantine-
+     ing       without       Centralized      Training       Data.        [On-                robust stochastic aggregation methods for distributed learning from
+     line]. Available: https://ai.googleblog.com/2017/04/federated-learning-                  heterogeneous datasets,” in AAAI, vol. 33, 2019, pp. 1544–1551.
+     collaborative.html
+                                                                                       [27]   Y. Liu, S. Ma, Y. Aafer, W.-C. Lee, J. Zhai, W. Wang, and X. Zhang,
+ [2] Machine Learning Ledger Orchestration For Drug Discovery
+                                                                                              “Trojaning attack on neural networks,” in NDSS, 2018.
+     (MELLODDY). [Online]. Available: https://www.melloddy.eu/
+                                                                                       [28]   H. B. McMahan, E. Moore, D. Ramage, S. Hampson, and B. A. y Arcas,
+ [3] Utilization      of     FATE       in     Risk      Management          of
+                                                                                              “Communication-efficient learning of deep networks from decentralized
+     Credit       in     Small      and     Micro      Enterprises.       [On-
+                                                                                              data,” in AISTATS, 2017.
+     line]. Available: https://www.fedai.org/cases/utilization-of-fate-in-risk-
+     management-of-credit-in-small-and-micro-enterprises/                              [29]   E. M. E. Mhamdi, R. Guerraoui, and S. Rouault, “The hidden vulner-
+ [4] D. Anguita, A. Ghio, L. Oneto, X. Parra, and J. L. Reyes-Ortiz, “A pub-                  ability of distributed learning in byzantium,” in ICML, 2018.
+     lic domain dataset for human activity recognition using smartphones.”             [30]   L. Muñoz-González, B. Biggio, A. Demontis, A. Paudice, V. Wongras-
+     in ESANN, 2013.                                                                          samee, E. C. Lupu, and F. Roli, “Towards poisoning of deep learning
+ [5] E. Bagdasaryan, A. Veit, Y. Hua, D. Estrin, and V. Shmatikov, “How                       algorithms with back-gradient optimization,” in AISec, 2017.
+     to backdoor federated learning,” in AISTATS, 2020, pp. 2938–2948.                 [31]   L. Muñoz-González, K. T. Co, and E. C. Lupu, “Byzantine-robust
+ [6] M. Barborak, A. Dahbura, and M. Malek, “The consensus problem                            federated machine learning through adaptive model averaging,” arXiv
+     in fault-tolerant computing,” ACM Computing Surveys (CSur), vol. 25,                     preprint arXiv:1909.05125, 2019.
+     no. 2, pp. 171–220, 1993.                                                         [32]   B. Nelson, M. Barreno, F. J. Chi, A. D. Joseph, B. I. P. Rubinstein,
+
+
+                                                                                  15
+       U. Saini, C. Sutton, J. D. Tygar, and K. Xia., “Exploiting machine              iteration:
+       learning to subvert your spam filter,” in LEET, 2008.
+[33]   Y. Nesterov and V. Spokoiny, “Random gradient-free minimization of                      kg − ∇F (w)k ≤ 3 kg0 − ∇F (w)k + 2 k∇F (w)k .
+       convex functions,” vol. 17, no. 2. Springer, 2017, pp. 527–566.
+[34]   S. Rajput, H. Wang, Z. Charles, and D. Papailiopoulos, “Detox:                          Proof: We have the following equations:
+       A redundancy-based framework for faster and more robust gradient
+       aggregation,” in NIPS, 2019, pp. 10 320–10 330.                                   kg − ∇F (w)k                                              (13)
+[35]   B. I. Rubinstein, B. Nelson, L. Huang, A. D. Joseph, S.-h. Lau, S. Rao,               X
+       N. Taft, and J. Tygar, “Antidote: understanding and defending against             =     ϕi ḡi − ∇F (w)                                     (14)
+       poisoning of anomaly detectors,” in ACM IMC, 2009.
+                                                                                                i∈S
+[36]   A. Shafahi, W. R. Huang, M. Najibi, O. Suciu, C. Studer, T. Dumitras,
+       and T. Goldstein, “Poison frogs! targeted clean-label poisoning attacks                  X
+       on neural networks,” in NIPS, 2018.                                               =            ϕi ḡi − g0 + g0 − ∇F (w)                    (15)
+[37]   O. Suciu, R. Marginean, Y. Kaya, H. D. III, and T. Dumitras, “When                       i∈S
+       does machine learning fail? generalized transferability for evasion and                  X
+       poisoning attacks,” in USENIX Security Symposium, 2018.                           ≤            ϕi ḡi − g0 + kg0 − ∇F (w)k                  (16)
+[38]   V. Tolpegin, S. Truex, M. E. Gursoy, and L. Liu, “Data poisoning attacks                 i∈S
+       against federated learning systems,” arXiv preprint arXiv:2007.08432,
+       2020.                                                                             (a)    X
+[39]   R. Vershynin, “Introduction to the non-asymptotic analysis of random
+                                                                                         ≤             ϕi ḡi + g0 + kg0 − ∇F (w)k                 (17)
+       matrices,” arXiv preprint arXiv:1011.3027, 2010.                                          i∈S
+[40]   M. J. Wainwright, “High-dimensional statistics: A non-asymptotic view-                   X
+       point,” vol. 48. Cambridge University Press, 2019.                                ≤            ϕi ḡi + kg0 k + kg0 − ∇F (w)k               (18)
+[41]   B. Wang and N. Z. Gong, “Attacking graph-based classification via                        i∈S
+       manipulating the graph structure,” in CCS, 2019.                                        X
+                                                                                         ≤           ϕi kḡi k + kg0 k + kg0 − ∇F (w)k             (19)
+[42]   H. Xiao, K. Rasul, and R. Vollgraf. (2017) Fashion-mnist: a novel image
+       dataset for benchmarking machine learning algorithms.                                   i∈S
+                                                                                         (b) X
+[43]   C. Xie, K. Huang, P.-Y. Chen, and B. Li, “Dba: Distributed backdoor               =           ϕi kg0 k + kg0 k + kg0 − ∇F (w)k              (20)
+       attacks against federated learning,” in ICLR, 2020.
+                                                                                               i∈S
+[44]   C. Xie, S. Koyejo, and I. Gupta, “Zeno: Distributed stochastic gradient
+                                                                                         (c)
+       descent with suspicion-based fault-tolerance,” in ICML, 2019, pp. 6893–           = 2 kg0 k + kg0 − ∇F (w)k                      (21)
+       6901.
+[45]   G. Yang, N. Z. Gong, and Y. Cai, “Fake co-visitation injection attacks
+                                                                                         = 2 kg0 − ∇F (w) + ∇F (w)k + kg0 − ∇F (w)k     (22)
+       to recommender systems,” in NDSS, 2017.                                           ≤ 2 kg0 − ∇F (w)k + 2 k∇F (w)k + kg0 − ∇F (w)k (23)
+[46]   H. Yang, X. Zhang, M. Fang, and J. Liu, “Byzantine-resilient stochas-             = 3 kg0 − ∇F (w)k + 2 k∇F (w)k ,               (24)
+       tic gradient descent for distributed learning: A lipschitz-inspired
+       coordinate-wise median approach,” in CDC. IEEE, 2019, pp. 5832–                 where (a) is because hḡi , g0 i > 0 for i ∈ S; (b) is because
+       5837.
+                                                                                       FLTrust normalizes the local model updates to have the same
+[47]   Z. Yang and W. U. Bajwa, “Byrdie: Byzantine-resilient distributed
+       coordinate descent for decentralized learning,” IEEE Transactions on                           Pserver model update, i.e., kḡi k = kg0 k; and
+                                                                                       magnitude as the
+       Signal and Information Processing over Networks, vol. 5, no. 4, pp.             (c) is because   ϕi = 1.
+       611–627, 2019.                                                                                        i∈S
+
+[48]   D. Yin, Y. Chen, K. Ramchandran, and P. Bartlett, “Byzantine-robust             Lemma 2. Assume Assumption 1 holds. If we set the learning
+       distributed learning: Towards optimal statistical rates,” in ICML, 2018.        rate as α = µ/(2L2 ), then we have the following in any global
+[49]   Z. Zhang, J. Jia, B. Wang, and N. Z. Gong, “Backdoor attacks to graph           iteration t ≥ 1:
+       neural networks,” arXiv preprint arXiv:2006.11165, 2020.
+                                                                                                          wt−1 − w∗ − α∇F (wt−1 )
+                                A PPENDIX
+                                                                                                           p
+                                                                                                         ≤ 1 − µ2 /(4L2 ) wt−1 − w∗ .
+A. Proof of Theorem 1
+                                                                                               Proof: Since ∇F (w∗ ) = 0, we have the following:
+    Before proving Theorem 1, we first restate our FLTrust
+algorithm and prove some lemmas. We note that in our setting                                                                 2
+                                                                                               wt−1 − w∗ − α∇F (wt−1 )                             (25)
+where Rl = 1, only the combined learning rate α·β influences                                                                          2
+FLTrust. Therefore, given a combined learning rate, we can                                     = wt−1 − w∗ − α ∇F (wt−1 ) − ∇F (w∗ )               (26)
+always set β = 1 and let α be the combined learning rate.                                              t−1         ∗ 2   2        t−1      ∗   2
+                                                                                               = w   −w       + α ∇F (w ) − ∇F (w )
+In this case, the local model update gi and server update g0
+are equivalent to the gradients of the ith client and the server,                               − 2α w t−1
+                                                                                                           − w∗ , ∇F (wt−1 ) − ∇F (w∗ ) .          (27)
+respectively. We denote by S the set of clients whose cosine
+similarity ci is positive in the tth global iteration. Let ḡi =                          By Assumption 1, we have:
+kg0 k                PReLU (ci )     Pci , where i ∈ S. Then,
+kgi k · gi and ϕi =     ReLU (cj ) =     cj                                                  ∇F (wt−1 ) − ∇F (w∗ ) ≤ L wt−1 − w∗ ,                 (28)
+                         j∈S                 j∈S
+we can rewrite Equation (4) as:                                                            F (w∗ ) + ∇F (w∗ ), wt−1 − w∗ ≤ F (wt−1 )
+                                                                                                   µ             2
+                                                                                                      wt−1 − w∗ ,
+             X                X
+        g=      ϕi ḡi , s.t.   ϕi = 1, 0 < ϕi < 1.                      (12)                   −                                                  (29)
+                                                                                                   2
+                 i∈S                 i∈S
+                                                                                           F (wt−1 ) + ∇F (wt−1 ), w∗ − wt−1 ≤ F (w∗ ).            (30)
+Lemma 1. For an arbitrary number of malicious clients, the
+distance between g and ∇F (w) is bounded as follows in each
+
+                                                                                  16
+                                                                               ≤ exp − |D0 | ∆21 /(2σ12 ) + d log 6 .
+                                                                                                                   
+   Summing up inequalities (29) and (30), we have:                                                                                       (36)
+                ∗      t−1         t−1            ∗
+            w − w , ∇F (w ) − ∇F (w )
+               µ          2                                               √ Wep conclude the proof by letting                     ∆1       =
+            ≤ − wt−1 − w∗ .                                  (31)          2σ1 (d log 6 + log(3/δ))/|D0 | in (36).
+               2
+                                                                          Lemma 4. Suppose o      Assumptions 1-3 hold and Θ ⊂
+   Substituting inequalities (28) and (31) into (27), we have:            n                   √
+                                                                            w : kw − w∗ k ≤ r d holds for some positive parameter
+                                             2
+             wt−1 − w∗ − α∇F (wt−1 )                                      r. Then, for any δ ∈ (0, 1), if ∆1 ≤ σ12 /γ1 and ∆2 ≤ σ22 /γ2 ,
+                                        2                                 we have the following for any w ∈ Θ:
+             ≤ 1 + α2 L2 − αµ wt−1 − w∗ .
+                             
+                                                             (32)
+                                                                             Pr {kg0 − ∇F (w)k ≤ 8∆2 kw − w∗ k + 4∆1 } ≥ 1 − δ,
+   By choosing α = µ/(2L2 ), we have:                                                    q        √
+                                              2                           where ∆2 = σ2 |D20 | K1 + K2 , K1 = d log 18L      σ2 , K2 =
+                                                                                                                                2
+              wt−1 − w∗ − α∇F (wt−1 )                                                            √      
+                                         2                                1      |D0 |      6σ22 r |D0 |
+              ≤ 1 − µ2 /(4L2 ) wt−1 − w∗ ,                                                                 , L2 = max {L, L1 }, and |D0 |
+                              
+                                                             (33)         2 d log d + log      γ2 σ1 δ
+
+which concludes the proof.                                                is the size of the root dataset.
+Lemma       3. Suppose Assumption 2 holds. For
+any δ      ∈      (0, √
+                      1) and                ∈
+                                                                                Proof: Our proof is mainly based on         q the ε-net argu-
+                           p any w               Θ, we let                                                           γ2 σ 1
+                                                                          ment [39] and [12]. We let τ = 2σ2 |Dd0 | and `∗ be
+∆1 √ =p                 2σ1 (d log 6 + log(3/δ))/|D0 | and                                                      l √ 2m
+∆3 = 2σ2 (d log 6 + log(3/δ))/|D0 |. If ∆1 ≤ σ12 /γ1 and                  an integer that satisfies `∗ = r d/τ . For any integer
+∆3 ≤ σ22 /γ2 , then we have:                                              1 ≤ ` ≤ `∗ , we define Θ` = {w : kw − w∗ k ≤ τ `} . Given
+                                                                          an integer `, we let w1 , · · · , wNε` be an ε` -cover of Θ` , where
+    (                                                )
+         1     X
+                               ∗          ∗            δ
+ Pr                  ∇f (Xi , w ) − ∇F (w ) ≥ 2∆1 ≤ ,
+                                                                                       q
+      |D0 |                                            3                  ε` = σL2 τ2 ` |Dd0 | and L2 = max {L, L1 }. From [39], we know
+             Xi ∈D0                                                                                
+                                                                          that log Nε` ≤ d log 3τ     `
+                                                                                                    ε` . For any w ∈ Θ` , there exists a j`
+    (
+         1     X
+ Pr                  ∇h(Xi , w) − E [h(X, w)]                             (1 ≤ j` ≤ Nε` ) such that:
+      |D0 |
+             Xi ∈D0
+                          )                                                                       kw − wj` k ≤ ε` .                      (37)
+                        ∗      δ
+      ≥ 2∆3 kw − w k ≤ .                                                  According to the triangle inequality, we have:
+                               3
+                                                                             1    X
+     Proof: We prove the first inequality of Lemma 3. The                           ∇f (Xi , w) − ∇F (w) ≤ k∇F (w) − ∇F (wj` )k
+                                                                            |D0 |
+proof of the second inequality is similar, and we omit it for                     Xi ∈D0
+brevity. Let V = {v1, , · · · , vN 1 } be an 12 -cover of the unit                 1    X
+                                   2
+sphere B. It is shown in [12], [39] that we have log N 21 ≤                  +            (∇f (Xi , w) − ∇f (Xi , wj` ))
+                                                                                  |D0 |
+d log 6 and the following:                                                              Xi ∈D0
+
+                                                                                   1    X
+     1    X                                                                  +            ∇f (Xi , wj` ) − ∇F (wj` ) .                   (38)
+                ∇f (Xi , w∗ ) − ∇F (w∗ ) ≤                                        |D0 |
+   |D0 |                                                                                Xi ∈D0
+         Xi ∈D0
+        (*                                           +)
+              1    X                                                         According to Assumption 1 and inequality (37), we have:
+ 2 sup                   ∇f (Xi , w∗ ) − ∇F (w∗ ), v    . (34)
+   v∈V       |D0 |                                                               k∇F (w) − ∇F (wj` )k ≤ L kw − wj` k ≤ Lε`               (39)
+                    Xi ∈D0
+
+   According to the concentration inequalities for sub-                      Next, we define an event E1 as follows:
+exponential random variables [40], when Assumption 2 and                         (                                           )
+condition ∆1 ≤ σ12 /γ1 hold, we have:                                                           k∇f (X, w) − ∇f (X, bw)k
+                                                                            E1 =        sup                              ≤ L1 .
+                                                                                                        kw − bwk
+     (*                                         +     )
+           1     X                                                                 w, b
+                                                                                     w∈Θ:w6=w b
+                                 ∗         ∗
+  Pr                   ∇f (Xi , w ) − ∇F (w ), v ≥ ∆1
+          |D0 |
+                Xi ∈D0                                                      According to Assumption 1, we have Pr {E1 } ≥ 1 − 3δ .
+   ≤ exp − |D0 | ∆21 /(2σ12 ) .
+                             
+                                                      (35)                Moreover, we have the following:
+
+   Taking the union bound over all vectors in V and combin-                              1    X
+                                                                                  sup           (∇f (Xi , w) − ∇f (Xi , wj` ))
+ing it with inequality (34), we have:                                            w∈Θ    |D0 |
+       (                                              )                                       Xi ∈D0
+             1   X
+                                 ∗          ∗                                     ≤ L1 kw − wj` k ≤ L1 ε` .                              (40)
+    Pr                 ∇f (Xi , w ) − ∇F (w ) ≥ 2∆1
+           |D0 |
+                Xi ∈D0
+
+
+
+
+                                                                     17
+                                                                                                               (a)
+   According to the triangle inequality, we have:                                         ≤ 4∆2 τ + 2∆1 ≤ 4∆1 ,                 (44)
+       1        X                                                                                                          p
+                                                                         where (a) holds because ∆2 ≤ σ22 /γ2 and ∆1 ≥ σ1 d/|D0 |.
+                        ∇f (Xi , wj` ) − ∇F (wj` )
+      |D0 |                                                              If ` ≥ 2, then we have 2(` − 1) ≥ ` and the following:
+               Xi ∈D0
+
+              1    X                                                                        1
+                     ∇f (Xi , w∗ ) − ∇F (w∗ )
+                                                                                                  X
+    ≤                                                                                                   ∇f (Xi , w) − ∇F (w)
+             |D0 |                                                                         |D0 |
+                     Xi ∈D0                                                                      Xi ∈D0
+                                                                                          ≤ 8∆2 kw − w∗ k + 2∆1 .                    (45)
+               1    X
+         +            (∇f (Xi , wj` ) − ∇f (Xi , w∗ ))
+              |D0 |                                                            Combining inequalities (44) and (45), we have:
+                       Xi ∈D0
+
+
+                     − (∇F (wj` ) − ∇F (w∗ ))                                                  1    X
+                                                                                      sup             ∇f (Xi , w) − ∇F (w)
+                                                                                     w∈Θ`∗    |D0 |
+                                                                                                      Xi ∈D0
+    (a)       1        X
+                                       ∗             ∗                               ≤ 8∆2 kw − w∗ k + 4∆1 .                         (46)
+     ≤                        ∇f (Xi , w ) − ∇F (w )
+             |D0 |
+                     Xi ∈D0
+                                                                               WePconclude the proof since Θ ⊂ Θ`∗ and g0 =
+            1                                                             1
+                 X
+                                                                         |D0 |       ∇f (Xi , w).
+         +         h(Xi , wj` ) − E [h (X, wj` )] ,         (41)                 Xi ∈D0
+           |D0 |
+                       Xi ∈D0
+                                                                         Proof of Theorem 1: With the lemmas above, we can prove
+where (a) is due to E [h (X, w)] = ∇F (w) − ∇F (w∗ ).                    Theorem 1 next. We have the following equations for the tth
+   We also define events E2 and E3 (`) as:                               global iteration:
+                                                                          wt − w∗
+      (                                                 )
+           1    X
+E2 =                  ∇f (Xi , w∗ ) − ∇F (w∗ ) ≤ 2∆1 ,                   = wt−1 − αg t−1 − w∗
+         |D0 |
+               Xi ∈D0
+         (                                                               = wt−1 − α∇F (wt−1 ) − w∗ + α∇F (wt−1 ) − αg t−1
+                      1    X
+E3 (`) =     sup                 h(Xi , wj ) − E [h (X, wj )]            ≤ wt−1 − α∇F (wt−1 ) − w∗ + α g t−1 − ∇F (wt−1 )
+          1≤j≤Nε |D0 |
+                          Xi ∈D0                                         (a)
+                    )                                                     ≤ wt−1 − α∇F (wt−1 ) − w∗ + 3α g0t−1 − ∇F (wt−1 )
+               ≤ 2∆2 τ ` .                                                 + 2α ∇F (wt−1 )
+                                                                         (b)
+                                                                         = wt−1 − α∇F (wt−1 ) − w∗ +3α g0t−1 − ∇F (wt−1 )
+    According to Lemma 3 and [12], ∆1 ≤ σ12 /γ1 , and ∆2 ≤                |         {z            }   |        {z         }
+                                                                                               A1                              A2
+σ2 /γ2 , we have Pr {E2 } ≥ 1 − 3δ and Pr {E3 (`)} ≥ 1 − 3`δ∗ .
+ 2
+                                                                                              t−1                ∗
+Therefore, on event E1 ∩ E2 ∩ E3 (`), we have:                               + 2α ∇F (w             ) − ∇F (w )
+                                                                                 |                  {z          }
+                                                                                                    A3
+                       1    X
+             sup              ∇f (Xi , w) − ∇F (w)                       (c) p
+          w∈Θ`        |D0 |
+                              Xi ∈D0
+                                                                         ≤    1 − µ2 /(4L2 ) wt−1 − w∗ + 2αL wt−1 − w∗
+                                                                           + 3α 8∆2 wt−1 − w∗ + 4∆1
+                                                                                                          
+          ≤ Lε` + L1 ε` + 2∆1 + 2∆2 τ `,                    (42)           p                               
+          (a)                              (b)                           =     1 − µ2 /(4L2 ) + 24α∆2 + 2αL wt−1 − w∗
+             ≤ 2L2 ε` + 2∆1 + 2∆2 τ ` ≤ 4∆2 τ ` + 2∆1 ,     (43)
+                                                                             + 12α∆1 ,                                               (47)
+        pholds because (L + L1 ) ≤ 2L2 and (b) is due to
+where (a)
+∆2 ≥ σ2 d/|D0 |.                                                         where (a) is obtained based on Lemma 1; (b) is due to
+                                                                         ∇F (w∗ ) = 0; and (c) is obtained by plugging Lemma 2,
+    Thus, according to the union bound, ∗we have probability             Lemma 4, and Assumption 1 into A1 , A2 , and A3 , respectively.
+at least 1 − δ that event E1 ∩ E2 ∩ (∩``=1 E3 (`)) holds. On             By recursively applying the inequality for each global iteration,
+                    ∗
+event E1 ∩ E2 ∩ (∩``=1 E3 (`)), for any w ∈ Θ`∗ , there exists an        we have:
+1 ≤ ` ≤ `∗ such that (` − 1)τ < kw − w∗ k ≤ `τ holds. If
+                                                                                                         t
+` = 1, then we have:                                                          wt − w∗ ≤ (1 − ρ) w0 − w∗ + 12α∆1 /ρ,           (48)
+                                                                                       p                              
+                      1    X
+                                                                         where ρ = 1−      1 − µ2 /(4L2 ) + 24α∆2 + 2αL . Thus, we
+                             ∇f (Xi , w) − ∇F (w)
+                     |D0 |                                               conclude the proof.
+                          Xi ∈D0
+
+
+
+
+                                                                    18
+

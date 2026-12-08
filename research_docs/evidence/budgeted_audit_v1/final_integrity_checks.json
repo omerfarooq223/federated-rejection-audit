@@ -1,0 +1,64 @@
+{
+  "status": "pass",
+  "frozen_code_config_derivation_and_snapshot_plan_hashes_match": true,
+  "tests": 3,
+  "raw_cases": 192,
+  "independent_audit": {
+    "status": "pass",
+    "cases": 192,
+    "case_budget_method_rows": 2880,
+    "paired_point_and_interval_reconstructions": 21888,
+    "independent_uncoupled_variance_identities": 960,
+    "all_input_hashes_match": true,
+    "frozen_gate_not_rescued": true,
+    "scope": "Independent raw matrix and finite-design reconstruction; not external replication"
+  },
+  "post_pilot_completion_certificate": {
+    "status": "pass",
+    "scope": "Post-pilot analytic sharpness check for range-only bounded-matrix completion set; not a native-CNN realizability theorem or impossibility result for every95% procedure",
+    "observed_columns": [
+      0,
+      1,
+      2
+    ],
+    "observed_values": "zero in both completions",
+    "missing_low_rule": "off-diagonal\u22121,diagonal+1",
+    "missing_high_rule": "off-diagonal+1,diagonal\u22121",
+    "G_low": -1.0,
+    "G_high": 1.0,
+    "interpretation": "The same observed half-budget columns permit a range of width2 under bounded outcomes alone. A close point estimate does not narrow this deterministic identified set."
+  },
+  "all_successful_rc1_rc6_archive_hashes_unchanged": {
+    "research_docs/submission_review_rc1/research_artifact_rc1.zip": "94d4dae350114c98fd3c682d188772421b58e43feab17815f83908c02d00d7bc",
+    "research_docs/submission_review_rc1/overleaf_rc1.zip": "d1768f515e595ef5ad1da41d87755186cf1e59a0fe6634120c96de4124e1e15f",
+    "research_docs/submission_review_rc2/research_artifact_rc2.zip": "ea6b7828d409e5e93ee00d46e7c004bbe688968b53f03443455f10d0b77aab04",
+    "research_docs/submission_review_rc2/overleaf_rc2.zip": "b191945a7ce4aa5ae0fde4414a54d625b8fc2712825a62d3e8c7f2a2c843c183",
+    "research_docs/submission_review_rc3/research_artifact_rc3.zip": "5609524275c91415650c2530c1dc0cef491f1454e7f5c1727981564dad972b0f",
+    "research_docs/submission_review_rc3/overleaf_rc3.zip": "878e214cf55b5b64f8f4de5a66f93c3fcf7ee1579d8f276b1fa14ee1d92bd702",
+    "research_docs/submission_review_rc4/research_artifact_rc4.zip": "de83030bbbe263a599c5a3cead552ae83b0b030c965d8e8e387bc8463010419e",
+    "research_docs/submission_review_rc4/overleaf_rc4.zip": "e7c5cd19c68fdb154e47a324fff0196f555e2a40a59943691d84fe7676cb2a70",
+    "research_docs/submission_review_rc5/research_artifact_rc5.zip": "e918d40e88b7979dddec14859efd0b3bb85203716f91b49ce65e5bd5325a6e90",
+    "research_docs/submission_review_rc5/overleaf_rc5.zip": "aad12cb48426f09948c7e2bde216b23b88f64e904678d340af7062987dfd27e2",
+    "research_docs/submission_review_rc6/research_artifact_rc6.zip": "8cd004e05d4ec84101b3fade8893a221eada2266d695f3bc5739482c170236c8",
+    "research_docs/submission_review_rc6/overleaf_rc6.zip": "fec9b23c6e057a44117cd97dd4a9d4d62a0eb1effb4853068632918c5d575dfd"
+  },
+  "accepted_source_changes": [
+    ".gitignore"
+  ],
+  "prior_rc6_scientific_payloads_unchanged": 18632,
+  "paper_files_equal_immutable_rc6": 32,
+  "scientific_advance": false,
+  "steps_completed": [
+    1,
+    2
+  ],
+  "steps_not_executed": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "no_training": true,
+  "no_tex_build": true,
+  "no_upload_push": true
+}

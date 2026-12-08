@@ -1,0 +1,5 @@
+Using Python 3.12.13 environment at: .venv-wp0-py312
+Resolved 14 packages in 88ms
+Prepared 1 package in 13.09s
+Installed 1 package in 6ms
+ + seaborn==0.13.2

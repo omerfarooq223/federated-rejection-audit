@@ -1,0 +1,7 @@
+{
+  "status": "pass",
+  "canonical_final_parameters_bitwise": true,
+  "all_200_client_rows_exact": true,
+  "all_20_history_rows_exact_excluding_timing": true,
+  "logger_sha256": "26a9033b2c2d3509f183e88f34e53266332342968c32766fc4b022d1d83a7c0d"
+}

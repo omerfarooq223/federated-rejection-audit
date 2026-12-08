@@ -1,0 +1,262 @@
+{
+  "accepted_source_tests_archives_unchanged": true,
+  "old_precision_nonpass_preserved": true,
+  "confirmation": {
+    "protocol_sha256": "293dfa4038e8fcd928c2f3ee50423d0ff56abd80da954f05ed7299b6045845ff",
+    "cases": 160,
+    "triggered": 154,
+    "no_trigger": 6,
+    "trigger_probability": 0.9625,
+    "trigger_interval": [
+      0.9201678902888596,
+      0.986115923759606
+    ],
+    "primary": {
+      "n": 154,
+      "positive": 23,
+      "zero": 131,
+      "negative": 0,
+      "mean": 0.14935064935064934,
+      "lower": 0.06289030879626731,
+      "upper": 0.2254116224068563,
+      "width": 0.16252131361058902
+    },
+    "secondary": {
+      "include": {
+        "n": 154,
+        "positive": 17,
+        "zero": 137,
+        "negative": 0,
+        "mean": 0.11038961038961038,
+        "lower": 0.013150742162908312,
+        "upper": 0.19886014701196794,
+        "width": 0.18570940484905965
+      },
+      "swap_lowest": {
+        "n": 154,
+        "positive": 22,
+        "zero": 132,
+        "negative": 0,
+        "mean": 0.14285714285714285,
+        "lower": 0.03636897337884575,
+        "upper": 0.23799774330870846,
+        "width": 0.2016287699298627
+      },
+      "swap_highest": {
+        "n": 154,
+        "positive": 21,
+        "zero": 133,
+        "negative": 0,
+        "mean": 0.13636363636363635,
+        "lower": 0.031603198072296855,
+        "upper": 0.23028669226199858,
+        "width": 0.19868349418970174
+      },
+      "swap_random": {
+        "n": 154,
+        "positive": 23,
+        "zero": 131,
+        "negative": 0,
+        "mean": 0.14935064935064934,
+        "lower": 0.041188756317883345,
+        "upper": 0.24565705155275683,
+        "width": 0.2044682952348735
+      },
+      "random_exclude": {
+        "n": 154,
+        "positive": 17,
+        "zero": 137,
+        "negative": 0,
+        "mean": 0.11038961038961038,
+        "lower": 0.013150742162908312,
+        "upper": 0.19886014701196794,
+        "width": 0.18570940484905965
+      }
+    },
+    "precision_pass": true,
+    "precision_target_width": 0.2,
+    "branch_rows_checked": 200508,
+    "shams_exact": true,
+    "unit": "independent seed, conditional on eligible trigger in fixed six-speaker cohort",
+    "old_precision_criterion": "unchanged non-pass; distinct estimand",
+    "continuous_descriptives": {
+      "include": {
+        "accuracy_delta": {
+          "mean": 0.007619047619047623,
+          "sd": 0.02058587866108679,
+          "min": -0.040000000000000036,
+          "max": 0.09666666666666668
+        },
+        "minority_accuracy_delta": {
+          "mean": 0.07077922077922078,
+          "sd": 0.1363987448791872,
+          "min": -0.03999999999999998,
+          "max": 0.52
+        }
+      },
+      "random_exclude": {
+        "accuracy_delta": {
+          "mean": 0.006515151515151515,
+          "sd": 0.018865194323832154,
+          "min": -0.043333333333333335,
+          "max": 0.07333333333333336
+        },
+        "minority_accuracy_delta": {
+          "mean": 0.06493506493506493,
+          "sd": 0.13431621431934687,
+          "min": -0.020000000000000018,
+          "max": 0.5
+        }
+      },
+      "swap_highest": {
+        "accuracy_delta": {
+          "mean": 0.00961038961038961,
+          "sd": 0.022847249554221852,
+          "min": -0.043333333333333335,
+          "max": 0.11333333333333329
+        },
+        "minority_accuracy_delta": {
+          "mean": 0.0812987012987013,
+          "sd": 0.1477619588016164,
+          "min": -0.039999999999999925,
+          "max": 0.56
+        }
+      },
+      "swap_lowest": {
+        "accuracy_delta": {
+          "mean": 0.008268398268398269,
+          "sd": 0.02171386104974976,
+          "min": -0.046666666666666745,
+          "max": 0.09333333333333338
+        },
+        "minority_accuracy_delta": {
+          "mean": 0.08714285714285713,
+          "sd": 0.15232710883457687,
+          "min": -0.039999999999999925,
+          "max": 0.5599999999999999
+        }
+      },
+      "swap_random": {
+        "accuracy_delta": {
+          "mean": 0.009047619047619049,
+          "sd": 0.022561830756288873,
+          "min": -0.050000000000000044,
+          "max": 0.09333333333333338
+        },
+        "minority_accuracy_delta": {
+          "mean": 0.08467532467532467,
+          "sd": 0.15355980219836532,
+          "min": -0.039999999999999925,
+          "max": 0.54
+        }
+      }
+    }
+  },
+  "confirmation_trace_audit": {
+    "status": "pass",
+    "cases": 160,
+    "positive_matched_swap_model_paths": 23,
+    "geometry_age_weights_all_cases_checked": true,
+    "positive_exact_replay": true
+  },
+  "comparator_checks": {
+    "status": "pass",
+    "runs": 50,
+    "steps_per_run": 100,
+    "client_gradients_per_run": 600,
+    "common_batches_and_initialization": true,
+    "final_hashes_checked": true,
+    "scope": "Descriptive fixed-five-seed synchronous gradient adaptations; no SOTA/theory or multi-epoch baseline equivalence claim",
+    "means": {
+      "negative_mean/brae_model_adapter": {
+        "accuracy": 0.5573333333333333,
+        "macro_f1": 0.5408377746320375,
+        "minority_accuracy": 0.268,
+        "worst_speaker_accuracy": 0.252
+      },
+      "negative_mean/bucket_median": {
+        "accuracy": 0.40533333333333327,
+        "macro_f1": 0.33097625622580673,
+        "minority_accuracy": 0.32799999999999996,
+        "worst_speaker_accuracy": 0.292
+      },
+      "negative_mean/centered_clip": {
+        "accuracy": 0.057333333333333306,
+        "macro_f1": 0.0226162367005881,
+        "minority_accuracy": 0.084,
+        "worst_speaker_accuracy": 0.02
+      },
+      "negative_mean/mean": {
+        "accuracy": 0.1,
+        "macro_f1": 0.0181818181818181,
+        "minority_accuracy": 0.1,
+        "worst_speaker_accuracy": 0.1
+      },
+      "negative_mean/median": {
+        "accuracy": 0.41999999999999993,
+        "macro_f1": 0.3585737795047372,
+        "minority_accuracy": 0.252,
+        "worst_speaker_accuracy": 0.252
+      },
+      "none/brae_model_adapter": {
+        "accuracy": 0.5686666666666668,
+        "macro_f1": 0.5563844872179791,
+        "minority_accuracy": 0.192,
+        "worst_speaker_accuracy": 0.192
+      },
+      "none/bucket_median": {
+        "accuracy": 0.564,
+        "macro_f1": 0.529507688107184,
+        "minority_accuracy": 0.43599999999999994,
+        "worst_speaker_accuracy": 0.43199999999999994
+      },
+      "none/centered_clip": {
+        "accuracy": 0.5926666666666667,
+        "macro_f1": 0.5623543820941607,
+        "minority_accuracy": 0.6,
+        "worst_speaker_accuracy": 0.496
+      },
+      "none/mean": {
+        "accuracy": 0.5926666666666667,
+        "macro_f1": 0.5623543820941607,
+        "minority_accuracy": 0.6,
+        "worst_speaker_accuracy": 0.496
+      },
+      "none/median": {
+        "accuracy": 0.544,
+        "macro_f1": 0.5056545203352824,
+        "minority_accuracy": 0.41200000000000003,
+        "worst_speaker_accuracy": 0.41200000000000003
+      }
+    }
+  },
+  "formula_tests": {
+    "exact_statistics_passed": 3,
+    "comparator_passed": 4,
+    "initial_stats_fixture_failures": 1
+  },
+  "source_checks": {
+    "status": "pass",
+    "files": [
+      "paper/figures/confirmation_trajectories.pdf",
+      "paper/figures/unverified_mechanism.tex",
+      "paper/main.tex",
+      "paper/sections/abstract.tex",
+      "paper/sections/background.tex",
+      "paper/sections/conclusion.tex",
+      "paper/sections/evaluation_plan.tex",
+      "paper/sections/introduction.tex",
+      "paper/sections/limitations.tex",
+      "paper/sections/methodology.tex",
+      "paper/sections/pilot_results.tex",
+      "paper/sections/system_model.tex",
+      "paper/tables/comparators.tex",
+      "paper/tables/confirmation.tex"
+    ],
+    "citations": 12,
+    "labels": 4,
+    "issues": [],
+    "build_run": false,
+    "rendering_and_page_count": "Unverified; user checks Overleaf"
+  }
+}

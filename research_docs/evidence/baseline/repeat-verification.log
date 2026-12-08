@@ -1,0 +1,24 @@
+{
+  "all_model_tensors_bitwise_equal": true,
+  "max_absolute_parameter_difference": 0.0,
+  "all_non_timing_history_columns_equal": true,
+  "history_rows": [
+    20,
+    20
+  ],
+  "compared_columns": [
+    "accuracy",
+    "macro_f1",
+    "round",
+    "seed",
+    "dataset",
+    "method",
+    "online_clients",
+    "used_clients",
+    "detected",
+    "packet_loss",
+    "byz_frac",
+    "alpha",
+    "skipped"
+  ]
+}

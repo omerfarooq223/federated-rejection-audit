@@ -1,0 +1,1 @@
+Clean three-archive extraction verified. Regenerated statistics, trace, and convergence summaries matched exactly.

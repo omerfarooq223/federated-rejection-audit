@@ -1,0 +1,9 @@
+{
+  "utc": "2026-11-25T22:49:50.033548+00:00",
+  "config_sha256": "495d584ebded47608ece48ab77b165382afeadf4213a7a5f363da7025150587a",
+  "cases": 192,
+  "code_sha256": "8ba66e6d30dcaa0d5801dbdb4cc3766ec309df7d515557b19b88dc074eec6199",
+  "derivation_sha256": "ba4ce5ede55f5a2991d6d690b50e2425b15b802db767a364bbe451e6eecba6ad",
+  "plan_sha256": "89a5bb881c7b64f1e9402cd855c483003ecbb4ae3589d8c16d13afcdb11c32ab",
+  "source": "Bardenet\u2013Maillard2015 arxiv1309.4029v2 Section1 and original Serfling discussion inspected in primary full text; standard bounds, not newtheorem"
+}

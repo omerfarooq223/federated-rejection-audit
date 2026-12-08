@@ -1,0 +1,9 @@
+{
+  "status": "no_go",
+  "mean_validation_accuracy": 0.732690446463575,
+  "qualifying": 4,
+  "qualifying_cases": 4,
+  "max_rss_bytes": 393428992,
+  "mean_reference_seconds": 6.333806453127181,
+  "exact_reverse_replay": true
+}

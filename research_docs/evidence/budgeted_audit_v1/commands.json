@@ -1,0 +1,19 @@
+{
+  "cwd": "/Users/muhammadomerfarooq/Desktop/GitHub Repositories/Blockchain Research Paper/ASFL-IoT-Research",
+  "commands": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B -m pytest -q -p no:cacheprovider experiments/verification/test_budgeted_audit.py",
+      "exit": 0,
+      "result": "3 passed in1.94s"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 /usr/bin/time -l ../.venv-research-clean-py312/bin/python -B -u experiments/pilot/budgeted_audit.py --config experiments/configs/budgeted_audit_pilot_v1.json --out experiments/results/budgeted_audit_pilot_v1",
+      "exit": 0
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv-research-clean-py312/bin/python -B experiments/verification/audit_budgeted_audit.py --batch experiments/results/budgeted_audit_pilot_v1 --out analysis/budgeted_audit_pilot_audit_v1",
+      "exit": 0
+    }
+  ],
+  "notes": "One ancillary git status invocation used parent working directory and failed without mutation; parent is not a repository. No training/test/scientific failure was hidden. No TeX engine, upload or push."
+}

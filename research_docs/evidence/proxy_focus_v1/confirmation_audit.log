@@ -1,0 +1,41 @@
+{
+  "status": "pass",
+  "cases": 128,
+  "horizon_rows": 92160,
+  "event_rows": 101376,
+  "rng_plans": 123648,
+  "client_seed_pairs": 768,
+  "exact_preselected_replays": [
+    {
+      "rule": "brae",
+      "trial": "family_00_cohort_0",
+      "exact": true
+    },
+    {
+      "rule": "fltrust",
+      "trial": "family_00_cohort_0",
+      "exact": true
+    }
+  ],
+  "seed_generator_and_all_frozen_sources_verified": true,
+  "all_primary_events_independently_reconstructed": true,
+  "scope": "Known-data seed-family recurrence only; not new-person or external independent scientific replication"
+}
+       25.62 real        24.54 user         6.20 sys
+           441778176  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               48646  page reclaims
+                6161  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                5335  voluntary context switches
+             2335393  involuntary context switches
+        271236470860  instructions retired
+         94505004200  cycles elapsed
+           390906984  peak memory footprint

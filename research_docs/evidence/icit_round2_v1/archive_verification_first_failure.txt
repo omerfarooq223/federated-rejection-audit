@@ -1,0 +1,1 @@
+Initial clean extraction reproduced the base archive, binary trace archive, telemetry, and trace analysis. The statistical replay found experiments/configs/fltrust_transfer_external_v1.json absent. The package fix includes that exact frozen file.

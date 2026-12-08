@@ -1,0 +1,33 @@
+{
+  "status": "pass",
+  "operational_reference": 0.02,
+  "reference_status": "Fixed descriptive accuracy reference,not a validated harm/equivalence margin",
+  "client_seed_pairs": 768,
+  "at_least_0_02_pairs": 57,
+  "at_least_0_02_without_positive_rejection": 35,
+  "at_least_0_02_with_positive_rejection": 22,
+  "individual_mean_full_accuracy_brae_min": 0.1780048076923077,
+  "individual_mean_full_accuracy_brae_max": 0.9994642857142857,
+  "full_reference_mean_continuation_filter_accuracy_cost": 0.023108964459649432,
+  "full_reference_seed_cost_positive": 32,
+  "full_reference_seed_cost_zero": 0,
+  "full_reference_seed_cost_negative": 0,
+  "focal_subjects": [
+    14,
+    20,
+    23,
+    29
+  ],
+  "witness": {
+    "seed": 95064109,
+    "cohort": 0,
+    "participant": 14,
+    "T_brae": 0.0,
+    "U_brae": 0.03133333333333331,
+    "G": 0.013333333333333308,
+    "full_replay_exact": true,
+    "selection": "Smallest(seed,cohort,participant) with U>=.02,T<=0;post-analysis existence illustration,not another hypothesis test"
+  },
+  "analysis_input_sha256": "9ac64cd8610f2f5ad13988fe4d181757996ce6cea89bd485a79658b1c90d1f48",
+  "interpretation": "Finite evaluated counterexamples to a rejection-sensitivity proxy; no universal minority-exclusion,demographic harm or prevalence claim"
+}

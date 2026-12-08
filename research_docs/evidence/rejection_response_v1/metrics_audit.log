@@ -1,0 +1,12 @@
+{
+  "status": "pass",
+  "sensitivity_rows": 48,
+  "external_raw_rows": 11520,
+  "panels": {
+    "har_brae": 384,
+    "har_fltrust": 384,
+    "fsdd": 96,
+    "wisdm": 96
+  },
+  "scope": "Finite-panel descriptive decision/magnitude reconstruction; no independence assigned to clients or rounds."
+}
