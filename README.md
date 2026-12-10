@@ -1,6 +1,6 @@
-# Binary Rejection Traces Can Conceal Client Accuracy Costs in Federated Learning
+# Beyond Binary Rejection: Evaluating Client-Level Accuracy Costs in Federated Learning
 
-This is the experiment repository for the **ASFL-IoT follow-up study** prepared
+[Federated Rejection Audit](https://github.com/omerfarooq223/federated-rejection-audit) is the experiment repository for the **ASFL-IoT follow-up study** prepared
 for ICIT 2027 at FAST-NUCES. It uses the accepted BRAE implementation as a
 reference to investigate what server-side rejection records reveal about the
 accuracy cost to an honest client when its contribution is omitted.

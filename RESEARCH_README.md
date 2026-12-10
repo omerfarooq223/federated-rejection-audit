@@ -13,7 +13,7 @@ The omission experiments use matched replays.
 
 ## Baseline and scope
 
-- GitHub repository for this workspace: https://github.com/omerfarooq223/blockchain-paper
+- GitHub repository for this workspace: https://github.com/omerfarooq223/federated-rejection-audit
 - `ASFL-IoT-Research/` is a local clone of the public baseline
   https://github.com/omerfarooq223/ASFL-IoT-Research. Its tracked files stay at
   `98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563`. Do not push that clone and do not
