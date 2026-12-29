@@ -18,7 +18,6 @@ The preserved baseline is the user-linked repository at `98a86d7a392b0fe6a68f981
 | `research_docs/ENVIRONMENT.md` | OS, CPU/RAM/GPU/CUDA, Python, packages, installation provenance and failures |
 | `research_docs/RESEARCH_LOG.md` | Session decisions, failures, executed evidence and scope boundaries |
 | `research_docs/WP0_REPORT.md` | This supervisor-facing handoff |
-| `AGENTS.md` | Persistent preservation, integrity, future experiment and manuscript instructions |
 | `paper/main.tex`, `paper/sections/*.tex` | Modular IEEEtran manuscript: abstract, introduction, source boundaries, implementation-grounded system model, methodology, evaluation plan, limitations, provisional conclusion |
 | `paper/references.bib` | Only inspected manuscript, repository and supplied dossier; no unverified recent-paper claims |
 | `paper/figures/unverified_mechanism.tex` | TikZ hypothetical feedback figure, prominently labeled UNVERIFIED |

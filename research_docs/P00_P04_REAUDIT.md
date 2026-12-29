@@ -14,7 +14,7 @@ Date: 25 November 2026 (Asia/Karachi). Scope: user-requested re-audit of P00 thr
 | P03 | Six additional logging boundary settings; a quorum-label regression discovered and fixed in the research logger; exact canonical 200-row trace and final-model comparison; final combined suite **40 passed** | PASS |
 | P04 | All 260 P04 digit cases reconstructed/audited; **146,400 branch-event rows plus 10,660 warm-up rows** validated; two prespecified exact replays; a deliberately corrupted copied event correctly rejected | PASS, execution/data integrity only |
 
-The research branch remains `codex/model-mediated-exclusion`. The accepted package, original tests and archived `results/` have no changes. `.gitignore` is the sole changed originally tracked path. The branch reference has not moved away from the original commit; current research files remain separate additions, not an already versioned research release.
+The research work remains on a dedicated research branch. The accepted package, original tests and archived `results/` have no changes. `.gitignore` is the sole changed originally tracked path. The branch reference has not moved away from the original commit; current research files remain separate additions, not an already versioned research release.
 
 ## P00/P01 recovery evidence
 
