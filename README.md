@@ -1,12 +1,8 @@
-# Beyond Binary Rejection: Evaluating Client-Level Accuracy Costs in Federated Learning
+# Identical Rejection Traces Can Conceal Different Client Accuracy Costs in Federated Learning
 
-[Federated Rejection Audit](https://github.com/omerfarooq223/federated-rejection-audit) is the experiment repository for the **ASFL-IoT follow-up study** prepared
-for ICIT 2027 at FAST-NUCES. It uses the accepted BRAE implementation as a
-reference to investigate what server-side rejection records reveal about the
-accuracy cost to an honest client when its contribution is omitted.
-[Original ASFL-IoT project](https://github.com/omerfarooq223/ASFL-IoT-Research)
+[Federated Rejection Audit](https://github.com/omerfarooq223/federated-rejection-audit) contains the code for measuring how omitting one update affects a client's test accuracy. The experiments use [ASFL-IoT v1.0.0](https://github.com/omerfarooq223/ASFL-IoT-Research/tree/v1.0.0) as the BRAE baseline.
 
-## Completed work
+## Experiments
 
 - **Baseline reproduction.** The pinned ASFL-IoT CPU run on the digits dataset
   reproduced 92.0% final accuracy and 0.9184 macro-F1 for seed 42. All nine
@@ -24,8 +20,8 @@ accuracy cost to an honest client when its contribution is omitted.
 - **Identical-trace evidence.** In the fixed UCI-HAR BRAE panel, two replays
   for the same client and cohort shared all 360 recorded rejection decisions.
   Their measured costs were 1.23 and 21.64 percentage points, a gap of 20.41
-  points. A follow-up using six fresh seed families found 15 observations
-  with an archived trace match and opposite threshold labels. This result
+  points. Across six held-out seed families, 15 observations matched a
+  reference trace with a cost on the other side of the two-point threshold. This result
   concerns complete traces in the fixed UCI-HAR BRAE setting. The other
   panels test what rejection summaries miss.
   [Trace evidence and replay checks](research_docs/BINARY_TRACE_RESULT.md)
@@ -39,9 +35,23 @@ accuracy cost to an honest client when its contribution is omitted.
 
 ## Reproducing the experiments
 
-Use the separate ASFL-IoT checkout pinned to
+Use a separate checkout of ASFL-IoT v1.0.0 at commit
 [`98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563`](https://github.com/omerfarooq223/ASFL-IoT-Research/commit/98a86d7a392b0fe6a68f9818c2ae0a37c4a3b563).
 This repository supplies experiment runners, frozen configurations, analysis,
 and verification scripts. Full replay requires the separately retained
 inputs and raw outputs. Manuscript files and submission packages are kept
 locally. [Setup and evidence guide](RESEARCH_README.md)
+
+## Participant sensitivity
+
+To check how each participant affects average precision, run the following
+command from the repository root with the prediction supplement.
+
+```sh
+python3 analysis/participant_sensitivity.py /path/to/icit_round2_supplement.zip
+```
+
+The script also accepts the extracted `statistics` directory. It scores the
+saved predictions with each participant excluded in turn and writes the
+results as JSON to standard output. The models stay fixed. The supplement
+is separate from the source release.
